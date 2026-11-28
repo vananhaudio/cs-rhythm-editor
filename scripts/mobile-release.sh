@@ -24,8 +24,10 @@ fi
 npm ci --no-audit --no-fund
 npm run test:app-update
 npm run test:status-bar
+npm run test:pdf-export
 npm run build:native
 ! grep -rq "TVA-QA" dist || die "bundle chứa mã bản thử"
+python3 scripts/check-no-bundled-crypto.py dist || die "bundle chứa mã hoá đóng kèm — khai báo mã hoá không còn đúng"
 commit="$(git rev-parse --short HEAD)"
 
 if [[ $what != ios ]]; then
@@ -41,6 +43,7 @@ if [[ $what != android ]]; then
   xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$out" archive -allowProvisioningUpdates
   /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' -c 'Print :ApplicationProperties:CFBundleVersion' "$out/Info.plist"
+  python3 scripts/check-no-bundled-crypto.py "$out/Products/Applications/App.app" || die "gói iOS không đạt điều kiện khai báo mã hoá"
   echo "iOS OK ($commit): $out"
 fi
 git checkout -q -- android/capacitor.settings.gradle 2>/dev/null || true

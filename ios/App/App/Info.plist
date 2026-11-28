@@ -20,6 +20,9 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- Chỉ dùng mã hoá của iOS (HTTPS, băm). Điều kiện và cách rà lại: docs/releases/export-compliance.md · chốt: scripts/check-no-bundled-crypto.py -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
 	<key>LSRequiresIPhoneOS</key>

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { stripJsPdfEncryptionPlugin } from './vite.jspdf'
 
 // Kho bài giảng (app Next.js riêng). Production: Netlify proxy qua public/_redirects.
 // Dev server KHÔNG đọc _redirects → thiếu proxy thì /khobaigiang rơi vào PlayerView của SPA.
@@ -20,7 +21,7 @@ const nativeFontsNonBlocking = (mode: string) => ({
 })
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), nativeFontsNonBlocking(mode)],
+  plugins: [stripJsPdfEncryptionPlugin(), react(), nativeFontsNonBlocking(mode)],
   server: {
     proxy: {
       '/khobaigiang': khoProxy,
