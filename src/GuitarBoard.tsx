@@ -131,7 +131,7 @@ function App() {
     <div style={{ background: bg, transition: 'background 0.35s', minHeight: embedded ? 0 : '100dvh', height: embedded ? '100%' : undefined, display: 'flex', flexDirection: 'column' }}>
 
       {/* Header */}
-      <header style={{ background:'#14532D', borderBottom:'1px solid rgba(255,255,255,0.1)', padding:'0 16px', height: isMobile ? 44 : 48, display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+      <header style={{ background:'#14532D', borderBottom:'1px solid rgba(255,255,255,0.1)', padding:'env(safe-area-inset-top, 0px) 16px 0', height: `calc(${isMobile ? 44 : 48}px + env(safe-area-inset-top, 0px))`, boxSizing:'border-box', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap: isMobile ? 6 : 10 }}>
           <svg width={isMobile ? 22 : 28} height={isMobile ? 22 : 28} viewBox="0 0 965 932" xmlns="http://www.w3.org/2000/svg">
             <path fill="rgba(255,255,255,0.9)" d="M485.5,5.14C230.7,5.14,24.14,211.7,24.14,466.5s206.56,461.37,461.36,461.37,461.36-206.56,461.36-461.37S740.3,5.14,485.5,5.14ZM485.5,883.81c-230.47,0-417.3-186.84-417.3-417.31S255.03,49.2,485.5,49.2s417.3,186.83,417.3,417.3-186.83,417.31-417.3,417.31Z"/>

@@ -44,7 +44,7 @@ export const NP_CSS = `
 .${NP_SCOPE} .np-wrap{max-width:1080px;margin:0 auto;padding:0 20px;}
 
 /* ── Đầu trang ───────────────────────────────────────────────────────────── */
-.${NP_SCOPE} .np-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:14px;flex-wrap:wrap;}
+.${NP_SCOPE} .np-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:calc(env(safe-area-inset-top, 0px) + 14px);flex-wrap:wrap;}
 .${NP_SCOPE} .np-brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:15.5px;color:var(--ink);text-decoration:none;min-height:40px;}
 .${NP_SCOPE} .np-mark{width:34px;height:34px;border-radius:9px;object-fit:contain;display:block;}
 .${NP_SCOPE} .np-back{display:inline-flex;align-items:center;min-height:40px;padding:8px 0;color:var(--ink-soft);font-size:13.5px;text-decoration:none;}

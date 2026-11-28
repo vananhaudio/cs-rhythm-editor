@@ -23,6 +23,7 @@ fi
 
 npm ci --no-audit --no-fund
 npm run test:app-update
+npm run test:status-bar
 npm run build:native
 ! grep -rq "TVA-QA" dist || die "bundle chứa mã bản thử"
 commit="$(git rev-parse --short HEAD)"
@@ -36,7 +37,7 @@ if [[ $what != ios ]]; then
 fi
 if [[ $what != android ]]; then
   npx cap sync ios
-  out="build/App-1.7.0-$commit.xcarchive"
+  out="build/App-$(sed -n 's/.*versionName "\(.*\)"/\1/p' android/app/build.gradle)-$commit.xcarchive"
   xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$out" archive -allowProvisioningUpdates
   /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' -c 'Print :ApplicationProperties:CFBundleVersion' "$out/Info.plist"

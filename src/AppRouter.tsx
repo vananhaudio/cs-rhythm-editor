@@ -463,7 +463,8 @@ if (path === '/course' && !path.startsWith('/course-editor')) {
 if (path === '/chords' || path.startsWith('/chords')) {
   const params = window.location.search
   return (
-    <div style={{ width: '100%', height: '100vh', overflow: 'hidden' }}>
+    // Trang hợp âm là web nhúng (không tự chừa tai thỏ): chừa vùng thanh trạng thái bằng đúng nền tối của nó
+    <div style={{ width: '100%', height: '100dvh', overflow: 'hidden', boxSizing: 'border-box', paddingTop: 'env(safe-area-inset-top, 0px)', background: '#030B15' }}>
       <iframe
         src={'https://chords-vananhaudio.netlify.app' + params}
         style={{ width: '100%', height: '100%', border: 'none' }}
@@ -570,7 +571,7 @@ if (path === '/students') {
   // ── Route /tuner ──
   if (path === "/tuner" || path.startsWith("/tuner")) {
     return (
-      <div style={{ minHeight: embedded ? 0 : "100dvh", height: embedded ? "100%" : undefined, backgroundColor: "#F0F2F5", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: embedded ? "12px 12px calc(24px + env(safe-area-inset-bottom))" : "16px 16px 40px", boxSizing: "border-box", overflowY: "auto" }}>
+      <div style={{ minHeight: embedded ? 0 : "100dvh", height: embedded ? "100%" : undefined, backgroundColor: "#F0F2F5", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: embedded ? "12px 12px calc(24px + env(safe-area-inset-bottom))" : "calc(env(safe-area-inset-top, 0px) + 16px) 16px 40px", boxSizing: "border-box", overflowY: "auto" }}>
         <GuitarTuner embedded={embedded} />
       </div>
     )

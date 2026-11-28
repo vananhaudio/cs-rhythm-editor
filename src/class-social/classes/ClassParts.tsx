@@ -52,8 +52,10 @@ export function MemberList({ members, busyId, onAct, onOpenProfile, excludeIdent
             <PersonLink userId={m.userId} onOpen={onOpenProfile} label={`Trang cá nhân của ${m.name}`}>
               <Avatar name={m.name} url={m.avatarUrl} size={40} />
             </PersonLink>
-            <PersonLink userId={m.userId} onOpen={onOpenProfile} label={`Trang cá nhân của ${m.name}`} className="cs-member-name">{m.name}</PersonLink>
-            {m.isTeacher ? <span className="cs-post-role">Giáo viên</span> : <IdentityBadges userId={m.userId} exclude={excludeIdentity} />}
+            <div className="cs-member-main">
+              <PersonLink userId={m.userId} onOpen={onOpenProfile} label={`Trang cá nhân của ${m.name}`} className="cs-member-name">{m.name}</PersonLink>
+              {m.isTeacher ? <span className="cs-post-role">Giáo viên</span> : <IdentityBadges userId={m.userId} exclude={excludeIdentity} />}
+            </div>
             <span className="cs-member-rel">
               {ui.action
                 ? <button type="button" className="cs-btn cs-btn-sm cs-btn-soft" disabled={busyId === m.userId} onClick={() => onAct(m, ui.action!)}>{ui.label}</button>

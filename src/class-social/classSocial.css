@@ -937,7 +937,9 @@ a.cs-share-card:focus-visible { outline: 2px solid var(--cs-p); outline-offset: 
 .cs-member-list { list-style: none; margin: 0; padding: 6px 0; }
 .cs-member { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
 .cs-member + .cs-member { border-top: 1px solid var(--cs-border); }
-.cs-member-name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+/* Tên một dòng riêng, nhãn xuống dưới: nhiều nhãn không được bóp tên thành từng chữ */
+.cs-member-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.cs-member-name { font-weight: 700; max-width: 100%; overflow-wrap: break-word; }
 .cs-member-rel { margin-left: auto; flex-shrink: 0; }
 .cs-member-rel-text { font-size: 13px; color: var(--cs-faint); }
 @media (max-width: 480px) {
@@ -1059,7 +1061,7 @@ a.cs-share-card:focus-visible { outline: 2px solid var(--cs-p); outline-offset: 
 .cs-lid-more { background: var(--cs-neutral-soft); color: var(--cs-muted); cursor: default; }
 .cs-post-line .cs-lid-list, .cs-cmt-head .cs-lid-list, .cs-person-name .cs-lid-list { margin-left: 2px; }
 .cs-person-name .cs-lid-list { margin-left: 6px; }
-.cs-member .cs-lid-list { flex-shrink: 1; }
+.cs-member .cs-lid-list { max-width: 100%; }
 .lt-head-main > .cs-lid-list { margin: 2px 0 2px; }
 
 /* Trang cá nhân: khối Danh tính học tập — nhẹ, không hộp riêng cho từng nhãn */

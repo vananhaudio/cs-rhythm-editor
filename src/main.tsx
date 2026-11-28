@@ -4,6 +4,8 @@ import './index.css'
 import AppRouter from './AppRouter.tsx'
 import { migrateLegacySession } from './migrateLegacySession'
 import { claimAutoReload, isChunkLoadError } from './lib/chunkRecovery'
+import { Capacitor } from '@capacitor/core'
+import { startStatusBarSync } from './native/statusBar'
 
 // ── Fail-safe: KHÔNG BAO GIỜ màn trắng ──────────────────────────────────────
 // Crash render (React) hoặc lỗi JS chưa bắt → hiện màn hình lỗi có nút thử lại
@@ -47,6 +49,9 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
     )
   }
 }
+
+// App native: màu giờ/pin đi theo nền thật của từng màn (kể cả màn lỗi, màn đang tải).
+if (Capacitor.isNativePlatform()) startStatusBarSync()
 
 // Chuyển session localStorage cũ sang cookie SSO TRƯỚC khi mount, để app đọc
 // getSession() một lần là ra đúng trạng thái (không nháy "chưa đăng nhập").

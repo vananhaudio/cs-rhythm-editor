@@ -534,7 +534,7 @@ export function TapWithSong({ onClose, userRole, onMeaningfulUse }: { onClose?: 
       {/* ══ HEADER ══ */}
       {isMobile ? (
         /* ── Mobile header: gọn, icon-based ── */
-        <div style={{ background:C.bgSurface, borderBottom:`1px solid ${C.border}`, display:'flex', alignItems:'center', paddingLeft:4, paddingRight:8, paddingTop:'env(safe-area-inset-top, 0px)', height:52, gap:2, flexShrink:0 }}>
+        <div style={{ background:C.bgSurface, borderBottom:`1px solid ${C.border}`, display:'flex', alignItems:'center', paddingLeft:4, paddingRight:8, paddingTop:'env(safe-area-inset-top, 0px)', height:'calc(52px + env(safe-area-inset-top, 0px))', boxSizing:'border-box', gap:2, flexShrink:0 }}>
           {/* Back / Close */}
           {onClose && (
             <button onClick={onClose} style={{ width:44, height:44, borderRadius:12, border:'none', background:'none', color:C.text2, fontSize:22, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>

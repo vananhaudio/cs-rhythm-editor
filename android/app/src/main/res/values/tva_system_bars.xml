@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android ≤8.0 không có biểu tượng điều hướng tối → giữ nền đen. -->
+    <color name="tvaNavigationBar">#000000</color>
+</resources>
