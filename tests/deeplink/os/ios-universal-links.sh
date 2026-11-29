@@ -18,7 +18,7 @@ UDID="${SIM_UDID:-$(xcrun simctl list devices available | sed -n 's/^ *iPhone 16
 curl -fsS -m 30 "https://$HOST/.well-known/apple-app-site-association" | cmp -s - "$AASA" \
   || { echo "DỪNG: AASA trên $HOST khác file trong repo"; exit 2; }
 # LINK_MODE=developer: iOS lấy AASA THẲNG từ máy chủ web (bỏ qua máy chủ Apple) — thử được ngay, nhưng KHÔNG chứng minh
-# được đường mà máy người dùng đi; kết quả loại này không ghi vào os-verified.json mục "cdn".
+# được đường mà máy người dùng đi; os-verified.json ghi rõ "mode" để phân biệt.
 MODE="${LINK_MODE:-cdn}"; SUFFIX=""; [[ $MODE == developer ]] && SUFFIX="?mode=developer"
 if [[ $MODE == cdn ]]; then
   # Máy chủ Apple giữ bản đệm RIÊNG theo Accept-Encoding (30/11: bản không nén đã mới, bản gzip còn cũ ~6 giờ) → kiểm cả hai.
