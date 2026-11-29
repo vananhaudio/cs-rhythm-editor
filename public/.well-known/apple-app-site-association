@@ -1,15 +1,8 @@
 { "applinks": { "details": [ { "appIDs": ["S6ASX8GP62.com.vananhaudio.guitar"], "components": [
-  { "/": "/a/*", "?": { "embed": "?*" }, "exclude": true },
-  { "/": "/a/?*" },
+  { "/": "/f/*", "?": { "embed": "?*" }, "exclude": true },
+  { "/": "/f/?*/?*", "exclude": true },
+  { "/": "/f/?*" },
 
-  { "/": "/b/*/*", "exclude": true },
-  { "/": "/b/?*" },
-
-  { "/": "/c/?*" },
-
-  { "/": "/d/*", "?": { "embed": "1" }, "exclude": true },
-  { "/": "/d/?*" },
-
-  { "/": "/e/*", "?": { "embed": "?*" }, "exclude": true },
-  { "/": "/e/*" }
+  { "/": "/teamlab/song/*", "?": { "embed": "?*" }, "exclude": true },
+  { "/": "/teamlab/song/?*" }
 ] } ] } }
