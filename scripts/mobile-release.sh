@@ -25,7 +25,9 @@ npm ci --no-audit --no-fund
 npm run test:app-update
 npm run test:status-bar
 npm run test:pdf-export
+npm run test:native-bundle
 npm run build:native
+python3 scripts/check-native-bundle.py dist || die "gói web native thiếu module"
 ! grep -rq "TVA-QA" dist || die "bundle chứa mã bản thử"
 python3 scripts/check-no-bundled-crypto.py dist || die "bundle chứa mã hoá đóng kèm — khai báo mã hoá không còn đúng"
 commit="$(git rev-parse --short HEAD)"
@@ -35,6 +37,7 @@ if [[ $what != ios ]]; then
   ( cd android && ./gradlew bundleRelease )
   aab=android/app/build/outputs/bundle/release/app-release.aab
   jarsigner -verify "$aab" | grep -q "jar verified" || die "AAB chưa được ký"
+  python3 scripts/check-native-bundle.py "$aab" || die "AAB thiếu module"
   echo "ANDROID OK ($commit): $aab"; shasum -a 256 "$aab"
 fi
 if [[ $what != android ]]; then
@@ -44,6 +47,7 @@ if [[ $what != android ]]; then
     -destination 'generic/platform=iOS' -archivePath "$out" archive -allowProvisioningUpdates
   /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' -c 'Print :ApplicationProperties:CFBundleVersion' "$out/Info.plist"
   python3 scripts/check-no-bundled-crypto.py "$out/Products/Applications/App.app" || die "gói iOS không đạt điều kiện khai báo mã hoá"
+  python3 scripts/check-native-bundle.py "$out" || die "gói iOS thiếu module"
   echo "iOS OK ($commit): $out"
 fi
 git checkout -q -- android/capacitor.settings.gradle 2>/dev/null || true
