@@ -40,6 +40,18 @@ test('AASA: trình phát nhúng và mọi khu vực khác KHÔNG mở app', () =
   ]) assert.equal(opensApp(ORIGIN + p), false, p)
 })
 
+// Bộ khớp opensApp ở trên chỉ là MÔ PHỎNG và đã từng đạt trong khi iOS thật làm khác: luật loại "/teamlab/song/*/*"
+// khiến iOS 18 (máy ảo, 30/11/2026, đối chứng từng luật) loại cả "/teamlab/song/<slug>" → không link nào mở app.
+// Vì vậy chốt đúng bộ luật đã chạy thử trên iOS. Đổi luật → phải thử lại bằng mở link thật trên iOS rồi mới sửa chốt này.
+test('AASA: đúng bộ luật đã thử trên iOS', () => {
+  const comps = JSON.parse(read(AASA)).applinks.details[0].components as Component[]
+  assert.deepEqual(comps.map(c => [c['/'], c['?'] ?? null, !!c.exclude]), [
+    ['/teamlab/song/*', { embed: '?*' }, true],
+    ['/teamlab/song/?*/?*', null, true],
+    ['/teamlab/song/?*', null, false],
+  ])
+})
+
 test('Netlify phục vụ AASA dạng JSON; Edge Function OG không chạm /.well-known', () => {
   assert.match(read('netlify.toml'), /for = "\/\.well-known\/apple-app-site-association"\s*\n\s*\[headers\.values\]\s*\n\s*Content-Type = "application\/json"/)
   assert.match(read('netlify/edge-functions/og.ts'), /'\/\.well-known\/\*'/)
