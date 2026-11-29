@@ -15,6 +15,8 @@ const widthEm = (label: string) =>
   [...label].reduce((sum, ch) => sum + (GLYPH_WIDTH[ch] ?? 0.5), 0);
 const ASCENT = 0.72;
 const DESCENT = 0.08;
+/** Chữ lời tiếng Việt có dấu chồng (ằ, ổ…) vươn cao hơn chữ hoa Latin. */
+const LYRIC_ASCENT = 0.9;
 /** Khoảng thở giữa hai nhãn liền nhau. */
 const BREATH = 1.1;
 /** Nhỏ hơn mức này thì số không còn đọc được trên giấy; thà ẩn bớt còn hơn. */
@@ -52,7 +54,7 @@ const isStaff = (g: Element) =>
   classes(g).includes("staff") && !classes(g).includes("bounding-box");
 
 /** Mực thấp nhất của một khuông: dòng kẻ, vạch phụ, đuôi nốt, đầu nốt — tất cả. */
-function inkBottom(staff: Element): number {
+function inkBottom(staff: Element, withText = true, headHalf = 0): number {
   let bottom = -Infinity;
   for (const p of all(staff, "path"))
     for (const m of (p.getAttribute("d") || "").matchAll(
@@ -63,8 +65,9 @@ function inkBottom(staff: Element): number {
     const m = /translate\(\s*(-?[\d.]+),?\s+(-?[\d.]+)/.exec(
       u.getAttribute("transform") || ""
     );
-    if (m) bottom = Math.max(bottom, Number(m[2]));
+    if (m) bottom = Math.max(bottom, Number(m[2]) + headHalf);
   }
+  if (!withText) return bottom;
   // Lời hát nằm dưới khuông và cũng là mực: bỏ qua nó là đặt số đè lên lời.
   // `y` của <text> là baseline, nên phải cộng phần chữ thò xuống dưới nó. Cỡ chữ
   // thật nằm ở <tspan> con — chính <text> của Verovio mang font-size 0.
@@ -127,6 +130,10 @@ interface Spot {
   top: number;
   /** Khoá hàng: nhãn cùng hàng mới có thể đè nhau theo chiều ngang. */
   row: string;
+  /** Chỉ ở chế độ trên lời: mép trên dòng lời đầu tiên và mực nốt thấp nhất của hệ này. */
+  lyricTop?: number;
+  noteBottom?: number;
+  verses?: Element[];
 }
 export interface PreparedPage {
   doc: Document;
@@ -209,6 +216,43 @@ export function preparePage(
     return undefined;
   };
 
+  // Chế độ "trên lời": hàng số bám mép trên dòng lời đầu tiên của hệ + khuông.
+  const lyricTops = new Map<Element, Map<string, number>>();
+  const noteBottoms = new Map<Element, Map<string, number>>();
+  const verseGroups = new Map<Element, Map<string, Element[]>>();
+  if (settings.beatPlacement === "above-lyrics")
+    for (const system of systems) {
+      const tops = new Map<string, number>();
+      const bottoms = new Map<string, number>();
+      const verses = new Map<string, Element[]>();
+      for (const staff of all(system, "g").filter(isStaff)) {
+        const n = staff.getAttribute("data-n") || "1";
+        bottoms.set(n, Math.max(bottoms.get(n) ?? -Infinity, inkBottom(staff, false, unit)));
+        for (const verse of all(staff, "g").filter(
+          (g) => classes(g).includes("verse") && !classes(g).includes("bounding-box")
+        ))
+          (verses.get(n) ?? verses.set(n, []).get(n)!).push(verse);
+        for (const syl of all(staff, "g").filter(
+          (g) => classes(g).includes("syl") && !classes(g).includes("bounding-box")
+        ))
+          for (const t of all(syl, "text")) {
+            // Hộp bao của chữ rỗng trong SVG Verovio: lấy baseline trừ phần chữ vươn lên.
+            const size = Math.max(
+              0,
+              ...all(t, "tspan")
+                .map((e) => parseFloat(e.getAttribute("font-size") || ""))
+                .filter((v) => Number.isFinite(v))
+            );
+            const top = Number(t.getAttribute("y")) - size * LYRIC_ASCENT;
+            if (Number.isFinite(top) && size > 0)
+              tops.set(n, Math.min(tops.get(n) ?? Infinity, top));
+          }
+      }
+      lyricTops.set(system, tops);
+      noteBottoms.set(system, bottoms);
+      verseGroups.set(system, verses);
+    }
+
   const spots: Spot[] = [];
   const orphans: Element[] = [];
   for (const anchor of all(doc, "g").filter((g) =>
@@ -232,6 +276,9 @@ export function preparePage(
       x,
       top,
       row: `${systems.indexOf(system!)}|${label.staff}`,
+      lyricTop: lyricTops.get(system!)?.get(label.staff),
+      noteBottom: noteBottoms.get(system!)?.get(label.staff),
+      verses: verseGroups.get(system!)?.get(label.staff),
     });
   }
   const lyrics = all(doc, "g")
@@ -305,6 +352,7 @@ export function paintPage(
   resolved: Set<string>
 ): string {
   const { doc } = page;
+  const unit = unitOf(doc);
   const fontUnits = labelPt * UNITS_PER_PT;
   for (const orphan of page.orphans) orphan.parentNode?.removeChild(orphan);
 
@@ -340,10 +388,24 @@ export function paintPage(
     // Giữ nguyên hình dạng cũ của nhãn để bộ xuất và các phép kiểm tra đọc như trước.
     g.setAttribute("color", settings.color);
     g.setAttribute("fill", settings.color);
+    // Trên lời: hàng số bám ngay trên dòng lời. Nếu nốt thấp lấn xuống dải đó thì
+    // DÒNG LỜI nhường chỗ (đẩy xuống đúng phần thiếu) — số không bao giờ đè nốt.
+    let rowTop = spot.top;
+    if (spot.lyricTop !== undefined) {
+      const height = fontUnits * (ASCENT + DESCENT) + unit * 0.15;
+      rowTop = Math.max(
+        spot.lyricTop - height,
+        Number.isFinite(spot.noteBottom) ? spot.noteBottom! + unit * 0.25 : -Infinity
+      );
+      const push = rowTop + height - spot.lyricTop;
+      if (push > 0.5)
+        for (const verse of spot.verses ?? [])
+          verse.setAttribute("transform", `translate(0 ${push.toFixed(1)})`);
+    }
     const text = doc.createElementNS(SVG, "text");
     text.setAttribute("x", String(spot.x));
     text.setAttribute("text-anchor", "middle");
-    text.setAttribute("y", (spot.top + fontUnits * ASCENT).toFixed(2));
+    text.setAttribute("y", (rowTop + fontUnits * ASCENT).toFixed(2));
     text.setAttribute("font-family", "Times");
     text.setAttribute("font-size", `${fontUnits.toFixed(2)}px`);
     text.setAttribute("font-weight", "bold");
@@ -356,7 +418,7 @@ export function paintPage(
       g,
       box: {
         x: spot.x - (widthEm(spot.label.label) * fontUnits) / 2,
-        y: spot.top,
+        y: rowTop,
         width: widthEm(spot.label.label) * fontUnits,
         height: fontUnits * (ASCENT + DESCENT),
       },

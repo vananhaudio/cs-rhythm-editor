@@ -29,7 +29,7 @@ export function resolveLabels(
     const staffNumbers = lattice.staves.get(mi);
     if (!staffNumbers) return;
     for (const a of annotations.filter((x) => x.sourceMeasureId === bm.measureId))
-      for (const staff of staffNumbers) {
+      for (const staff of staffNumbers.filter((s) => !settings.beatStaves || settings.beatStaves.includes(s))) {
         let stamp: string;
         try {
           if (!bm.meter) throw new Error("MISSING_METER");

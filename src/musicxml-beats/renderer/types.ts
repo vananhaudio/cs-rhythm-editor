@@ -17,6 +17,12 @@ export interface ScoreSettings {
   color: string;
   sizePt: number;
   distance: number;
+  /** Vị trí hàng số phách. Bỏ trống = "below-lyrics" (hành vi đang dùng của công cụ). */
+  beatPlacement?: "below-lyrics" | "above-lyrics";
+  /** Chỉ gắn số phách ở các khuông này (vd ["1"] khi khuông 2 là khuông đệm). Bỏ trống = mọi khuông. */
+  beatStaves?: string[];
+  /** Ghi đè tuỳ chọn khắc Verovio (vd chừa chỗ viết tay). Bỏ trống = bố cục chuẩn. */
+  layoutOverrides?: Record<string, string | number | boolean>;
 }
 export const DEFAULT_SCORE_SETTINGS: ScoreSettings = {
   showBeats: true,

@@ -34,8 +34,10 @@ export const layoutOptions = (settings: ScoreSettings) => ({
   svgContentBoundingBoxes: true,
   svgAdditionalAttribute: ["staff@n"],
   spacingStaff: 18 + settings.distance,
-  spacingSystem: 12 + settings.distance,
-  lyricTopMinMargin: 4,
+  spacingSystem: 12 + settings.distance + (settings.beatPlacement === "above-lyrics" ? 3 : 0),
+  // Số phách nằm TRÊN lời cần thêm một dải trống giữa khuông và dòng lời.
+  lyricTopMinMargin: settings.beatPlacement === "above-lyrics" ? 8 : 4,
+  ...settings.layoutOverrides,
 });
 
 let wasm: Promise<unknown> | undefined;
@@ -92,6 +94,8 @@ export async function createAnnotatedScoreRenderer() {
         groupingKey,
         distance: settings.distance,
         orientation: settings.orientation ?? "portrait",
+        beatPlacement: settings.beatPlacement ?? "below-lyrics",
+        layoutOverrides: settings.layoutOverrides ?? null,
       });
       if (!(cached?.xml === xml && cached.layoutKey === layoutKey)) {
         toolkit.resetOptions();

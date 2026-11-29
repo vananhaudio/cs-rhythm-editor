@@ -5,6 +5,7 @@
 // CSS nạp ở container (./styles) — file này không import CSS để test render được bằng Node.
 import { useEffect, useRef, type ReactNode } from 'react'
 import ExternalMediaView from '../class-social/media/ExternalMediaView'
+import LinkedText from './LinkedText'
 import { parseExternalMedia } from '../class-social/media/parseExternalMedia'
 import ResourceCard from '../class-social/sections/comments/ResourceCard'
 import { relativeTime } from '../class-social/posts/postModel'
@@ -91,7 +92,7 @@ function EventItem({ e, label, now, canModerate, canReport, onModerate, onOpenPr
             <span className="lt-ev-kind">· {teacher ? label.replace(/^Thầy /, '') : label}</span>
             {e.createdAt && <time className="lt-ev-time" dateTime={e.createdAt} title={fullTime(e.createdAt)}>{relativeTime(e.createdAt, now)}</time>}
           </div>
-          {e.body && <p className="lt-ev-body">{e.body}</p>}
+          {e.body && <p className="lt-ev-body"><LinkedText text={e.body} /></p>}
           {parsed?.ok && <ExternalMediaView media={parsed.media} title={`Video · ${label} · ${e.author.name}`} />}
           {e.tags.length > 0 && (
             <ul className="cs-tags" aria-label="Thẻ kiến thức">{e.tags.map(t => <li key={t.id} className="cs-tag">#{t.name}</li>)}</ul>

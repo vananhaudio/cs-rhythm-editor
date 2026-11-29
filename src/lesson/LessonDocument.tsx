@@ -2,7 +2,7 @@
 // Nhận một LessonDoc (dữ liệu) → dựng trang giáo trình: web/app + in A4.
 // Nhận diện Class: cream #F7F5FC, indigo #4338CA, Be Vietnam Pro (index.html đã nạp font).
 // Section nào không có trong doc.sections thì đơn giản là không hiện.
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { ScoreKey } from '../share/shareNoteApi'
 import RegionLayer, { RegionHighlight } from './RegionLayer'
 import { leafKey, splitForMark, studyCompact, studySubsection, type TextAnchor } from '../share/textAnchor'
@@ -19,6 +19,7 @@ import ZoomFrame from './ZoomFrame'
 import LessonScore from './LessonScore'
 import YouTubeLesson from '../video/YouTubeLesson'
 import { StrumSectionBlock, FlowSectionBlock } from './StrumSections'
+const LessonBeatScore = lazy(() => import('./LessonBeatScore'))
 
 const P = {
   bg: '#F7F5FC', surface: '#FFFFFF', ink: '#1D1930', inkSoft: '#3E3952', inkFaint: '#6A6580',
@@ -153,7 +154,11 @@ function renderSection(s: LessonSection, i: number, ctx?: ContextRender) {
       return (
         <Block key={i} label={s.subtitle} title={s.title} sub={s.lead}>
           {s.tempo && <div className="lsn-tempo">{s.tempo}</div>}
-          {ctx ? ctx.node : <LessonScore tex={s.tex} shareKey={{ section: i, path: ['tex'] }} />}
+          {ctx ? ctx.node : s.beatXml
+            ? <Suspense fallback={<div className="lsn-score-msg">Đang dựng bản nhạc…</div>}>
+                <LessonBeatScore xml={s.beatXml} label={`${s.title} — có số phách`} fallback={<LessonScore tex={s.tex} shareKey={{ section: i, path: ['tex'] }} />} />
+              </Suspense>
+            : <LessonScore tex={s.tex} shareKey={{ section: i, path: ['tex'] }} />}
           {showMore(ctx) && s.marks && s.marks.length > 0 && (
             <div className="lsn-marks">
               {s.marks.map((m, k) => (
@@ -295,7 +300,8 @@ function CheckpointBlock({ s }: { s: CheckpointSection }) {
   return (
     <section className={'lsn-block lsn-cp' + (s.preview ? ' is-preview no-print' : '')} id={`bai-tra-${s.id}`}>
       <header className="lsn-block-h">
-        <span className="lsn-tag">{s.preview ? 'Trả bài · Xem trước' : `Bài trả ${s.id}`}</span>
+        {/* Trắc nghiệm KHÔNG bắt buộc chỉ để tự kiểm tra: không gọi là "Bài trả" để khỏi lẫn với bài trả thật */}
+        <span className="lsn-tag">{s.preview ? 'Trả bài · Xem trước' : quiz && !required ? 'Tự kiểm · không bắt buộc' : `Bài trả ${s.id}`}</span>
         {s.title && <h2>{s.title}</h2>}
       </header>
       {s.prompt && <p className="lsn-cp-prompt">{s.prompt}</p>}

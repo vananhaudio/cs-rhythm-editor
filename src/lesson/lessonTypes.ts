@@ -97,6 +97,9 @@ export type LessonSection =
       subtitle?: string
       lead?: string
       tex: string               // alphaTex (khuông + TAB)
+      /** MusicXML của đúng đoạn này. Có trường này → khắc bằng bộ khắc Nhịp phách, số phách đỏ trên lời,
+       *  giữ số ô gốc; bản cũ không hiểu trường này vẫn hiện `tex` như thường. */
+      beatXml?: string
       tempo?: string            // '♩ = 60'
       guidance?: string[]       // gạch đầu dòng ngắn dưới bản nhạc
       marks?: { at: string; text: string }[]   // chú thích chuyển vùng
