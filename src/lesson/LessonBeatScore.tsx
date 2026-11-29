@@ -43,6 +43,7 @@ export default function LessonBeatScore({ xml, label, fallback }: { xml: string;
         if (!active) return destroy()
         // Bản có KHUÔNG ĐỆM (khuông 2): số phách chỉ gắn ở khuông giai điệu, nới hai khuông cho ngoặc liên ba khỏi đè lời
         const dem = xml.includes('<staves>2</staves>')
+        const haiLoi = /<lyric\b[^>]*\bnumber="2"/.test(xml) // lời 2 cần thêm chỗ, nếu không đè ngoặc liên ba của khuông đệm
         const result = renderer.render(xml, {
           ...DEFAULT_SCORE_SETTINGS,
           ...(dem ? { beatStaves: ['1'] } : {}),
@@ -53,7 +54,7 @@ export default function LessonBeatScore({ xml, label, fallback }: { xml: string;
             header: 'none', footer: 'none', pageMarginTop: 40, pageMarginBottom: 40, pageMarginLeft: 40, pageMarginRight: 40,
             mnumInterval: 1, // số ô GỐC ở mọi ô, để dò với bản phôi toàn bài
             lyricWordSpace: 2.4, // lời dày (chùm ba) không dính nhau
-            ...(dem ? { spacingStaff: 28 } : {}),
+            ...(dem ? { spacingStaff: haiLoi ? 34 : 28 } : {}),
           },
         })
         if (!active) return
