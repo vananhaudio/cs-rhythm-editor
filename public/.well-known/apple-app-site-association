@@ -1,15 +1,15 @@
-{
-  "applinks": {
-    "details": [
-      {
-        "appIDs": ["S6ASX8GP62.com.vananhaudio.guitar"],
-        "components": [
-          { "/": "/don-gian/*" },
-          { "/": "/teamlab/song/*", "?": { "embed": "?*" }, "exclude": true },
-          { "/": "/teamlab/song/*/*", "exclude": true },
-          { "/": "/teamlab/song/?*" }
-        ]
-      }
-    ]
-  }
-}
+{ "applinks": { "details": [ { "appIDs": ["S6ASX8GP62.com.vananhaudio.guitar"], "components": [
+  { "/": "/a/*", "?": { "embed": "?*" }, "exclude": true },
+  { "/": "/a/?*" },
+
+  { "/": "/b/*/*", "exclude": true },
+  { "/": "/b/?*" },
+
+  { "/": "/c/?*" },
+
+  { "/": "/d/*", "?": { "embed": "1" }, "exclude": true },
+  { "/": "/d/?*" },
+
+  { "/": "/e/*", "?": { "embed": "?*" }, "exclude": true },
+  { "/": "/e/*" }
+] } ] } }
