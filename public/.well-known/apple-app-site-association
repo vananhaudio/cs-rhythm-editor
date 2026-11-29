@@ -5,7 +5,7 @@
         "appIDs": ["S6ASX8GP62.com.vananhaudio.guitar"],
         "components": [
           { "/": "/teamlab/song/*", "?": { "embed": "?*" }, "exclude": true, "comment": "Trình phát nhúng không bao giờ mở app" },
-          { "/": "/teamlab/song/*/*", "exclude": true },
+          { "/": "/teamlab/song/?*/?*", "exclude": true, "comment": "Đường dẫn con. KHÔNG viết */* : iOS loại luôn cả link bài hát" },
           { "/": "/teamlab/song/?*", "comment": "Bài hát TeamLab đã xuất bản" }
         ]
       }
