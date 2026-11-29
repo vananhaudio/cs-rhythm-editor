@@ -17,13 +17,21 @@ UDID="${SIM_UDID:-$(xcrun simctl list devices available | sed -n 's/^ *iPhone 16
 [[ -n "$UDID" ]] || { echo "DỪNG: không có iPhone Simulator (đặt SIM_UDID)"; exit 2; }
 curl -fsS -m 30 "https://$HOST/.well-known/apple-app-site-association" | cmp -s - "$AASA" \
   || { echo "DỪNG: AASA trên $HOST khác file trong repo"; exit 2; }
-curl -fsS -m 30 "https://app-site-association.cdn-apple.com/a/v1/$HOST" | cmp -s - "$AASA" \
-  || { echo "DỪNG: máy chủ Apple chưa trả đúng AASA của $HOST (bộ đệm cũ hoặc chưa đọc được) — chờ rồi chạy lại"; exit 2; }
+# LINK_MODE=developer: iOS lấy AASA THẲNG từ máy chủ web (bỏ qua máy chủ Apple) — thử được ngay, nhưng KHÔNG chứng minh
+# được đường mà máy người dùng đi; kết quả loại này không ghi vào os-verified.json mục "cdn".
+MODE="${LINK_MODE:-cdn}"; SUFFIX=""; [[ $MODE == developer ]] && SUFFIX="?mode=developer"
+if [[ $MODE == cdn ]]; then
+  # Máy chủ Apple giữ bản đệm RIÊNG theo Accept-Encoding (30/11: bản không nén đã mới, bản gzip còn cũ ~6 giờ) → kiểm cả hai.
+  for enc in identity gzip br; do
+    curl -fsS -m 30 --compressed -H "Accept-Encoding: $enc" "https://app-site-association.cdn-apple.com/a/v1/$HOST" | cmp -s - "$AASA" \
+      || { echo "DỪNG: máy chủ Apple (biến thể $enc) chưa trả đúng AASA của $HOST — chờ rồi chạy lại"; exit 2; }
+  done
+fi
 
 TMP="${OUT_DIR:-$(mktemp -d)}"; mkdir -p "$TMP"
-printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>com.apple.developer.associated-domains</key><array><string>applinks:%s</string></array></dict></plist>\n' "$HOST" > "$TMP/e.entitlements"
+printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>com.apple.developer.associated-domains</key><array><string>applinks:%s%s</string></array></dict></plist>\n' "$HOST" "$SUFFIX" > "$TMP/e.entitlements"
 # Tên miền thật: dùng đúng App.entitlements của dự án (không ghi đè). Preview: ghi đè bằng đường dẫn tuyệt đối (áp cả Pods, vô hại).
-OVERRIDE=(); [[ $HOST == class.vananhaudio.com ]] || OVERRIDE=("CODE_SIGN_ENTITLEMENTS=$TMP/e.entitlements")
+OVERRIDE=(); [[ $HOST == class.vananhaudio.com && $MODE == cdn ]] || OVERRIDE=("CODE_SIGN_ENTITLEMENTS=$TMP/e.entitlements")
 LANG=en_US.UTF-8 xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$TMP/dd" ${OVERRIDE[@]+"${OVERRIDE[@]}"} build > "$TMP/build.log" 2>&1 \
   || { echo "DỪNG: build lỗi — $TMP/build.log"; exit 2; }
@@ -48,11 +56,11 @@ for c in "${CASES[@]}"; do
   if [[ $got == "$want" ]]; then r=ĐẠT; else r=LỖI; fail=1; fi
   echo "$r  ca $n: mong $want, được $got  $path"
 done
-echo "iOS: $(xcrun simctl list devices -j | python3 -I -c "import json,sys; print(next(k.split('.')[-1] for k,v in json.load(sys.stdin)['devices'].items() if any(d['udid']=='$UDID' for d in v)))") · host: $HOST · ảnh: $TMP"
+echo "đường lấy AASA: $MODE · iOS: $(xcrun simctl list devices -j | python3 -I -c "import json,sys; print(next(k.split('.')[-1] for k,v in json.load(sys.stdin)['devices'].items() if any(d['udid']=='$UDID' for d in v)))") · host: $HOST · ảnh: $TMP"
 (( fail )) && exit 1
-python3 -I - "$AASA" "$HOST" <<'PY'
+python3 -I - "$AASA" "$HOST" "$MODE" <<'PY'
 import hashlib, json, sys, time
-json.dump({"ios": {"aasaSha256": hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest(), "host": sys.argv[2],
+json.dump({"ios": {"aasaSha256": hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest(), "host": sys.argv[2], "mode": sys.argv[3],
   "date": time.strftime("%Y-%m-%d"), "how": "tests/deeplink/os/ios-universal-links.sh (iOS Simulator), 8/8"}},
   open('tests/deeplink/os-verified.json','w'), indent=2); open('tests/deeplink/os-verified.json','a').write('\n')
 PY
