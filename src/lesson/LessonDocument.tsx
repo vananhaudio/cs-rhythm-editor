@@ -398,6 +398,9 @@ export default function LessonDocument({ doc, onBack, embedded = false }: { doc:
   const textView: TextLeafView = { select: !!share?.onAskText || !!share?.onAskRegion, focus: share?.textFocus ?? null }
   const [pdf, setPdf] = useState<'idle' | 'working' | 'error'>('idle')
 
+  // Bài có PHIẾU THỰC HÀNH riêng: phiếu là tệp duy nhất để tải/in; không xuất cả giáo án (gồm bản nhạc mẫu) ra PDF.
+  const hasWorksheet = doc.sections.some(s => s.kind === 'study' && !!s.blocks?.some(b => b.b === 'download' && b.worksheet))
+
   const fileName = `${m.programCode}-Buoi-${String(m.sessionNo).padStart(2, '0')}.pdf`
 
   const savePdf = async () => {
@@ -421,9 +424,9 @@ export default function LessonDocument({ doc, onBack, embedded = false }: { doc:
         {embedded ? <span /> : onBack
           ? <a href="#" onClick={e => { e.preventDefault(); onBack() }}>← {m.programName}</a>
           : <a href={m.backHref ?? '/solo01'}>← {m.programName}</a>}
-        <button type="button" onClick={savePdf} disabled={pdf === 'working'}>
+        {!hasWorksheet && <button type="button" onClick={savePdf} disabled={pdf === 'working'}>
           {pdf === 'working' ? 'Đang tạo PDF…' : '⬇ Lưu PDF'}
-        </button>
+        </button>}
       </div>
       {pdf === 'error' && (
         <p className="lsn-pdf-note no-print">
