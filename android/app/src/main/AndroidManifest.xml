@@ -18,6 +18,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- App Links (Deep Linking): CHỈ bài hát đã xuất bản. Đường dẫn mới phải khai cả ở AASA + src/deeplink/resolveDeepLink.ts -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="class.vananhaudio.com" android:pathPrefix="/teamlab/song/" />
+            </intent-filter>
+
+            <!-- Scheme riêng: tvaguitar://open/<cùng đường dẫn web> — dự phòng cho nút "Mở trong ứng dụng" (web chưa bật) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tvaguitar" android:host="open" />
+            </intent-filter>
         </activity>
 
         <provider

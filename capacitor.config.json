@@ -6,6 +6,9 @@
     "iosScheme": "https"
   },
   "plugins": {
+    "App": {
+      "disableBackButtonHandler": true
+    },
     "SystemBars": {
       "style": "LIGHT"
     }
