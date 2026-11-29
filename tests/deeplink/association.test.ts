@@ -1,0 +1,55 @@
+// Liên kết tên miền ↔ app (Universal Links / App Links): file tĩnh trên class.vananhaudio.com.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+
+const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const AASA = 'public/.well-known/apple-app-site-association'
+const LINKS = 'public/.well-known/assetlinks.json'
+
+type Component = { '/': string; '?'?: Record<string, string>; exclude?: boolean }
+
+/** Mô phỏng quy tắc khớp của Apple cho đúng các mẫu đang dùng: luật ĐẦU TIÊN khớp thắng; `*` = 0+ ký tự, `?` = 1 ký tự; query thiếu = chuỗi rỗng. */
+function opensApp(url: string): boolean {
+  const u = new URL(url)
+  const glob = (p: string, v: string) => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$').test(v)
+  const comps = JSON.parse(read(AASA)).applinks.details[0].components as Component[]
+  const hit = comps.find(c => glob(c['/'], u.pathname) && Object.entries(c['?'] ?? {}).every(([k, p]) => glob(p, u.searchParams.get(k) ?? '')))
+  return !!hit && !hit.exclude
+}
+
+const ORIGIN = 'https://class.vananhaudio.com'
+
+test('AASA: đúng một app, đúng Team ID + bundle id', () => {
+  const j = JSON.parse(read(AASA))
+  assert.equal(j.applinks.details.length, 1)
+  assert.deepEqual(j.applinks.details[0].appIDs, ['S6ASX8GP62.com.vananhaudio.guitar'])
+})
+
+test('AASA: chỉ link bài hát mở app (kể cả khi Zalo/Facebook thêm tham số)', () => {
+  for (const p of ['/teamlab/song/mua-thu-cho-em-1a093', '/teamlab/song/abc?fbclid=xyz', '/teamlab/song/abc?zarsrc=30']) {
+    assert.equal(opensApp(ORIGIN + p), true, p)
+  }
+})
+
+test('AASA: trình phát nhúng và mọi khu vực khác KHÔNG mở app', () => {
+  for (const p of [
+    '/teamlab/song/abc?embed=1', '/teamlab/song/abc?x=1&embed=1', '/teamlab/song/', '/teamlab/song', '/teamlab/song/abc/extra',
+    '/teamlab/', '/teamlab/band/la-mua-thu-87e06', '/teamlab/band/x/room/studio/00000000-0000-0000-0000-000000000000',
+    '/', '/me', '/me/chat', '/start', '/admin', '/solo01',
+  ]) assert.equal(opensApp(ORIGIN + p), false, p)
+})
+
+test('Netlify phục vụ AASA dạng JSON; Edge Function OG không chạm /.well-known', () => {
+  assert.match(read('netlify.toml'), /for = "\/\.well-known\/apple-app-site-association"\s*\n\s*\[headers\.values\]\s*\n\s*Content-Type = "application\/json"/)
+  assert.match(read('netlify/edge-functions/og.ts'), /'\/\.well-known\/\*'/)
+})
+
+test('assetlinks.json (khi đã có SHA-256 App signing): đúng package, vân tay đúng dạng', { skip: !existsSync(new URL('../../' + LINKS, import.meta.url)) && 'chờ SHA-256 App signing từ Play Console' }, () => {
+  const j = JSON.parse(read(LINKS))
+  assert.equal(j.length, 1)
+  assert.deepEqual(j[0].relation, ['delegate_permission/common.handle_all_urls'])
+  assert.equal(j[0].target.package_name, 'com.vananhaudio.guitar')
+  assert.ok(j[0].target.sha256_cert_fingerprints.length >= 1)
+  for (const f of j[0].target.sha256_cert_fingerprints) assert.match(f, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)
+})

@@ -7,6 +7,12 @@
   command = "npm run test:og && npm run build"
   publish = "dist"
 
+# Universal Links / App Links: file xác minh tên miền ↔ app TVA Guitar. AASA không có đuôi file nên phải khai kiểu JSON.
+[[headers]]
+  for = "/.well-known/apple-app-site-association"
+  [headers.values]
+    Content-Type = "application/json"
+
 # Universal OG: MỘT Edge Function cho mọi trang — netlify/edge-functions/og.ts (path + excludedPath khai
 # ngay trong file, export config). Không còn danh sách route OG ở đây.
 
