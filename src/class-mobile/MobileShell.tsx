@@ -129,13 +129,13 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
 
   const view = currentView(nav)
   const tab = nav.tab
-  // Hai nguồn độc lập từ useChatUnread: Trò chuyện = dm + band · chuông = thông báo hệ thống (không còn phép trừ)
+  // Từ useChatUnread: Trò chuyện = dm + band + lớp + phản hồi bài trả · chuông = mọi thông báo hệ thống
   const chatBadge = chatUnread.unread.chatTotal
   const noticeCount = chatUnread.unread.noticeTotal
 
   const chatPage = (selection: ChatSelection) => (
     <Chat key="chat" meId={me.userId} selection={selection} onOpenConversation={openConversation}
-      soundToggle={chatUnread.system != null}
+      soundToggle={chatUnread.system != null} feedback={chatUnread.feedback} onOpenThread={openThread}
       onBackToList={back} onOpenProfile={openProfile} onOpenFriends={() => go({ kind: 'section', section: 'friends' })}
       onUnreadChanged={() => void chatUnread.refresh()} />
   )

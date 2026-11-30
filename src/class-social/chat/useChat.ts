@@ -1,14 +1,16 @@
 // Hook Trò chuyện V1a. Chỉ biết interface ChatLive (polling hôm nay, realtime sau này) — không đụng timer/mạng trực tiếp.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { dropSwr, peekSwr, putSwr } from '../swr/swrCache'
 import { fetchConversations, fetchMessages, fetchSystemNotices, fetchSystemSummary, fetchUnreadBreakdown, markRead, markSystemRead, sendMessage } from './chatApi'
 import { pollingLive, type ChatLive } from './chatLive'
+import { createFeedbackStore, NOTICE_SCAN } from './feedbackStore'
 import { createDmSoundTracker, createNoticeSoundGate, getSoundEnabled, installAudioUnlock, onNoticeAudioReady, playPendingNotice, subscribeSound, tryResumeNoticeAudio, writeSoundEnabled } from './noticeSound'
 import { PAGE, lastSeqOf, firstSeqOf, mergeMessages, buildUnread, mergeNotices, applyReadCursor, normalizeBody, NOTICE_PAGE, type ChatMessage, type ConversationItem, type PendingMessage, type SystemNotice, type SystemSummary, type UnreadCounts } from './chatModel'
 
 /** Chưa đọc — MỘT nguồn ở shell, TÁCH theo nguồn: `unread.dm` · `unread.band` · `unread.notice`.
- *  `unread.chatTotal` = dm + band + lớp (badge Trò chuyện); `unread.noticeTotal` = thông báo hệ thống (badge chuông).
- *  Hai badge không bao giờ cộng vào nhau. `count` = chatTotal (tương thích nơi dùng cũ; KHÔNG còn gồm thông báo). */
+ *  `unread.chatTotal` = dm + band + lớp + PHẢN HỒI BÀI TRẢ chưa đọc (badge Trò chuyện); `unread.noticeTotal` = thông báo hệ thống (badge chuông).
+ *  Phản hồi bài trả nằm ở CẢ hai badge (một thông báo, một con trỏ đã đọc → đọc ở đâu cả hai cùng giảm); thông báo loại khác chỉ ở chuông.
+ *  `count` = chatTotal (tương thích nơi dùng cũ). */
 export function useChatUnread(live: ChatLive = pollingLive) {
   const [chat, setChat] = useState({ dm: 0, band: 0, class: 0 })
   const [system, setSystem] = useState<SystemSummary | null>(null)
@@ -50,8 +52,25 @@ export function useChatUnread(live: ChatLive = pollingLive) {
     if (a.ok) setChat(a.value)
     setSystem(b.ok ? b.value : null)
   }, [])
-  const unread: UnreadCounts = buildUnread(chat.dm, chat.band, system?.unread ?? 0, chat.class)
-  return { count: unread.chatTotal, unread, system, refresh }
+  const feedback = useFeedback(system, refresh)
+  const base: UnreadCounts = buildUnread(chat.dm, chat.band, system?.unread ?? 0, chat.class)
+  const unread: UnreadCounts = { ...base, chatTotal: base.chatTotal + feedback.unread }
+  return { count: unread.chatTotal, unread, system, refresh, feedback }
+}
+
+export type ChatFeedback = { items: SystemNotice[]; unread: number; markRead: (seq: number) => void }
+
+/** Phản hồi bài trả cho Trò chuyện: dữ liệu đi theo tóm tắt thông báo đang polling (xem feedbackStore). */
+function useFeedback(system: SystemSummary | null, onRead: () => void): ChatFeedback {
+  const [store] = useState(() => createFeedbackStore({ list: () => fetchSystemNotices({ limit: NOTICE_SCAN }), markRead: markSystemRead }))
+  const list = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
+  useEffect(() => { void store.sync(system) }, [store, system])
+  // Tóm tắt báo không còn gì chưa đọc (vd. vừa "Đánh dấu tất cả đã đọc" ở chuông) → khớp ngay, không chờ tải lại danh sách
+  const items = useMemo(() => (system && system.unread === 0 ? list.map(n => (n.unread ? { ...n, unread: false } : n)) : list), [list, system])
+  const markRead = useCallback((seq: number) => { void store.markRead(seq).then(ok => { if (ok) onRead() }) }, [store, onRead])
+  // Cùng quy ước với chuông: không lấy được tóm tắt → không hiện số
+  const unread = system ? items.filter(n => n.unread).length : 0
+  return { items, unread, markRead }
 }
 
 /** Công tắc "Âm thanh thông báo" (lưu trên thiết bị). Bật bằng thao tác người dùng ⇒ cũng mở khoá âm thanh trình duyệt. */
