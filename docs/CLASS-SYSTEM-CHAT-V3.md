@@ -33,3 +33,11 @@ Một lần lưu của Thầy = một sự kiện = tối đa một thông báo.
 - `lt_respond` không idempotent: gửi lại request vẫn tạo thêm sự kiện nhận xét (hành vi sẵn có, ngoài phạm vi); thông báo thì không nhân đôi.
 - Học viên đã mất quyền vẫn nhận thông báo (nhận theo `learning_threads.learner_user_id`, như V2); không đọc được nội dung thread nếu không còn quyền.
 - Tối đa một thông báo thừa khi triển khai V3 đúng lúc một thread đang chấm (khoá cũ `grade:<thread>:<lượt>` khác khoá mới).
+
+## Phản hồi bài trả trong Trò chuyện (30/11, chỉ tầng hiển thị)
+
+- Đầu `/me/chat` (tab Tất cả) có khu "Phản hồi bài trả": `checkpoint_graded` · `teacher_commented` · `question_answered`. Mục Thông báo giữ nguyên.
+- Cùng RPC `class_system_notices` + `class_system_notice_mark_read` và cùng component `Notice`; badge Trò chuyện cộng số phản hồi chưa đọc. Không đổi DB/RPC/nghiệp vụ.
+- Giới hạn Owner chấp nhận: chỉ trong 100 thông báo gần nhất (mọi loại); đã đọc theo con trỏ chung (đọc một mục = đọc mọi thông báo cũ hơn).
+- App đã phát hành không nhận (web đóng gói trong app); bản app build từ `main` sau khi gộp sẽ có.
+- Kiểm thử: `tests/class-social/chat-feedback-notices.test.tsx`; E2E `PUPPETEER_DIR=… bash scripts/e2e-chat-feedback.sh` (DB tạm).
