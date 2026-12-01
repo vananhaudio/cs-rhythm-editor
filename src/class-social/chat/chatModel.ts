@@ -411,6 +411,26 @@ export function noticeVariant(kind: string, body: string): { tone: NoticeTone; c
   }
 }
 
+// ── Phản hồi bài trả (hiện THÊM trong Trò chuyện; mục Thông báo giữ nguyên) ──
+export const FEEDBACK_TITLE = 'Phản hồi bài trả'
+/** Chỉ phản hồi của Thầy gửi học viên: chấm (ĐẠT / NỘP LẠI), nhận xét, trả lời câu hỏi. Không gồm thông điệp, bình luận bài đăng, thông báo gửi Thầy. */
+export const FEEDBACK_KINDS: readonly string[] = ['checkpoint_graded', 'teacher_commented', 'question_answered']
+/** Số dòng tối đa khi khu phản hồi đang thu gọn */
+export const FEEDBACK_PREVIEW = 3
+
+/** Lọc phản hồi bài trả, mới nhất trước */
+export function feedbackNotices(list: SystemNotice[]): SystemNotice[] {
+  return list.filter(n => FEEDBACK_KINDS.includes(n.kind) && (n.refType ?? 'thread') === 'thread' && !!n.threadId).sort((a, b) => b.seq - a.seq)
+}
+
+/** items mới nhất trước. Thu gọn: tối đa 3 chưa đọc; đã đọc hết → 1 mới nhất. Lọc "Chưa đọc": không bao giờ hiện mục đã đọc. */
+export function visibleFeedback(items: SystemNotice[], o: { expanded: boolean; unreadOnly: boolean }): SystemNotice[] {
+  const pool = o.unreadOnly ? items.filter(n => n.unread) : items
+  if (o.expanded) return pool
+  const unread = pool.filter(n => n.unread)
+  return unread.length ? unread.slice(0, FEEDBACK_PREVIEW) : pool.slice(0, 1)
+}
+
 /** Thời gian gọn kiểu mạng xã hội: "Vừa xong", "5 phút", "3 giờ", "2 ngày", hoặc dd/mm. '' nếu không hợp lệ. */
 export function relativeTime(iso: string, now = new Date()): string {
   const t = new Date(iso)

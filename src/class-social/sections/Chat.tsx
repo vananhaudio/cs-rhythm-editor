@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { MessagesSquare } from 'lucide-react'
 import { EmptyState } from '../ui'
 import InboxList from '../chat/InboxList'
+import ChatFeedbackSection from '../chat/ChatFeedbackSection'
 import ConversationView, { type Peer } from '../chat/ConversationView'
 import NewConversationView from '../chat/NewConversationView'
-import { useNoticeSound } from '../chat/useChat'
+import { useNoticeSound, type ChatFeedback } from '../chat/useChat'
 import { useInbox } from '../chat/useInbox'
 import { defaultInboxSource, type InboxSource } from '../chat/inboxApi'
-import { type ChatSelection, type ConversationItem } from '../chat/chatModel'
+import { noticeAction, type ChatSelection, type ConversationItem } from '../chat/chatModel'
 import MiraChatView from '../chat/MiraChatView'
 import MiraListItem from '../chat/MiraListItem'
 import MiraPreparingView from '../chat/MiraPreparingView'
@@ -44,7 +45,7 @@ function useOpenPaneViewport(open: boolean) {
   }, [open])
 }
 
-export default function Chat({ meId, selection, onOpenConversation, onBackToList, onOpenProfile, onOpenFriends, onUnreadChanged, soundToggle = false, source = defaultInboxSource, onOpenClass, isAdmin }: {
+export default function Chat({ meId, selection, onOpenConversation, onBackToList, onOpenProfile, onOpenFriends, onUnreadChanged, soundToggle = false, source = defaultInboxSource, onOpenClass, isAdmin, feedback, onOpenThread }: {
   meId: string
   selection: ChatSelection
   onOpenConversation: (id: string, opts?: { replace?: boolean }) => void
@@ -53,7 +54,7 @@ export default function Chat({ meId, selection, onOpenConversation, onBackToList
   onOpenFriends: () => void
   /** Đã đọc / có tin mới → cập nhật badge menu ngay */
   onUnreadChanged: () => void
-  /** Hiện công tắc "Âm thanh thông báo" (tiếng ting cho tin nhắn mới và thông báo hệ thống). Thông báo KHÔNG nằm trong danh sách Trò chuyện. */
+  /** Hiện công tắc "Âm thanh thông báo" (tiếng ting cho tin nhắn mới và thông báo hệ thống). */
   soundToggle?: boolean
   /** Nguồn danh sách (mặc định RPC chat_inbox*; Preview/test thay bằng dữ liệu mẫu) */
   source?: InboxSource
@@ -61,6 +62,10 @@ export default function Chat({ meId, selection, onOpenConversation, onBackToList
   onOpenClass?: (classId: string) => void
   /** admin (app_users.role) — chỉ để hiện Mira ở chế độ xem trước khi build có cờ PREVIEW */
   isAdmin?: boolean
+  /** Phản hồi bài trả (cùng dữ liệu + trạng thái đọc với mục Thông báo) — hiện thêm ở đầu danh sách */
+  feedback?: ChatFeedback
+  /** Mở trang cuộc trao đổi của bài trả — cùng hàm mà mục Thông báo dùng */
+  onOpenThread?: (threadId: string, search?: string) => void
 }) {
   // Production (Owner-only): build có cờ PREVIEW → chỉ admin mới hỏi server "tôi có trong pilot không". Build thường (không PREVIEW): như cũ.
   const miraOn = useMiraEnabled(!previewBuild() || isAdmin === true)
@@ -112,7 +117,11 @@ export default function Chat({ meId, selection, onOpenConversation, onBackToList
       <h1 className="cs-page-title cs-sr-only">Trò chuyện</h1>
       <section className="cs-card cs-chat">
         <InboxList inbox={inbox} source={source} miraOwner={isAdmin === true} miraOwnerOpen={isAdmin === true && new URLSearchParams(window.location.search).get('mira') === '1'} trailing={soundToggle ? <SoundSwitch enabled={sound.enabled} onChange={sound.set} /> : undefined} selectedId={selectedId} onSelect={id => onOpenConversation(id)} onOpenFriends={onOpenFriends}
-          top={miraOn || miraPreview ? <MiraListItem active={isMira} onSelect={() => onOpenConversation(MIRA_CONVERSATION_ID)} /> : undefined} />
+          top={miraOn || miraPreview ? <MiraListItem active={isMira} onSelect={() => onOpenConversation(MIRA_CONVERSATION_ID)} /> : undefined}
+          feedback={feedback && onOpenThread ? { unread: feedback.unread, render: unreadOnly => (
+            <ChatFeedbackSection items={feedback.items} unreadOnly={unreadOnly}
+              onOpen={n => { feedback.markRead(n.seq); onOpenThread(n.threadId, noticeAction(n.kind).search) }} />
+          ) } : undefined} />
         <div className={'cs-chat-pane' + (open ? ' is-open' : '')}>
           {selection.kind === 'none' && (
             <div className="cs-chat-pane-empty">

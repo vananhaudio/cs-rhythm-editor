@@ -16,7 +16,7 @@ import { MIRA_OWNER_CONVERSATION_PREFIX } from '../resolveMeRoute'
 
 type Inbox = ReturnType<typeof useInbox>
 
-export default function InboxList({ inbox, source, selectedId, onSelect, onOpenFriends, top, trailing, miraOwner = false, miraOwnerOpen = false }: {
+export default function InboxList({ inbox, source, selectedId, onSelect, onOpenFriends, top, feedback, trailing, miraOwner = false, miraOwnerOpen = false }: {
   inbox: Inbox
   source: InboxSource
   selectedId: string | null
@@ -24,6 +24,8 @@ export default function InboxList({ inbox, source, selectedId, onSelect, onOpenF
   onOpenFriends: () => void
   /** Mục hệ thống ghim đầu danh sách (vd. Mira); không truyền thì không hiển thị gì */
   top?: ReactNode
+  /** Khu phản hồi bài trả: chỉ ở tab "Tất cả" và khi không tìm kiếm; theo cả bộ lọc "Chưa đọc" */
+  feedback?: { unread: number; render: (unreadOnly: boolean) => ReactNode }
   /** Nút nhỏ cạnh ô tìm kiếm (vd. công tắc âm thanh thông báo) */
   trailing?: ReactNode
   /** Owner (admin): hiện mục "Mira · học viên" (đọc hội thoại học viên với Mira). Quyền thật do server quyết. */
@@ -47,7 +49,9 @@ export default function InboxList({ inbox, source, selectedId, onSelect, onOpenF
   const showBandManage = supportOn && !inbox.searching && support.band > 0 && (filter.kind === 'all' || filter.kind === 'band')
   const showClassManage = supportOn && !inbox.searching && support.class > 0 && filter.kind === 'all'
   const showClassSupport = supportOn && !inbox.searching && support.class > 0 && filter.kind === 'class'
-  const unread = summary ? unreadTotal(summary) : 0
+  const showFeedback = !!feedback && !inbox.searching && filter.kind === 'all'
+  // Chip "Chưa đọc" (lọc trên tab đang chọn) tính cả phản hồi bài trả ở tab "Tất cả" — khớp số trên tab Trò chuyện
+  const unread = (summary ? unreadTotal(summary) : 0) + (filter.kind === 'all' ? feedback?.unread ?? 0 : 0)
 
   return (
     <div className="cs-chat-list cs-inbox" data-testid="inbox">
@@ -79,6 +83,7 @@ export default function InboxList({ inbox, source, selectedId, onSelect, onOpenF
       <div className={'cs-inbox-scroll' + (busy ? ' is-busy' : '')} aria-busy={busy}>
         {top}
         {miraOwner && !inbox.searching && <MiraOwnerEntry onOpen={() => setMiraMgr(true)} />}
+        {showFeedback && feedback.render(filter.unreadOnly)}
         {state.status === 'loading' && <Skeleton />}
         {state.status === 'error' && (
           <div className="cs-feed-error" role="alert"><p>{state.error}</p>
@@ -114,7 +119,7 @@ export default function InboxList({ inbox, source, selectedId, onSelect, onOpenF
               </section>
             )}
             {showClassSupport && <SupportClassSection source={source} selectedId={selectedId} onSelect={onSelect} hasOwn={state.items.length + state.pinned.length > 0} />}
-            {state.items.length === 0 && state.pinned.length === 0 && !showClassSupport && (
+            {state.items.length === 0 && state.pinned.length === 0 && !showClassSupport && !(showFeedback && filter.unreadOnly && feedback.unread > 0) && (
               <Empty filter={filter} summary={summary} onOpenFriends={onOpenFriends} onClear={inbox.clearFilters}
                 manager={supportOn ? (filter.kind === 'class' ? (support.class > 0 ? 'class' : null) : filter.kind === 'band' ? (support.band > 0 ? 'band' : null) : (support.band > 0 ? 'band' : support.class > 0 ? 'class' : null)) : null}
                 onManage={k => setManager(k)} />

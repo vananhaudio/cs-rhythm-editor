@@ -1,4 +1,5 @@
-// Lát 1 — Tách Thông báo và Trò chuyện: chưa đọc theo TỪNG nguồn (dm · band · notice), không cộng chéo, không âm, không tự đánh dấu đọc.
+// Lát 1 — Tách Thông báo và Trò chuyện: chưa đọc theo TỪNG nguồn (dm · band · notice), không âm, không tự đánh dấu đọc.
+// 30/11 (Owner): riêng PHẢN HỒI BÀI TRẢ hiện thêm trong Trò chuyện và cộng vào badge Trò chuyện (xem chat-feedback-notices.test.tsx).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -37,10 +38,12 @@ test("inboxUnreadSplit: tách dm / band từ hộp thư gộp, đếm hội tho�
   assert.deepEqual(inboxUnreadSplit([legacy]), { dm: 1, band: 0, class: 0 }, "hàng cũ không có kind → tính là dm");
 });
 
-test("Hook: badge chat KHÔNG gồm thông báo; không phép trừ thủ công; nguồn lỗi giữ số cũ", () => {
+test("Hook: badge chat chỉ cộng thêm phản hồi bài trả (không cộng cả thông báo); không phép trừ thủ công; nguồn lỗi giữ số cũ", () => {
   const hook = code("src/class-social/chat/useChat.ts");
-  const fn = hook.slice(hook.indexOf("export function useChatUnread"), hook.indexOf("export function useNoticeSound"));
-  assert.match(fn, /return \{ count: unread\.chatTotal, unread, system, refresh \}/);
+  const fn = hook.slice(hook.indexOf("export function useChatUnread"), hook.indexOf("export type ChatFeedback"));
+  assert.match(fn, /return \{ count: unread\.chatTotal, unread, system, refresh, feedback \}/);
+  assert.match(fn, /chatTotal: base\.chatTotal \+ feedback\.unread/);
+  assert.equal(/chatTotal:[^\n]*system/.test(fn), false, "không cộng tổng chưa đọc của mọi thông báo");
   assert.equal(/count\s*-|-\s*\(?system/.test(fn), false);
   assert.match(fn, /if \(a\.ok\) setChat\(a\.value\)/, "dm lỗi → giữ số cũ, không về 0 giả");
   assert.equal(/markRead|markSystemRead/.test(fn), false, "cập nhật badge không đánh dấu đã đọc");
@@ -66,12 +69,15 @@ test("Web/Mobile dùng CHUNG nguồn: shell chỉ đọc chatUnread.unread; chu�
   assert.match(web, /count: chatUnread\.unread\.noticeTotal/);
 });
 
-test("Trò chuyện không chứa Thông báo; Thông báo là màn riêng và là nơi DUY NHẤT đánh dấu đã đọc", () => {
+test("Danh sách hội thoại không dựng màn Thông báo; Thông báo vẫn là màn riêng; đánh dấu đọc chỉ khi người dùng bấm", () => {
   assert.equal(/SystemNoticeView|SystemItem|markSystemRead|fetchSystemNotices/.test(code("src/class-social/sections/Chat.tsx") + code("src/class-social/chat/ConversationList.tsx")), false);
   assert.match(code("src/class-social/sections/Notices.tsx"), /SystemNoticeView/);
   const hooks = code("src/class-social/chat/useChat.ts");
-  assert.equal((hooks.match(/markSystemRead\(/g) ?? []).length, 1);
-  assert.equal((hooks.match(/\bmarkRead\(/g) ?? []).length, 1, "markRead (DM/Band) chỉ trong useConversation");
+  const feedback = hooks.slice(hooks.indexOf("function useFeedback"), hooks.indexOf("export function useNoticeSound"));
+  assert.match(feedback, /const markRead = useCallback\(\(seq: number\) => \{ void store\.markRead\(seq\)/, "phản hồi chỉ đánh dấu khi được gọi từ thao tác bấm");
+  assert.equal((feedback.match(/store\.markRead\(/g) ?? []).length, 1);
+  assert.equal((hooks.match(/markSystemRead\(/g) ?? []).length, 1, "gọi trực tiếp chỉ ở màn Thông báo; Trò chuyện đi qua feedbackStore (chỉ khi bấm)");
+  assert.equal((hooks.match(/(?<![.\w])markRead\(/g) ?? []).length, 1, "markRead (DM/Band) chỉ trong useConversation");
 });
 
 test("Route cũ /me/chat/system còn sống: Web chuẩn hoá sang /me/notices; Mobile hiển thị cùng màn Thông báo", () => {

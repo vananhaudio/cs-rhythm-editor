@@ -1828,6 +1828,13 @@ button.cs-subs-title:hover { color: var(--cs-accent); }
 .cs-nr-act { color: var(--cs-p-strong); font-weight: 600; }
 .cs-nr-dot { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--cs-p-strong); }
 
+/* Khu "Phản hồi bài trả" đầu Trò chuyện: dùng nguyên hàng .cs-nr của Thông báo, gói trong một thẻ gọn */
+.cs-chat-fb { padding-bottom: 4px; border-bottom: .5px solid var(--cs-border); }
+.cs-chat-fb-list { margin: 2px 10px 0; border: 1px solid var(--cs-border); border-radius: 12px; overflow: hidden; }
+.cs-chat-fb-list .cs-nr-main { gap: 10px; padding: 9px 10px; }
+.cs-chat-fb-more { display: block; width: 100%; min-height: 36px; padding: 6px 16px; border: none; background: none; color: var(--cs-p-strong); font: inherit; font-size: 13px; font-weight: 700; text-align: center; cursor: pointer; }
+.cs-chat-fb-more:focus-visible { outline: 2px solid var(--cs-p-strong); outline-offset: -2px; }
+
 /* Popover desktop dưới chuông */
 .cs-bell-wrap { position: relative; display: inline-flex; }
 .cs-notif-pop { position: absolute; top: calc(100% + 8px); right: -8px; z-index: 60; width: 400px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; max-height: min(560px, calc(100dvh - var(--cs-topbar-h) - 24px)); background: var(--cs-surface); border: 1px solid var(--cs-border); border-radius: 14px; box-shadow: 0 8px 28px rgba(28, 24, 48, 0.18); overflow: hidden; }
