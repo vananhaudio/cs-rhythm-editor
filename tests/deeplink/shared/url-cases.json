@@ -1,0 +1,450 @@
+{
+ "_": "Bộ ca DÙNG CHUNG cho classifyLink.ts và LinkClassifier.java. Thêm đích mới → thêm ca ở đây.",
+ "cases": [
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093/",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093/"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093?fbclid=IwAR0&zarsrc=30",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093?fbclid=IwAR0&zarsrc=30"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093#x",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093#x"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093?utm_source=a|b{c}",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093?utm_source=a|b{c}"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093?embedded=1",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093?embedded=1"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093?x=embed",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093?x=embed"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093#embed=1",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093#embed=1"
+  },
+  {
+   "url": "HTTPS://CLASS.VANANHAUDIO.COM/teamlab/song/mua-thu-cho-em-1a093",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093"
+  },
+  {
+   "url": "https://class.vananhaudio.com:443/teamlab/song/mua-thu-cho-em-1a093",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093"
+  },
+  {
+   "url": "tvaguitar://open/teamlab/song/mua-thu-cho-em-1a093",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "mua-thu-cho-em-1a093",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/mua-thu-cho-em-1a093"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "verdict": "open",
+   "route": "publicSong",
+   "param": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc?embed=1",
+   "verdict": "embed",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc?embed=1"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc?a=1&embed=0",
+   "verdict": "embed",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc?a=1&embed=0"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc?embed",
+   "verdict": "embed",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc?embed"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc?%65mbed=1",
+   "verdict": "embed",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc?%65mbed=1"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc?embed=1#x",
+   "verdict": "embed",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc?embed=1#x"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/x?embed=1",
+   "verdict": "embed",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/x?embed=1"
+  },
+  {
+   "url": "tvaguitar://open/teamlab/song/abc?embed=1",
+   "verdict": "embed",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc?embed=1"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/ABC",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/ABC"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/a%20b",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/a%20b"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc/extra",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc/extra"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc//",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc//"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/-abc",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/-abc"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc-",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc-"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/a--b",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/a--b"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/%2e%2e%2fadmin",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/%2e%2e%2fadmin"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/bài-hát",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/bài-hát"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc%0A",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/abc%0A"
+  },
+  {
+   "url": "tvaguitar://open/teamlab/song/<script>",
+   "verdict": "invalid",
+   "route": "publicSong",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song/<script>"
+  },
+  {
+   "url": "https://class.vananhaudio.com/",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/"
+  },
+  {
+   "url": "https://class.vananhaudio.com/me",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/me"
+  },
+  {
+   "url": "https://class.vananhaudio.com/me/chat",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/me/chat"
+  },
+  {
+   "url": "https://class.vananhaudio.com/admin",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/admin"
+  },
+  {
+   "url": "https://class.vananhaudio.com/start?return=/admin",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/start?return=/admin"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/teamlab/"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/teamlab/song"
+  },
+  {
+   "url": "https://class.vananhaudio.com/Teamlab/Song/abc",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/Teamlab/Song/abc"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/x",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/x"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/x/room/studio/00000000-0000-0000-0000-000000000000",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/x/room/studio/00000000-0000-0000-0000-000000000000"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/#/project/a/team/b",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/teamlab/#/project/a/team/b"
+  },
+  {
+   "url": "https://class.vananhaudio.com/join-group/abc123",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/join-group/abc123"
+  },
+  {
+   "url": "https://class.vananhaudio.com//evil.com/teamlab/song/abc",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com//evil.com/teamlab/song/abc"
+  },
+  {
+   "url": "https://class.vananhaudio.com/@evil.com",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/@evil.com"
+  },
+  {
+   "url": "https://class.vananhaudio.com",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/"
+  },
+  {
+   "url": "https://class.vananhaudio.com?a=1",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/?a=1"
+  },
+  {
+   "url": "tvaguitar://open/admin",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/admin"
+  },
+  {
+   "url": "tvaguitar://open/",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/"
+  },
+  {
+   "url": "tvaguitar://open//evil.com",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com//evil.com"
+  },
+  {
+   "url": "tvaguitar://open/https://evil.com",
+   "verdict": "unsupported",
+   "webUrl": "https://class.vananhaudio.com/https://evil.com"
+  },
+  {
+   "url": "http://class.vananhaudio.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://evil.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com.evil.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://evil.com@class.vananhaudio.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com@evil.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com:8443/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com./teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://timming.vananhaudio.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://clasſ.vananhaudio.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class%2Evananhaudio.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://evil.com\\@class.vananhaudio.com/x",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com\\@evil.com/x",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/../../admin",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/%2e%2e/%2E%2E/admin",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/./admin",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc def",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc\n",
+   "verdict": "reject"
+  },
+  {
+   "url": " https://class.vananhaudio.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc\t",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/a\u0000b",
+   "verdict": "reject"
+  },
+  {
+   "url": "tvaguitar://teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "tvaguitar:teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "TVAGUITAR://open/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "javascript:alert(1)",
+   "verdict": "reject"
+  },
+  {
+   "url": "file:///etc/passwd",
+   "verdict": "reject"
+  },
+  {
+   "url": "intent://class.vananhaudio.com/x",
+   "verdict": "reject"
+  },
+  {
+   "url": "capacitor://localhost/admin",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://localhost/admin",
+   "verdict": "reject"
+  },
+  {
+   "url": "//class.vananhaudio.com/x",
+   "verdict": "reject"
+  },
+  {
+   "url": "/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc#a b",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc# ",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc?q=",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/song/abc",
+   "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/# ",
+   "verdict": "reject"
+  }
+ ]
+}

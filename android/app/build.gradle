@@ -31,6 +31,11 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Bộ luật Deep Linking dùng CHUNG với phần web (một file duy nhất); bộ ca kiểm dùng chung chỉ vào test.
+    sourceSets {
+        main { assets.srcDirs += ['../../src/deeplink/rules'] }
+        test { resources.srcDirs += ['../../src/deeplink/rules', '../../tests/deeplink/shared'] }
+    }
     buildTypes {
         release {
             minifyEnabled false
@@ -55,6 +60,7 @@ dependencies {
     implementation "com.android.billingclient:billing:8.3.0"
     implementation "com.google.android.play:app-update:2.1.0"
     testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.json:json:20240303"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')

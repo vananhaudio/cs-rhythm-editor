@@ -1,0 +1,10 @@
+{
+  "host": "class.vananhaudio.com",
+  "appScheme": "tvaguitar",
+  "appSchemeHost": "open",
+  "maxLength": 2048,
+  "embedParam": "embed",
+  "routes": [
+    { "id": "publicSong", "pathPrefix": "/teamlab/song/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*", "paramMaxLength": 60 }
+  ]
+}

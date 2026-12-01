@@ -33,7 +33,7 @@ test('có bài / đã gỡ / lỗi mạng / máy chủ lỗi / quá giờ / dữ
 
 test('lớp Deep Linking không dùng Supabase client / phiên đăng nhập, không điều hướng sang khu vực khác', () => {
   const dir = new URL('../../src/deeplink/', import.meta.url)
-  for (const f of readdirSync(dir)) {
+  for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(x => /\.(ts|tsx|json|css)$/.test(x))) {
     const s = readFileSync(new URL(f, dir), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.doesNotMatch(s, /\bsupabase\.|useClassSession|signIn|getSession|MobileShell|location\.(assign|replace|href)|window\.open|history\.pushState/, f)
     for (const m of s.matchAll(/import\s*\{([^}]*)\}\s*from\s*'\.\.\/supabase'/g)) assert.deepEqual(m[1].split(',').map(x => x.trim()).sort(), ['SUPABASE_ANON_KEY', 'SUPABASE_URL'], f)

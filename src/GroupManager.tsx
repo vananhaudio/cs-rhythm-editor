@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { LINK_ORIGIN } from './deeplink/resolveDeepLink'
 
 // ── Design tokens (khớp TeacherAdminPage) ──
 const S = {
@@ -39,7 +40,6 @@ export default function GroupManager() {
   const [membersOf, setMembersOf] = useState<string | null>(null)
   const [members, setMembers] = useState<Member[]>([])
 
-  const origin = window.location.origin
 
   const load = async () => {
     setLoading(true)
@@ -116,7 +116,8 @@ export default function GroupManager() {
     setTokens(prev => ({ ...prev, [g.id]: data as Tok }))
   }
 
-  const claimLink = (tok: Tok) => `${origin}/join-group/${tok.token}`
+  // Link gửi đi LUÔN dùng tên miền chính thức (trang quản trị có thể đang chạy trong app / bản xem trước)
+  const claimLink = (tok: Tok) => `${LINK_ORIGIN}/join-group/${tok.token}`
   const zaloMsg = (g: Group, tok: Tok) =>
     `Anh/chị trong nhóm "${g.name}" bấm link dưới đây để app TVA Guitar ghi nhớ nhóm học của mình. ` +
     `Sau khi xác nhận, trong app sẽ hiện nút vào nhanh nhóm này.\n\nLink xác nhận: ${claimLink(tok)}`

@@ -64,11 +64,22 @@ test('sự kiện giữ lại khác link khởi động → sự kiện thắng'
 
 test('link lạ bị bỏ qua; plugin lỗi / không có storage không làm hỏng gì; dừng thì gỡ listener', async () => {
   const got: DeepLinkTarget[] = []
-  startDeepLinkInbox(fake('https://class.vananhaudio.com/admin').source, null, t => got.push(t))
+  startDeepLinkInbox(fake('https://evil.com/teamlab/song/abc').source, null, t => got.push(t))
   startDeepLinkInbox({ onUrlOpen: async () => { throw new Error('x') }, getLaunchUrl: async () => { throw new Error('y') } }, null, t => got.push(t))
   const f = fake(null)
   const stop = startDeepLinkInbox(f.source, null, t => got.push(t))
   await tick(); stop(); f.emit(A)
   assert.deepEqual(got, [])
   assert.equal(f.removed(), 1)
+})
+
+test('link chưa hỗ trợ: hiện màn thoát đúng MỘT lần; webview tải lại không tự mở lại', async () => {
+  const store = memory()
+  const got: DeepLinkTarget[] = []
+  const U = 'https://class.vananhaudio.com/me/chat'
+  startDeepLinkInbox(fake(U, U).source, store, t => got.push(t))
+  await tick()
+  startDeepLinkInbox(fake(U).source, store, t => got.push(t))
+  await tick()
+  assert.deepEqual(got, [{ kind: 'fallback', reason: 'unsupported', webUrl: U }])
 })

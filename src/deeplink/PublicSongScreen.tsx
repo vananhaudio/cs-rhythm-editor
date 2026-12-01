@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../supabase'
 import { embedSrc, publicSongUrl } from '../class-social/sections/publicationEmbed'
 import { lookupPublicSong, type SongLookup } from './publicSongLookup'
+import LinkFallback from './LinkFallback'
 import type { DeepLinkTarget } from './resolveDeepLink'
 
 const FRAME_TIMEOUT_MS = 20000
@@ -76,12 +77,12 @@ function SongBody({ slug }: { slug: string }) {
 
 export default function PublicSongScreen({ target, onClose }: { target: DeepLinkTarget; onClose: () => void }) {
   return (
-    <div className="dl-screen" role="dialog" aria-modal="true" aria-label="Bài hát được chia sẻ">
+    <div className="dl-screen" role="dialog" aria-modal="true" aria-label={target.kind === 'publicSong' ? 'Bài hát được chia sẻ' : 'Liên kết được chia sẻ'}>
       <div className="dl-bar"><button type="button" className="dl-close" onClick={onClose}>‹ Đóng</button></div>
       <div className="dl-body">
         {target.kind === 'publicSong'
           ? <SongBody key={target.slug} slug={target.slug} />
-          : <p className="dl-note" role="alert">Liên kết không hợp lệ. Hãy xin lại liên kết bài hát.</p>}
+          : <LinkFallback target={target} />}
       </div>
     </div>
   )
