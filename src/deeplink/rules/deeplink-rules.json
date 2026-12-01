@@ -4,7 +4,13 @@
   "appSchemeHost": "open",
   "maxLength": 2048,
   "embedParam": "embed",
+  "stores": {
+    "iosAppId": "6776205968",
+    "iosUrl": "https://apps.apple.com/vn/app/id6776205968",
+    "androidPackage": "com.vananhaudio.guitar",
+    "androidUrl": "https://play.google.com/store/apps/details?id=com.vananhaudio.guitar"
+  },
   "routes": [
-    { "id": "publicSong", "pathPrefix": "/teamlab/song/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*", "paramMaxLength": 60 }
+    { "id": "publicSong", "since": "1.8.0", "pathPrefix": "/teamlab/song/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*", "paramMaxLength": 60 }
   ]
 }

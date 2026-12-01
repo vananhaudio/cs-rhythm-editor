@@ -3,12 +3,10 @@
 //  · iOS: link target=_blank do chính app mở đi ra Safari, không quay lại app (cần nghiệm thu trên máy thật).
 //  · Android: hệ điều hành có thể đưa lại cho LinkGateActivity → cổng chuyển thẳng sang trình duyệt chỉ định, không lặp.
 import { Capacitor } from '@capacitor/core'
+import { LINK_RULES } from './classifyLink'
 import type { DeepLinkTarget } from './resolveDeepLink'
 
-const STORE_URL: Record<string, string> = {
-  ios: 'https://apps.apple.com/vn/app/id6776205968',
-  android: 'https://play.google.com/store/apps/details?id=com.vananhaudio.guitar',
-}
+const STORE_URL: Record<string, string> = { ios: LINK_RULES.stores.iosUrl, android: LINK_RULES.stores.androidUrl }
 
 export default function LinkFallback({ target }: { target: Extract<DeepLinkTarget, { kind: 'fallback' }> }) {
   const store = STORE_URL[Capacitor.getPlatform()]

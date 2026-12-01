@@ -27,7 +27,7 @@ Bộ ca viết tay từng KHÔNG bắt được một chỗ lệch (`U+2028`: re
 Đổi regex → so sánh chéo lại, đừng chỉ tin bộ ca.
 
 ## Thêm một tính năng mới
-1. `deeplink-rules.json`: thêm `{ id, pathPrefix, paramPattern, paramMaxLength }`. `paramPattern` chỉ dùng cú pháp regex JS và Java hiểu giống nhau.
+1. `deeplink-rules.json`: thêm `{ id, since, pathPrefix, paramPattern, paramMaxLength }` (`since` = phiên bản app ĐẦU TIÊN mở được đích này; gợi ý web dựa vào nó). `paramPattern` chỉ dùng cú pháp regex JS và Java hiểu giống nhau.
 2. `resolveDeepLink.ts`: thêm kiểu đích + dòng `DEEP_LINK_TARGETS`; thêm màn của nó. Đích cần đăng nhập PHẢI đi qua cổng đăng nhập (1.9.0, chưa có).
 3. Thêm ca vào `url-cases.json`.
 4. `AndroidManifest.xml`: thêm `<data>` vào bộ lọc của `LinkGateActivity`. **Không cần sửa Java.**
@@ -35,3 +35,27 @@ Bộ ca viết tay từng KHÔNG bắt được một chỗ lệch (`U+2028`: re
    Bản cũ từ 1.8.0 sẽ hiện màn "chưa hỗ trợ → Mở trên web". Đổi AASA phải theo `tests/deeplink/os/README.md`.
 
 Luật hiện chỉ hỗ trợ một tham số sau tiền tố đường dẫn. Đường dẫn nhiều tham số hoặc dạng `#` cần mở rộng thuật toán (cả hai bản).
+
+## Gợi ý mở / tải app trên web (L7) — dùng chung, MẶC ĐỊNH TẮT
+`netlify/app-prompt/` chạy trong lõi edge function chung (`og.ts`, TeamLab dùng chung). Trang nào app mở được (cùng file luật,
+cùng `classifyLink`) và là tài nguyên công khai đã xác định được thì có gợi ý; thêm tính năng mới không phải sửa phần này.
+Edge function chỉ phủ các đường dẫn trong `config.path` / `excludedPath` — đích mới nằm ngoài đó thì thêm vào đấy.
+
+| Nơi mở | Người dùng thấy |
+|---|---|
+| Safari iPhone/iPad | Smart App Banner của Apple (`apple-itunes-app`) |
+| Zalo, Chrome, Facebook… trên iOS | Thanh dưới: Mở ứng dụng (`tvaguitar://`) · Tải ứng dụng (App Store) · đóng (ẩn 7 ngày) |
+| Android | Thanh dưới: Mở ứng dụng (`intent://`, chưa có app → Google Play) · Tải ứng dụng · đóng |
+| Máy tính, trong app, iframe, `?embed`, `?classapp` | Không gì cả |
+
+Không tự chuyển trang, không hẹn giờ. HTML giống nhau cho người và crawler.
+
+**Bật (chỉ khi bản đó đã CÔNG KHAI trên đúng kho):** biến môi trường Netlify của site class, rồi deploy lại:
+`APP_PROMPT_IOS_RELEASED=1.8.0` · `APP_PROMPT_ANDROID_RELEASED=1.8.0` — độc lập nhau. **Tắt:** xoá biến, deploy lại.
+Giá trị nhỏ hơn `since` hoặc không đúng dạng `x.y.z` = tắt. Biến khai trong `netlify.toml` KHÔNG tới được edge function — đặt trên giao diện Netlify.
+
+**Thử trên preview** (`…--<site>.netlify.app` hoặc localhost): thêm `?app_prompt=ios,android` (hoặc `ios`, `android`, `off`).
+Trên `class.vananhaudio.com` tham số này không có tác dụng.
+
+**Kiểm:** `npm run test:og` (cổng build Netlify) · trình duyệt: `tests/deeplink/web/app-prompt.e2e.mjs`.
+Chưa kiểm được trên máy: Smart App Banner thật, trình duyệt trong Zalo có cho mở `tvaguitar://` / `intent://` không.

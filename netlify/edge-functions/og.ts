@@ -12,6 +12,7 @@ import type { Ctx } from '../og/adapter.ts'
 import { resolveShare } from '../og/registry.ts'
 import type { ShareMeta } from '../og/contract.ts'
 import { canonicalUrl, renderClassPage } from '../og/render.ts'
+import { injectAppPrompt, readPromptConfig } from '../app-prompt/appPrompt.ts'
 
 const SUPA = 'https://wojmdilyflffvdtpovmq.supabase.co'
 const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indvam1kaWx5ZmxmZnZkdHBvdm1xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyNjk0OTYsImV4cCI6MjA5NDg0NTQ5Nn0.JxlY5iqBTK3q5BYnF1MgY8A5zS3R5okrD8uddsEFavY'
@@ -43,6 +44,11 @@ function nextRequest(req: Request): Request | undefined {
   headers.delete('range')
   headers.delete('if-range')
   return new Request(req, { headers })
+}
+
+const env = (key: string) => (globalThis as { Netlify?: { env: { get: (k: string) => string | undefined } } }).Netlify?.env.get(key)
+function withAppPrompt(html: string, url: URL): string {
+  try { return injectAppPrompt(html, url, readPromptConfig(url, env)) } catch { return html }
 }
 
 type Render = (html: string, meta: ShareMeta | null, canonical: string) => string
@@ -91,7 +97,9 @@ export async function shareHandler(req: Request, context: EdgeContext, render: R
       resolveShare(url, ctx),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), TOTAL_TIMEOUT_MS)),
     ])
-    return withNote(res, r.note, render(html, r.meta, r.canonicalUrl))
+    const page = render(html, r.meta, r.canonicalUrl)
+    // Gợi ý mở/tải app (MẶC ĐỊNH TẮT): chỉ cho tài nguyên công khai đã xác định được; lỗi → giữ trang như cũ.
+    return withNote(res, r.note, r.meta ? withAppPrompt(page, url) : page)
   } catch (e) {
     // fail closed: thẻ mặc định Class, chỉ sửa og:url về đúng URL được chia sẻ
     const fallback = canonicalUrl(url.origin, url.pathname)
