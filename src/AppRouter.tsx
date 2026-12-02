@@ -5,6 +5,7 @@ import type { User } from '@supabase/supabase-js'
 import { resolveMeRoute, isLearnPath } from './class-social/resolveMeRoute'
 import { isClassMobilePath, nativeOpensClassMobile } from './class-mobile/config'
 import NativeAppUpdate from './app-update/NativeAppUpdate'
+import DeepLinkHost from './deeplink/DeepLinkHost'
 import { blockedRedirect } from './authReturn'
 import { bandSlugFromPublicPath } from './band/bandModel'
 import { PlayerView } from './PlayerView'
@@ -147,7 +148,7 @@ function bounceToStart(signedIn: boolean) {
 
 export default function AppRouter() {
   // App Update Manager: nằm NGOÀI mọi cổng/route để hiện được cả khi chưa đăng nhập; chỉ chạy trong app native
-  return <><ToolRouteGate><AppRouterContent /></ToolRouteGate>{IS_NATIVE_CAPACITOR && <NativeAppUpdate />}</>
+  return <><ToolRouteGate><AppRouterContent /></ToolRouteGate>{IS_NATIVE_CAPACITOR && <DeepLinkHost />}{IS_NATIVE_CAPACITOR && <NativeAppUpdate />}</>
 }
 
 function AppRouterContent() {

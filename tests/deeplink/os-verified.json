@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "aasaSha256": "1431433822eb8ff83862d48f0d08a16852a1892faec0e0606909f3cd4b971c0e",
+    "host": "class.vananhaudio.com",
+    "mode": "cdn",
+    "date": "2026-12-02",
+    "how": "tests/deeplink/os/ios-universal-links.sh (iOS Simulator), 8/8"
+  }
+}

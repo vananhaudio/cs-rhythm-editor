@@ -23,6 +23,7 @@ fi
 
 npm ci --no-audit --no-fund
 npm run test:app-update
+npm run test:deeplink
 npm run test:status-bar
 npm run test:pdf-export
 npm run test:native-bundle

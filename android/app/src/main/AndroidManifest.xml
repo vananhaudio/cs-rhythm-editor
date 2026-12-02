@@ -18,6 +18,31 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Scheme riêng: tvaguitar://open/<cùng đường dẫn web> — dự phòng cho nút "Mở trong ứng dụng" (web chưa bật) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tvaguitar" android:host="open" />
+            </intent-filter>
+        </activity>
+
+        <!-- CỔNG DEEP LINKING DÙNG CHUNG: mọi link https của hệ TVA Guitar đi qua đây. Đích hợp lệ vào app, còn lại sang trình duyệt.
+             taskAffinity rỗng: cổng không nhập vào ngăn xếp của app → trả sang trình duyệt thì không kéo app lên trước.
+             Đường dẫn mới: khai ở đây + AASA + src/deeplink/rules/deeplink-rules.json (xem docs/DEEP-LINKING.md) -->
+        <activity
+            android:name=".deeplink.LinkGateActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="class.vananhaudio.com" android:pathPrefix="/teamlab/song/" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -28,6 +53,15 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
     </application>
+
+    <!-- Android 11+: để cổng Deep Linking tìm được trình duyệt khi trả link không mở được trong app -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 
     <!-- Permissions -->
 
