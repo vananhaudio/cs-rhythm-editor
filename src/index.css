@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 :root {
+  /* BỐ CỤC ĐÁY (1.8.1) — MỘT nguồn cho mọi thứ neo ở đáy màn hình.
+     --app-bottom-inset = chỗ thanh cố định ở đáy (thanh Tab) + Home Indicator đang chiếm. Ngoài khung Class Mobile = chỉ vùng an toàn.
+     Khung Class Mobile ghi đè bằng chiều cao ĐO THẬT của thanh Tab. Nút/thanh nổi: bottom: calc(var(--app-bottom-inset) + khoảng đệm).
+     --app-float-reserve = chỗ trống cuối trang cho nút nổi đang hiện, để nội dung cuối vẫn cuộn lên và đọc được. */
+  --app-bottom-inset: env(safe-area-inset-bottom, 0px);
+  --app-float-reserve: 0px;
   --text: #6b6375;
   --text-h: #08060d;
   --bg: #fff;

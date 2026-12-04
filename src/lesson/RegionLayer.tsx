@@ -74,6 +74,13 @@ export default function RegionLayer({ root, sections, onAsk }: { root: RefObject
   const stopLoop = useCallback(() => { if (raf.current) cancelAnimationFrame(raf.current); raf.current = 0 }, [])
   const off = useCallback(() => { stopLoop(); setMode('off'); setDrag(null); setRes(null) }, [stopLoop])
   useEffect(() => stopLoop, [stopLoop])
+  // Nút nổi "Khoanh để hỏi" đang hiện → khung (.cm-root / .lsn) chừa thêm chỗ cuối trang bằng --app-float-reserve (xem index.css): dòng cuối vẫn cuộn lên và bấm được, nút không đè lên.
+  useEffect(() => {
+    if (mode !== 'off') return
+    const el = document.documentElement
+    el.style.setProperty('--app-float-reserve', '68px')   // 46px nút + 14px cách đáy + 8px thoáng
+    return () => { el.style.removeProperty('--app-float-reserve') }
+  }, [mode])
   useEffect(() => {
     if (mode === 'off') return
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') off() }
@@ -123,7 +130,7 @@ export default function RegionLayer({ root, sections, onAsk }: { root: RefObject
     const r = buildParts(g, probeSections(root.current, sections))
     setDrag(null)
     // Thanh công cụ không che vùng vừa khoanh: vùng nằm thấp ⇒ đặt thanh ở đầu màn hình
-    setRes(r.ok ? { parts: r.parts, top: g.y + g.h > window.innerHeight - 170 && g.y > 170 } : { hint: REGION_HINT[r.reason] })
+    setRes(r.ok ? { parts: r.parts, top: g.y + g.h > window.innerHeight - 170 - (document.querySelector('.cm-tabbar')?.getBoundingClientRect().height ?? 0) && g.y > 170 } : { hint: REGION_HINT[r.reason] })
   }
 
   const live = drag ? normRect({ x: drag.a.x - window.scrollX, y: drag.a.y - window.scrollY }, { x: drag.b.x - window.scrollX, y: drag.b.y - window.scrollY }) : null

@@ -4,8 +4,10 @@
    Phong cách: iOS HIG — thanh trong suốt, tab dưới 5 mục, vùng chạm ≥ 44pt, Safe Area, chữ theo Dynamic Type (rem).
    ───────────────────────────────────────────────────────────────────────────── */
 .cm-root {
-  --cm-tab-h: 52px;
+  --cm-tab-h: 52px;   /* ước lượng khi chưa đo được; chiều cao THẬT do MobileShell đo và ghi vào --cm-tabbar-h */
   --cm-top-h: 44px;
+  /* Chỗ thanh Tab + Home Indicator chiếm ở đáy: đo thật (cỡ chữ lớn, màn khác nhau đều đúng); nút/thanh nổi và chiều cao màn con dùng chung biến này */
+  --app-bottom-inset: var(--cm-tabbar-h, calc(var(--cm-tab-h) + env(safe-area-inset-bottom, 0px)));
   /* V1.1 Light: nền nhóm kiểu iOS, thẻ trắng phẳng, đường kẻ rất mảnh; giữ tím thương hiệu Class */
   --cs-bg: #f2f2f7; --cs-surface: #ffffff; --cs-text: #1c1c1e; --cs-muted: #5a5a64; --cs-faint: #72727c;
   --cs-border: #e6e6eb; --cs-hover: #f2f2f7; --cs-neutral-soft: #efeff4; --cs-neutral-line: #d1d1d6;
@@ -13,7 +15,7 @@
   --cs-radius: 16px;
   --cm-ios-gray: #8e8e93;
   min-height: 100dvh;
-  padding-bottom: calc(var(--cm-tab-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--app-bottom-inset) + var(--app-float-reserve, 0px));
   -webkit-text-size-adjust: 100%;
 }
 .cm-root.is-embed { padding-bottom: 0; }
@@ -88,8 +90,8 @@
 .cm-seg { display: flex; background: rgba(118, 118, 128, 0.12); border-radius: 10px; padding: 2px; margin: 0 0 16px; }
 .cm-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--cs-muted); cursor: pointer; }
 .cm-seg button[aria-pressed='true'] { background: var(--cs-surface); color: var(--cs-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
-.cm-embed { height: calc(100dvh - var(--cm-top-h) - var(--cm-tab-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 64px); min-height: 360px; border-radius: 14px; overflow: hidden; background: var(--cs-surface); box-shadow: var(--cs-shadow); }
-.cm-embed.is-deep { height: calc(100dvh - var(--cm-top-h) - var(--cm-tab-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px); }
+.cm-embed { height: calc(100dvh - var(--cm-top-h) - var(--app-bottom-inset) - env(safe-area-inset-top, 0px) - 64px); min-height: 360px; border-radius: 14px; overflow: hidden; background: var(--cs-surface); box-shadow: var(--cs-shadow); }
+.cm-embed.is-deep { height: calc(100dvh - var(--cm-top-h) - var(--app-bottom-inset) - env(safe-area-inset-top, 0px) - 24px); }
 
 /* ── Thẻ Band ── */
 .cm-card { background: var(--cs-surface); border-radius: 16px; padding: 16px 16px 6px; margin: 0 0 14px; box-shadow: var(--cs-shadow); }
@@ -127,6 +129,9 @@
 .cm-tab[aria-current='page'] span.cm-tab-l { font-weight: 700; }
 .cm-tab .cm-badge { top: 1px; right: calc(50% - 22px); }
 
+/* Thông báo nổi trong khung: nằm TRÊN thanh Tab (72px cũ là phỏng đoán cho máy không có Home Indicator) */
+.cm-root .cs-toast { bottom: calc(var(--app-bottom-inset) + 20px); }
+
 /* ── Ngăn kéo chức năng khác ── */
 .cm-sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.35); }
 .cm-sheet {
@@ -153,13 +158,13 @@
 
 /* ── V1.2: bàn phím mở → ẩn thanh tab, trả chỗ cho ô nhập ── */
 .cm-root.is-keyboard .cm-tabbar { display: none; }
-.cm-root.is-keyboard { padding-bottom: 0; }
+.cm-root.is-keyboard { --app-bottom-inset: 0px; padding-bottom: 0; }   /* bàn phím mở: thanh Tab ẩn → không chừa chỗ đáy */
 
 /* Màn đăng nhập trong khung Class Mobile: hiện tên thương hiệu cạnh logo (CSS web ẩn chữ ở ≤440px — chỉ ghi đè trong phạm vi Class Mobile) */
 @media (max-width: 440px) { .cs-topbar .cs-brand .cs-brand-text { display: inline; font-size: clamp(0.875rem, 4vw, 1rem); } }
 
 /* Thông báo: khung đứng riêng, cuộn trong hộp có chiều cao theo màn hình */
-.cm-notices { display: flex; flex-direction: column; max-height: calc(100dvh - var(--cm-top-h) - var(--cm-tab-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 96px); min-height: 160px; border-radius: 14px; overflow: hidden; background: var(--cs-surface); box-shadow: var(--cs-shadow); }
+.cm-notices { display: flex; flex-direction: column; max-height: calc(100dvh - var(--cm-top-h) - var(--app-bottom-inset) - env(safe-area-inset-top, 0px) - 96px); min-height: 160px; border-radius: 14px; overflow: hidden; background: var(--cs-surface); box-shadow: var(--cs-shadow); }
 
 /* Một nút Quay lại duy nhất: BackBar của khung. Nút tự vẽ của màn con (kiểu cs-btn / pill) ẩn trong Class Mobile; web /me giữ nguyên. */
 .cm-root .cs-profile-back, .cm-root .cs-band-back, .cm-root .cs-back-btn { display: none; }
@@ -169,6 +174,6 @@
 .cm-root .cs-band-admin .cs-band-admin-title .cs-page-title { margin-bottom: 10px; }
 
 /* Studio TeamLab nhúng: khung lấp vùng giữa thanh trên và thanh tab; iframe chiếm phần còn lại (sau nút Quay lại nếu có); cuộn bên trong iframe */
-.cm-studio-wrap { display: flex; flex-direction: column; margin-top: -8px; margin-bottom: -16px; height: calc(100dvh - var(--cm-top-h) - var(--cm-tab-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 360px; }   /* tràn mép: bù lại padding của main */
+.cm-studio-wrap { display: flex; flex-direction: column; margin-top: -8px; margin-bottom: -16px; height: calc(100dvh - var(--cm-top-h) - var(--app-bottom-inset) - env(safe-area-inset-top, 0px)); min-height: 360px; }   /* tràn mép: bù lại padding của main */
 .cm-studio { display: block; flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: #030712; visibility: hidden; }
 .cm-studio.is-ready { visibility: visible; }

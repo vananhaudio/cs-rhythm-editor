@@ -54,6 +54,20 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
   useEffect(() => { navRef.current = nav })   // chỉ đọc trong callback (không đọc khi render)
   const scrollMem = useRef<Record<string, number>>({})
   const keyboardOpen = useKeyboardOpen()
+  const rootRef = useRef<HTMLDivElement>(null)
+  // Chiều cao THẬT của thanh Tab (gồm Home Indicator) → --cm-tabbar-h → --app-bottom-inset: nút/thanh nổi, chiều cao màn con và đệm cuối trang
+  // cùng một số, đúng với mọi iPhone, cỡ chữ lớn, thanh Tab đổi cao. Chưa đo được → CSS dùng ước lượng 52px + vùng an toàn.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const bar = root?.querySelector<HTMLElement>('.cm-tabbar')
+    if (!root || !bar) return
+    const apply = () => { const h = bar.getBoundingClientRect().height; if (h > 0) root.style.setProperty('--cm-tabbar-h', `${Math.ceil(h)}px`) }
+    apply()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(apply)
+    ro.observe(bar)
+    return () => ro.disconnect()
+  }, [])
   const [more, setMore] = useState(false)
   // Studio (TeamLab) báo cho khung biết có cần nút "‹" trên thanh không (Studio có thể tự có nút riêng) — bọc object vì state hàm bị React gọi như updater
   const [studioBack, setStudioBack] = useState<{ fn: () => void } | null>(null)
@@ -230,7 +244,7 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
 
   const bar = barFor(view, tab)
   return (
-    <div className={'cs-root cm-root' + (keyboardOpen ? ' is-keyboard' : '')} data-bar-title={bar.hidePageTitle ? '1' : undefined}>
+    <div ref={rootRef} className={'cs-root cm-root' + (keyboardOpen ? ' is-keyboard' : '')} data-bar-title={bar.hidePageTitle ? '1' : undefined}>
       <TopBar noticeCount={noticeCount} title={bar.title} onBack={bar.back ? (canPop(nav) ? back : null) : view.kind === 'studio' ? studioBack?.fn ?? null : null}
         onHome={() => selectTabAndScroll('home')} onNotices={() => (view.kind === 'notices' || view.kind === 'chatSystem' ? backToOr(HOME_VIEW) : go({ kind: 'notices' }))} onMore={() => setMore(true)} />
       <main className="cm-content cs-main">
