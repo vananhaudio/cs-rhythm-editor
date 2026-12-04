@@ -41,9 +41,16 @@ export async function fetchClassOutline(db: Db, classId: string): Promise<ClassO
   const lessonIds = sessions.filter(s => s.event_type === 'lesson').map(s => s.id)
   let contents: ContentState[] = []
   if (lessonIds.length) {
-    const c = await db.from('class_lesson_content').select('session_id,status').in('session_id', lessonIds)
-    fail(c.error)
-    contents = (c.data ?? []) as ContentState[]
+    // CLASS_PERF_V3: server trả đúng tập hàng mà RLS sẽ trả, nhưng tính một lượt cho cả lớp (RLS gọi hàm cho TỪNG buổi).
+    // Chưa có RPC (chưa migration) → quay về đọc qua RLS như cũ. Quyền vẫn do server quyết.
+    const r = await db.rpc('class_outline_content', { p_class: classId })
+    if (!r.error) {
+      contents = (r.data ?? []) as ContentState[]
+    } else if (r.error.code === 'PGRST202' || (r.status === 404 && /class_outline_content/.test(r.error.message ?? ''))) {
+      const c = await db.from('class_lesson_content').select('session_id,status').in('session_id', lessonIds)
+      fail(c.error)
+      contents = (c.data ?? []) as ContentState[]
+    } else fail(r.error)
   }
   return { stages: (st.data ?? []) as StageRow[], sessions, contents }
 }
