@@ -35,7 +35,7 @@ export function useFriendRequests(): FriendRequests {
 
   const refresh = useCallback(async () => {
     const id = ++req.current
-    apply(id, await fetchIncomingRequests())
+    apply(id, await fetchIncomingRequests({ fresh: true }))
   }, [apply])
 
   useEffect(() => {

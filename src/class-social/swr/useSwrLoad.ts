@@ -3,6 +3,7 @@
 // OFFLINE thì giữ bản đệm đang hiện. Đổi key = nạp lại (hiện đệm của key mới nếu có).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { dropSwr, peekSwr, putSwr } from './swrCache'
+import { coalesce } from './inflight'
 
 export type SwrLoad<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; value: T }
 type R<T> = { ok: true; value: T } | { ok: false; message: string }
@@ -25,7 +26,9 @@ export function useSwrLoad<T>(key: string | null, fetcher: () => Promise<R<T>>, 
   useEffect(() => {
     if (!enabled || !key) return
     let alive = true
-    void fetchRef.current().then(r => {
+    // CLASS_PERF_V1: nhiều thành phần cùng key mở cùng lúc → 1 lần gọi. reload() (rev>0) LUÔN hỏi lại, vì có thể vừa ghi xong.
+    const call = rev === 0 ? coalesce(key, () => fetchRef.current()) : fetchRef.current()
+    void call.then(r => {
       if (!alive) return
       if (r.ok) { putSwr(key, r.value); setState({ status: 'ready', value: r.value }); return }
       setState(s => {
