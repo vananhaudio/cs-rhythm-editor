@@ -197,8 +197,11 @@ export class MicOwner {
 
   /** Một chủ NGOÀI (vd. TeamLab Studio trong iframe) bắt đầu giữ micro: nhả chủ đang quản lý; trong lúc đó acquire() báo 'busy'. */
   claimExternal(name: string): Promise<() => Promise<void>> {
+    // Ưu tiên tuyệt đối, ĐỒNG BỘ: chặn yêu cầu mới ngay (busy) và huỷ mọi yêu cầu đang mở dở (vd. hộp thoại quyền chưa trả lời),
+    // để chủ ngoài không phải chờ sau chúng và chúng không thể mở micro sau khi chủ ngoài đã giữ.
+    this.externals.add(name); this.restore = null;
+    this.ops.forEach(o => o.abort('superseded'));
     return this.run(async () => {
-      this.externals.add(name); this.restore = null;
       this.note('external.claim', name);
       await this.revoke('external');
       return () => this.run(async () => { this.externals.delete(name); this.note('external.release', name); this.idle(); });

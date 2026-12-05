@@ -5,4 +5,4 @@ export { createWebBackend, browserWebDeps } from './webBackend';
 export type { WebDeps } from './webBackend';
 export * from './profiles';
 export { micOwnerEnabled } from './flag';
-export { StudioMic, type MicReply } from './studioMic'
+export { holdForStudio, type StudioHold } from './studioMic'

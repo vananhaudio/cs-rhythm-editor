@@ -2,8 +2,6 @@
 // TeamLab (bản đóng gói chung, cùng origin) nằm trong iframe; giao thức trùng với TeamLab `src/lib/classEmbed.ts`:
 //   TeamLab → Class: { source:'teamlab-embed', type:'ready' | 'exit' | 'auth-required' | 'state', ownBack?: boolean }
 //   Class → TeamLab: { source:'class-app', type:'back' }
-// Bước C (micro): TeamLab → Class: 'mic-request' {id} | 'mic-release' {id, reason?}; Class → TeamLab: 'mic-grant' {id} | 'mic-denied' {id, reason} | 'mic-revoked' {id, reason}.
-// Chỉ là THÔNG BÁO quyền sở hữu: Studio vẫn tự mở/đóng micro và tự cấu hình; không chờ phản hồi.
 export const STUDIO_PARAM = 'classapp'
 export const FROM_STUDIO = 'teamlab-embed'
 export const TO_STUDIO = 'class-app'
@@ -23,29 +21,17 @@ export type StudioEvent =
   | { type: 'exit' }
   | { type: 'auth-required' }
   | { type: 'state'; ownBack: boolean }
-  | { type: 'mic-request'; id: string }
-  | { type: 'mic-release'; id: string; reason: MicReleaseReason }
-
-export type MicReleaseReason = 'done' | 'denied' | 'error'
-const MIC_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
-const MIC_REASONS: readonly MicReleaseReason[] = ['done', 'denied', 'error']
 
 /** Chỉ nhận tin nhắn từ ĐÚNG iframe Studio, cùng origin, đúng dạng. */
 export function parseStudioMessage(ev: { origin: string; source: unknown; data: unknown }, frame: unknown, origin: string): StudioEvent | null {
   if (ev.origin !== origin || !frame || ev.source !== frame) return null
-  const d = ev.data as { source?: unknown; type?: unknown; ownBack?: unknown; id?: unknown; reason?: unknown } | null
+  const d = ev.data as { source?: unknown; type?: unknown; ownBack?: unknown } | null
   if (!d || d.source !== FROM_STUDIO) return null
   switch (d.type) {
     case 'ready': return { type: 'ready' }
     case 'exit': return { type: 'exit' }
     case 'auth-required': return { type: 'auth-required' }
     case 'state': return { type: 'state', ownBack: d.ownBack === true }
-    case 'mic-request': return typeof d.id === 'string' && MIC_ID_RE.test(d.id) ? { type: 'mic-request', id: d.id } : null
-    case 'mic-release': {
-      if (typeof d.id !== 'string' || !MIC_ID_RE.test(d.id)) return null
-      const reason = MIC_REASONS.find(r => r === d.reason) ?? 'done'
-      return { type: 'mic-release', id: d.id, reason }
-    }
     default: return null
   }
 }

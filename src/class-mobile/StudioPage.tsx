@@ -5,7 +5,10 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   INITIAL_STUDIO, STUDIO_READY_TIMEOUT_MS, TO_STUDIO, backAction, parseStudioMessage, reduceStudio, showShellBack, studioSrc,
 } from './studioBridge'
-import { getMicOwner, micOwnerEnabled, StudioMic, type MicReply } from '../mic'
+import { getMicOwner, holdForStudio, micOwnerEnabled } from '../mic'
+
+/** Quá hạn mà chưa giữ được quyền micro (không nên xảy ra) → vẫn mở Studio, không bao giờ chặn học sinh. */
+const MIC_HOLD_CAP_MS = 1500
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false)
 
@@ -14,23 +17,23 @@ export default function StudioPage({ projectId, onExit, onBackChange }: { projec
   const [st, dispatch] = useReducer(reduceStudio, INITIAL_STUDIO)
   const [attempt, setAttempt] = useState(0)   // đổi → nạp lại iframe
 
-  // Bước C: phối hợp QUYỀN dùng micro với MicOwner (chỉ khi bật cờ). Studio tự thu; ở đây chỉ nhả/chặn các chủ khác.
-  const studioMic = useRef<StudioMic | null>(null)
+  // Bước C: quyền micro gắn với MÀN Studio (không phải với tài liệu trong iframe): giữ trước khi nạp iframe, nhả khi đóng màn.
+  // Tải lại iframe / "Thử lại" không đụng tới quyền. Cờ tắt → bỏ qua hoàn toàn (hành vi 1.8.x).
+  const [micReady, setMicReady] = useState(() => !micOwnerEnabled())
   useEffect(() => {
     if (!micOwnerEnabled()) return
-    const sm = new StudioMic(getMicOwner(), (r: MicReply) => frame.current?.contentWindow?.postMessage({ source: TO_STUDIO, ...r }, window.location.origin))
-    studioMic.current = sm
-    return () => { studioMic.current = null; sm.dispose() }   // đóng màn hình / Thử lại (iframe nạp mới) → nhả
-  }, [attempt])
+    const hold = holdForStudio(getMicOwner())
+    const t = window.setTimeout(() => setMicReady(true), MIC_HOLD_CAP_MS)
+    void hold.ready.then(() => setMicReady(true))
+    return () => { window.clearTimeout(t); hold.dispose() }
+  }, [])
 
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
       const m = parseStudioMessage(ev, frame.current?.contentWindow, window.location.origin)
       if (!m) return
-      if (m.type === 'mic-request') studioMic.current?.request(m.id)
-      else if (m.type === 'mic-release') studioMic.current?.releaseId(m.id)
-      else if (m.type === 'exit') { studioMic.current?.reset('closed'); onExit() }
-      else { if (m.type === 'auth-required') studioMic.current?.reset('closed'); dispatch(m) }
+      if (m.type === 'exit') onExit()
+      else dispatch(m)
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
@@ -66,7 +69,7 @@ export default function StudioPage({ projectId, onExit, onBackChange }: { projec
         </div>
       )}
       {st.status === 'loading' && <div className="cm-skeleton" role="status" aria-label="Đang mở Studio" style={{ margin: '12px 16px' }} />}
-      {st.status !== 'offline' && st.status !== 'auth' && (
+      {micReady && st.status !== 'offline' && st.status !== 'auth' && (
         <iframe
           key={attempt}
           ref={frame}
@@ -74,7 +77,6 @@ export default function StudioPage({ projectId, onExit, onBackChange }: { projec
           title="Studio TeamLab"
           src={studioSrc(projectId)}
           allow="microphone; autoplay; fullscreen"
-          onLoad={() => studioMic.current?.reset('reload')}
         />
       )}
     </div>
