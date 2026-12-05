@@ -82,7 +82,7 @@ export default function PublicSongScreen({ target, onClose }: { target: DeepLink
       <div className="dl-body">
         {target.kind === 'publicSong'
           ? <SongBody key={target.slug} slug={target.slug} />
-          : <LinkFallback target={target} />}
+          : target.kind === 'fallback' ? <LinkFallback target={target} /> : null}
       </div>
     </div>
   )

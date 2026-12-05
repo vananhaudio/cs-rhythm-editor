@@ -7,6 +7,7 @@ import type { RegionPart } from './regionAnchor'
 import { shareNoteRef } from './shareRef'
 import ChunkErrorBoundary from '../lib/ChunkErrorBoundary'
 import { clearDraft, importWithRetry, peekDraft, stashDraft } from '../lib/chunkRecovery'
+import { useVisualViewportBox, VV_OVERLAY } from '../lib/useVisualViewportBox'
 
 const ShareToFriendSheet = lazy(() => importWithRetry(() => import('./ShareToFriendSheet')))
 /** Bản nháp giữ qua lần tải lại khi một chunk không tải được (tab mở trước deploy): câu hỏi đang soạn + khoá idempotent + note đã tạo. */
@@ -14,8 +15,8 @@ type ComposerDraft = { text: string; noteId: string | null; clientKey: string; p
 const composerDraftKey = (sessionId: string) => `composer:${sessionId}`
 const FONT = `'Be Vietnam Pro',system-ui,sans-serif`
 const S = {
-  overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(8,10,16,.62)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: FONT } as const,
-  card: { width: 'min(100%, 440px)', maxHeight: '90vh', overflowY: 'auto', background: '#fff', color: '#16161a', borderRadius: '18px 18px 0 0', padding: '16px 16px max(16px, env(safe-area-inset-bottom))', boxShadow: '0 -8px 32px rgba(0,0,0,.3)' } as const,
+  overlay: { ...VV_OVERLAY, zIndex: 2000, background: 'rgba(8,10,16,.62)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: FONT } as const,
+  card: { width: 'min(100%, 440px)', maxHeight: '96%', overflowY: 'auto', background: '#fff', color: '#16161a', borderRadius: '18px 18px 0 0', padding: '16px 16px max(16px, env(safe-area-inset-bottom))', boxShadow: '0 -8px 32px rgba(0,0,0,.3)' } as const,
   opt: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, width: '100%', minHeight: 56, padding: '10px 14px', border: '1px solid #e0e0e6', borderRadius: 14, background: '#f6f6f8', color: '#16161a', textAlign: 'left', cursor: 'pointer', fontFamily: FONT } as const,
   ghost: { minHeight: 40, border: '1px solid #d8d8de', borderRadius: 12, background: '#fff', color: '#16161a', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, padding: '0 14px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' } as const,
 }
@@ -34,6 +35,7 @@ export default function ShareNoteComposer({ sessionId, sessionLabel, score, bars
   region?: { parts: RegionPart[]; summary: string }
   onClose: () => void
 }) {
+  useVisualViewportBox()
   const isText = !!textSel
   const isRegion = !!region
   const [restored] = useState(() => peekDraft<ComposerDraft>(composerDraftKey(sessionId)))

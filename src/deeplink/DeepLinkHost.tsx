@@ -8,6 +8,9 @@ import { startDeepLinkInbox } from './deepLinkInbox'
 import { bindAndroidBack, nativeLinkSource } from './native'
 import type { DeepLinkTarget } from './resolveDeepLink'
 import { activeEmbedId, closeEmbed } from '../class-social/sections/publicationEmbed'
+import { PENDING_EVENT, setPending } from './pendingDestination'
+
+const localStore = () => { try { return window.localStorage } catch { return null } }
 
 const sessionStore = () => { try { return window.sessionStorage } catch { return null } }
 
@@ -23,6 +26,11 @@ export default function DeepLinkHost() {
   const [open, setOpen] = useState<{ target: DeepLinkTarget; n: number } | null>(null)
 
   useEffect(() => startDeepLinkInbox(nativeLinkSource, sessionStore(), target => {
+    // Đích CẦN ĐĂNG NHẬP (phòng Studio): không mở ở đây. Nhớ lại; khung đã đăng nhập (MobileShell) nhận và mở — chưa đăng nhập thì sau khi đăng nhập.
+    if (target.kind === 'studioRoom') {
+      if (setPending(localStore(), target)) window.dispatchEvent(new Event(PENDING_EVENT))
+      return
+    }
     const feed = activeEmbedId()
     if (feed) closeEmbed(feed)   // dừng trình phát đang mở trên Feed — không để hai bài phát chồng nhau
     // Cùng một đích đang mở → giữ nguyên (không nạp lại trình phát đang nghe)

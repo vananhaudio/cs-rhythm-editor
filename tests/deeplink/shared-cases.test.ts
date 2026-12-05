@@ -32,7 +32,10 @@ test('hành vi trong app theo từng loại: bỏ qua / mở đích / màn thoá
   for (const c of cases) {
     const t = resolveDeepLink(c.url)
     if (c.verdict === 'reject' || c.verdict === 'embed') assert.equal(t, null, c.url)
-    else if (c.verdict === 'open') assert.deepEqual(t, { kind: 'publicSong', slug: c.param }, c.url)
+    else if (c.verdict === 'open' && c.route === 'studioRoom') {
+      const m = /^(.+)\/room\/studio\/(.+)$/.exec(c.param!)!
+      assert.deepEqual(t, { kind: 'studioRoom', slug: m[1], teamId: m[2] }, c.url)
+    } else if (c.verdict === 'open') assert.deepEqual(t, { kind: 'publicSong', slug: c.param }, c.url)
     else assert.deepEqual(t, { kind: 'fallback', reason: c.verdict, webUrl: c.webUrl }, c.url)
   }
   for (const v of [null, undefined, 5, {}]) assert.equal(resolveDeepLink(v), null)

@@ -15,6 +15,8 @@ export const APP_SCHEME = LINK_RULES.appScheme
 
 export type DeepLinkTarget =
   | { kind: 'publicSong'; slug: string }
+  /** Phòng Studio của Team công khai: CẦN đăng nhập → KHÔNG mở ở DeepLinkHost mà đi qua "đích chờ" (pendingDestination) tới khung đã đăng nhập. */
+  | { kind: 'studioRoom'; slug: string; teamId: string }
   /** Link của hệ TVA Guitar mà app không mở được → LUÔN có đường thoát (Đóng, Mở trên web); không im lặng, không màn trắng. */
   | { kind: 'fallback'; reason: 'invalid' | 'unsupported'; webUrl: string }
 
@@ -23,8 +25,10 @@ const SONG_SLUG_RE = new RegExp(`^(?:${SONG_RULE.paramPattern})$`)
 export const isSongSlug = (s: string): boolean => s.length > 0 && s.length <= SONG_RULE.paramMaxLength && SONG_SLUG_RE.test(s)
 
 /** id đích trong bộ luật → đích của app. */
-export const DEEP_LINK_TARGETS: Readonly<Record<string, (param: string) => DeepLinkTarget>> = {
+export const DEEP_LINK_TARGETS: Readonly<Record<string, (param: string) => DeepLinkTarget | null>> = {
   publicSong: slug => ({ kind: 'publicSong', slug }),
+  // param đã khớp paramPattern: "<slug>/room/studio/<teamId>"
+  studioRoom: param => { const m = /^(.+)\/room\/studio\/(.+)$/.exec(param); return m ? { kind: 'studioRoom', slug: m[1], teamId: m[2].toLowerCase() } : null },
 }
 
 /** URL → đích. null = bỏ qua, app giữ nguyên màn đang mở (link lạ, hoặc trình phát nhúng — chống vòng lặp). */
@@ -33,7 +37,7 @@ export function resolveDeepLink(raw: unknown): DeepLinkTarget | null {
   if (r.verdict === 'reject' || r.verdict === 'embed') return null
   if (r.verdict === 'open') {
     const make = Object.hasOwn(DEEP_LINK_TARGETS, r.route) ? DEEP_LINK_TARGETS[r.route] : undefined
-    return make ? make(r.param) : { kind: 'fallback', reason: 'unsupported', webUrl: r.webUrl }
+    return make?.(r.param) ?? { kind: 'fallback', reason: 'unsupported', webUrl: r.webUrl }
   }
   return { kind: 'fallback', reason: r.verdict, webUrl: r.webUrl }
 }
