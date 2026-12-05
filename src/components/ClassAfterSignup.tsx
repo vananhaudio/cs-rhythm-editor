@@ -16,6 +16,7 @@
  * - Zoom: chưa có hướng dẫn tích hợp → không hardcode link giả.
  */
 import { useEffect, useRef } from 'react'
+import { useLatest } from '../lib/useLatest'
 
 const ZALO_LINK = 'https://zalo.me/vananhguitarist'
 
@@ -62,6 +63,7 @@ function AfterSignupDetail({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const prevFocus = useRef<Element | null>(null)
 
+  const onCloseRef = useLatest(onClose)   // focus/khoá cuộn chỉ chạy MỘT lần khi mở — không chạy lại mỗi lần cha đổi onClose
   useEffect(() => {
     prevFocus.current = document.activeElement
     const prevOverflow = document.body.style.overflow
@@ -69,7 +71,7 @@ function AfterSignupDetail({ onClose }: { onClose: () => void }) {
     closeRef.current?.focus()
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current()
     }
     window.addEventListener('keydown', onKey)
 
@@ -78,7 +80,7 @@ function AfterSignupDetail({ onClose }: { onClose: () => void }) {
       window.removeEventListener('keydown', onKey)
       if (prevFocus.current instanceof HTMLElement) prevFocus.current.focus()
     }
-  }, [onClose])
+  }, [onCloseRef])
 
   return (
     <div className="asu-overlay" role="dialog" aria-modal="true" aria-label="Sau khi đăng ký, bạn sẽ bắt đầu như thế nào?">

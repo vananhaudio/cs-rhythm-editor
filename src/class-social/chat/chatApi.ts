@@ -3,6 +3,7 @@
 import { supabase } from '../../supabase'
 import type { Result } from '../posts/postsApi'
 import type { ShareRef } from '../../share/shareRef'
+import { diag, shortId } from '../../lib/diagLog'
 import {
   bandIdOf, chatErrorText, classIdOf, isBandConversation, isClassConversation, mergeConversationLists, toBandConversations, toBandMembers, toBandMessages,
   toClassConversations,
@@ -153,8 +154,9 @@ export async function canMessage(userId: string): Promise<Result<boolean>> {
 /** Chia sẻ một đối tượng cho một người bạn: CHỈ gửi tham chiếu. DB kiểm bạn bè (dm_rule) + NGƯỜI GỬI có quyền với object; không cấp quyền cho người nhận. */
 export async function shareToFriend(userId: string, ref: ShareRef): Promise<Result<{ conversationId: string; seq: number }>> {
   const r = await rpc<{ conversation_id: string; seq: number | string }[]>('dm_share', { p_user: userId, p_ref_type: ref.type, p_ref_key: ref.key }, 'share')
-  if (!r.ok) return r
+  if (!r.ok) { diag('dm_share', { ok: false, type: ref.type, ref: shortId(ref.key), err: r.message }); return r }
   const row = r.value?.[0]
+  diag('dm_share', { ok: !!row?.conversation_id, type: ref.type, ref: shortId(ref.key), conv: shortId(row?.conversation_id), seq: row ? Number(row.seq) : null })
   return row?.conversation_id ? { ok: true, value: { conversationId: row.conversation_id, seq: Number(row.seq) } } : { ok: false, message: 'Chưa thực hiện được. Hãy thử lại.' }
 }
 

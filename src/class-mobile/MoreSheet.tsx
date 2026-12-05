@@ -8,6 +8,7 @@ import { HT_ONLY_NOTE } from '../class-social/nav'
 import { thuVienAccess } from '../thuvien/masterLibrary'
 import { IS_NATIVE_CAPACITOR } from '../supabase'
 import { proxiedHref } from './config'
+import { useLatest } from '../lib/useLatest'
 
 type Props = {
   userId: string
@@ -47,12 +48,13 @@ export default function MoreSheet({ userId, isTeacher, onClose, onOpenQueue, onO
     return () => { alive = false }
   }, [userId])
 
+  const onCloseRef = useLatest(onClose)
+  useEffect(() => { closeRef.current?.focus() }, [])   // một lần khi mở (xem useLatest)
   useEffect(() => {
-    closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onCloseRef])
 
   const teamlab = proxiedHref('/teamlab', IS_NATIVE_CAPACITOR)
   const kho = proxiedHref('/khobaigiang', IS_NATIVE_CAPACITOR)

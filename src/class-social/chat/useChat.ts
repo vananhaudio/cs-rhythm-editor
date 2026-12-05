@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { dropSwr, peekSwr, putSwr } from '../swr/swrCache'
 import { fetchConversations, fetchMessages, fetchSystemNotices, fetchSystemSummary, fetchUnreadBreakdown, markRead, markSystemRead, sendMessage } from './chatApi'
 import { pollingLive, type ChatLive } from './chatLive'
+import { diag, shortId } from '../../lib/diagLog'
 import { createFeedbackStore, NOTICE_SCAN } from './feedbackStore'
 import { createDmSoundTracker, createNoticeSoundGate, getSoundEnabled, installAudioUnlock, onNoticeAudioReady, playPendingNotice, subscribeSound, tryResumeNoticeAudio, writeSoundEnabled } from './noticeSound'
 import { PAGE, lastSeqOf, firstSeqOf, mergeMessages, buildUnread, mergeNotices, applyReadCursor, normalizeBody, NOTICE_PAGE, type ChatMessage, type ConversationItem, type PendingMessage, type SystemNotice, type SystemSummary, type UnreadCounts } from './chatModel'
@@ -143,6 +144,7 @@ export function useConversation(id: string, onActivity: () => void, live: ChatLi
       if (!alive) return
       if (!r.ok && messagesRef.current.length > 0 && typeof navigator !== 'undefined' && navigator.onLine === false) return   // offline: giữ tin đang hiện
       if (!r.ok) dropSwr(cacheKey)   // lỗi/mất quyền: không giữ bản đệm
+      diag('conv.load', { conv: shortId(id), ok: r.ok, n: r.ok ? r.value.length : null, shares: r.ok ? r.value.filter(m => m.ref).length : null, last: r.ok ? lastSeqOf(r.value) : null, cached: seed ? seed.messages.length : 0, err: r.ok ? undefined : r.message })
       if (r.ok) { setMessages(r.value); messagesRef.current = r.value; setHasMore(r.value.length >= PAGE && firstSeqOf(r.value) > 1); setStatus('ready') }
       else if (r.message === NOT_FOUND) setStatus('notfound')
       else { setError(r.message); setStatus('error') }

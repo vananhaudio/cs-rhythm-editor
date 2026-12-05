@@ -62,8 +62,8 @@ async function pickAndSend(page, name) {
 }
 async function chatCards(page) {
   await page.goto(`${ME}/chat`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('.cs-chat-item', { timeout: 15000 })
-  await page.click('.cs-chat-item')
+  await page.waitForSelector('.cs-inbox-main', { timeout: 15000 })
+  await page.click('.cs-inbox-main')
   await waitFor(page, () => document.querySelector('.cs-chat-scroll .cs-share-card'))
   await waitFor(page, () => [...document.querySelectorAll('.cs-chat-scroll .cs-share-card')].every(x => !x.classList.contains('is-loading')))
   return page.$$eval('.cs-chat-scroll .cs-share-card', es => es.map(e => ({ text: e.textContent.trim(), href: e.getAttribute('href'), gone: e.classList.contains('is-unavailable') })))

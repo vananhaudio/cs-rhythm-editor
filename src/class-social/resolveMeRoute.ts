@@ -213,7 +213,7 @@ export type MeView =
   | { kind: 'miraOwner' }
   | { kind: 'classes' }
   | { kind: 'class'; classId: string }
-  | { kind: 'session'; classId: string; sessionNo: number }
+  | { kind: 'session'; classId: string; sessionNo: number; note?: string }   // note: ?note=<id> của liên kết chia sẻ (khung Mobile không đổi URL nên truyền qua view)
   | { kind: 'classSpace'; classId: string }
   | { kind: 'classMembers'; classId: string }
   | { kind: 'bands' }
