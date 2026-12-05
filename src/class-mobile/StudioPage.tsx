@@ -5,6 +5,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   INITIAL_STUDIO, STUDIO_READY_TIMEOUT_MS, TO_STUDIO, backAction, parseStudioMessage, reduceStudio, showShellBack, studioSrc,
 } from './studioBridge'
+import { getMicOwner, micOwnerEnabled, StudioMic, type MicReply } from '../mic'
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false)
 
@@ -13,12 +14,23 @@ export default function StudioPage({ projectId, onExit, onBackChange }: { projec
   const [st, dispatch] = useReducer(reduceStudio, INITIAL_STUDIO)
   const [attempt, setAttempt] = useState(0)   // đổi → nạp lại iframe
 
+  // Bước C: phối hợp QUYỀN dùng micro với MicOwner (chỉ khi bật cờ). Studio tự thu; ở đây chỉ nhả/chặn các chủ khác.
+  const studioMic = useRef<StudioMic | null>(null)
+  useEffect(() => {
+    if (!micOwnerEnabled()) return
+    const sm = new StudioMic(getMicOwner(), (r: MicReply) => frame.current?.contentWindow?.postMessage({ source: TO_STUDIO, ...r }, window.location.origin))
+    studioMic.current = sm
+    return () => { studioMic.current = null; sm.dispose() }   // đóng màn hình / Thử lại (iframe nạp mới) → nhả
+  }, [attempt])
+
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
       const m = parseStudioMessage(ev, frame.current?.contentWindow, window.location.origin)
       if (!m) return
-      if (m.type === 'exit') onExit()
-      else dispatch(m)
+      if (m.type === 'mic-request') studioMic.current?.request(m.id)
+      else if (m.type === 'mic-release') studioMic.current?.releaseId(m.id)
+      else if (m.type === 'exit') { studioMic.current?.reset('closed'); onExit() }
+      else { if (m.type === 'auth-required') studioMic.current?.reset('closed'); dispatch(m) }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
@@ -62,6 +74,7 @@ export default function StudioPage({ projectId, onExit, onBackChange }: { projec
           title="Studio TeamLab"
           src={studioSrc(projectId)}
           allow="microphone; autoplay; fullscreen"
+          onLoad={() => studioMic.current?.reset('reload')}
         />
       )}
     </div>
