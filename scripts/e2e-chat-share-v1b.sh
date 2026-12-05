@@ -48,5 +48,6 @@ begin
 end $$;
 SQL
 cat "$ROOT/db/account_avatar_v1_setup.sql" "$ROOT/db/friends_ux_v2_setup.sql" "$ROOT/db/dm_v1_setup.sql" "$ROOT/db/dm_share_v1_setup.sql" "$ROOT/db/bms_share_lifecycle_v1_setup.sql" "$ROOT/db/universal_share_v1_setup.sql" > "$TMPX/pre.sql"
+. "$ROOT/scripts/lib/e2e-client-parity.sh"; e2e_client_parity_sql "$ROOT" >> "$TMPX/pre.sql"   # nền khớp client (hàm *_safe…) — xem scripts/lib
 E2E_CHECKPOINTS=1 E2E_SKIP_BASE=1 E2E_PRE_SQL="$TMPX/pre.sql" E2E_EXTRA_SQL="$TMPX/extra.sql" \
   E2E_EXTRA_RUNNER="$ROOT/tests/e2e-learning-thread/run-chat-share-v1b.mjs" bash "$ROOT/scripts/e2e-learning-thread.sh"

@@ -33,6 +33,9 @@ import {
 } from './mobileNav'
 import { TabBar, TopBar } from './chrome'
 import { barFor } from './shellBar'
+import { isPlainLinkClick, resolveInAppLink } from './inAppLinks'
+import { useLatest } from '../lib/useLatest'
+import { diag } from '../lib/diagLog'
 import MoreSheet from './MoreSheet'
 import BandTab from './BandTab'
 import AccountPage from './AccountPage'
@@ -49,7 +52,12 @@ const safeStorage = (): Storage | null => { try { return window.localStorage } c
 const navKey = (s: NavState) => `${s.tab}:${s.stacks[s.tab].length}`
 
 export default function MobileShell({ base }: { base: ClassIdentity }) {
-  const [nav, setNav] = useState<NavState>(() => initialNav(readLastTab(safeStorage())))
+  // Mở lạnh bằng địa chỉ /me/... (liên kết ngoài, tải lại) → vào đúng màn đó, không rơi về tab cuối cùng
+  const [nav, setNav] = useState<NavState>(() => {
+    const base = initialNav(readLastTab(safeStorage()))
+    const t = typeof window === 'undefined' ? null : resolveInAppLink(window.location.pathname + window.location.search, window.location.origin)
+    return t ? push(base, t.view) : base
+  })
   const navRef = useRef(nav)
   useEffect(() => { navRef.current = nav })   // chỉ đọc trong callback (không đọc khi render)
   const scrollMem = useRef<Record<string, number>>({})
@@ -138,6 +146,22 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
     if (opts?.replace && (top.kind === 'chatWith' || top.kind === 'chatConversation')) mutate(s => replace(s, view))
     else go(view)
   }
+  // Liên kết nội bộ /me/... → màn trong khung (xem inAppLinks.ts). Một chỗ cho MỌI <a href> trong khung: thẻ chia sẻ trong Chat,
+  // "Mở cuộc trò chuyện", thẻ Feed, thông báo… — không từng nơi tự xử lý, không tải lại trang.
+  const openLinkRef = useLatest((v: MobileView) => (v.kind === 'chatConversation' ? openConversation(v.conversationId) : go(v)))
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!a || !isPlainLinkClick(e, { target: a.getAttribute('target') ?? undefined, hasDownload: a.hasAttribute('download') })) return
+      const t = resolveInAppLink(a.getAttribute('href'), window.location.origin)
+      if (!t) return
+      e.preventDefault()
+      diag('link', { to: t.view.kind, note: t.view.kind === 'session' ? !!t.view.note : null })
+      openLinkRef.current(t.view)
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [openLinkRef])
   const joinedClass = () => { classes.reload(); refreshLearningIdentity(me.userId) }
   const onSignOut = () => { void signOut() }
 
@@ -213,7 +237,7 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
           isTeacher={me.isTeacher} onOpenClasses={() => backToOr({ kind: 'classes' })} onOpenThread={openThread} onOpenProfile={openProfile}
           onBackToClass={() => backToOr({ kind: 'class', classId: view.classId })} />
       case 'session':
-        return <ClassSessionPage key={view.classId + ':' + view.sessionNo} classId={view.classId} sessionNo={view.sessionNo} isTeacher={me.isTeacher}
+        return <ClassSessionPage key={view.classId + ':' + view.sessionNo + ':' + (view.note ?? '')} classId={view.classId} sessionNo={view.sessionNo} noteId={view.note} isTeacher={me.isTeacher}
           onBackToClass={() => backToOr({ kind: 'class', classId: view.classId })}
           onOpenSession={no => openClassNode({ kind: 'session', classId: view.classId, sessionNo: no }, true)} onOpenThread={openThread} />
       case 'bands':

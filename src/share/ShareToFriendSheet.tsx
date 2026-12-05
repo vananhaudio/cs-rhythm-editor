@@ -6,6 +6,7 @@ import type { PersonCard } from '../class-social/friends/friendModel'
 import { shareToFriend } from '../class-social/chat/chatApi'
 import { chatConversationPath } from '../class-social/resolveMeRoute'
 import type { ShareRef } from './shareRef'
+import { useLatest } from '../lib/useLatest'
 
 const FONT = `'Be Vietnam Pro',system-ui,sans-serif`
 const S = {
@@ -33,12 +34,15 @@ export default function ShareToFriendSheet({ target, title, onClose }: { target:
     void fetchFriends().then(r => { if (alive) setState(r.ok ? { status: 'ready', friends: r.value } : { status: 'error', message: r.message }) })
     return () => { alive = false }
   }, [])
+  const onCloseRef = useLatest(onClose)
+  // Lấy focus ĐÚNG MỘT LẦN khi mở. (Trước đây effect phụ thuộc [onClose] → mỗi lần khung cha render lại — vd. bàn phím mở trong khung
+  // Class Mobile — focus bị kéo về nút "Đóng" ⇒ chạm ô "Tìm bạn bè" không gõ được.)
+  useEffect(() => { closeRef.current?.focus() }, [])
   useEffect(() => {
-    closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onCloseRef])
 
   const friends = useMemo(() => {
     if (state.status !== 'ready') return []

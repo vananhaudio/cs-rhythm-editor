@@ -15,6 +15,7 @@
  * video có sẵn — không nằm trong component này.)
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useLatest } from '../lib/useLatest'
 import {
   BENEFIT_LESSON_LIBRARY,
   BENEFIT_SACH,
@@ -50,6 +51,7 @@ export default function ClassBenefitDetail({ benefit, onClose }: Props) {
   const [sachIdx, setSachIdx] = useState(0)
   const sachRailRef = useRef<HTMLDivElement>(null)
 
+  const onCloseRef = useLatest(onClose)   // focus/khoá cuộn chỉ chạy MỘT lần khi mở — không chạy lại mỗi lần cha đổi onClose
   useEffect(() => {
     prevFocus.current = document.activeElement
     const prevOverflow = document.body.style.overflow
@@ -57,7 +59,7 @@ export default function ClassBenefitDetail({ benefit, onClose }: Props) {
     closeRef.current?.focus()
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current()
     }
     window.addEventListener('keydown', onKey)
 
@@ -66,7 +68,7 @@ export default function ClassBenefitDetail({ benefit, onClose }: Props) {
       window.removeEventListener('keydown', onKey)
       if (prevFocus.current instanceof HTMLElement) prevFocus.current.focus()
     }
-  }, [onClose])
+  }, [onCloseRef])
 
   const sachScrollTo = (i: number) => {
     const el = sachRailRef.current
