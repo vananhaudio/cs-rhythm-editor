@@ -3,6 +3,7 @@
 // Cùng cách nhận diện như StudentOnboarding (edu_students theo user_id; không có hồ sơ
 // học sinh mà là thầy/admin → chế độ giáo viên). CHỈ ĐỌC — không ghi gì.
 import { clearSwr, setSwrOwner } from './swr/swrCache'
+import { clearContentCache } from '../classLearning/contentCache'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { fetchCover } from './profile/profileApi'
@@ -88,6 +89,7 @@ export function useClassSession(): ClassSession {
       if (!alive) return
       if (event === 'SIGNED_OUT') {
         clearSwr()   // không để lại danh sách trò chuyện / dữ liệu lớp của người vừa đăng xuất
+        clearContentCache()   // CLASS_CONTENT_CACHE_V1: khối giáo trình của người vừa đăng xuất
         setSwrOwner(null)
         seq++
         loadedUser.current = null
@@ -97,6 +99,7 @@ export function useClassSession(): ClassSession {
       if (event === 'SIGNED_IN' && session?.user?.id && session.user.id !== loadedUser.current) {
         loadedUser.current = session.user.id
         clearSwr(); setSwrOwner(null)   // đổi tài khoản: bỏ đệm của người trước ngay lập tức
+        clearContentCache()
         setState({ status: 'loading' })
         // KHÔNG gọi supabase bên trong callback (supabase-js có thể treo) → dời sang lượt sau
         setTimeout(load, 0)
