@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAudioContextResume } from './useAudioContextResume';
 import { playGuitarNote } from './audioEngine';
+import { getMicOwner, micOwnerEnabled, TUNER_WEB, type MicLease } from './mic';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -121,12 +122,16 @@ function usePitchDetection() {
   const armedRef    = useRef(0);       // đến lúc nào thì còn tin phép đo (mở ra bởi một cú gảy)
   const requestRef  = useRef(0);
   const startingRef = useRef(false);
+  const leaseRef    = useRef<MicLease | null>(null);   // chỉ dùng khi cờ MicOwner bật (mặc định tắt)
+  const abortRef    = useRef<AbortController | null>(null);
   useAudioContextResume(audioCtxRef);
 
   const stopListening = useCallback(() => {
     requestRef.current++;
     startingRef.current = false;
     if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
+    abortRef.current?.abort(); abortRef.current = null;   // huỷ lần xin mic đang dở (nếu có)
+    const lease = leaseRef.current; leaseRef.current = null; if (lease) void lease.release();
     streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
     if (audioCtxRef.current?.state !== 'closed') void audioCtxRef.current?.close().catch(() => {});
@@ -147,21 +152,39 @@ function usePitchDetection() {
     startingRef.current = true;
     const request = ++requestRef.current;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
-      });
-      // Người dùng có thể đã đóng màn hình trong lúc hộp thoại xin mic còn mở.
-      if (request !== requestRef.current) {
-        stream.getTracks().forEach(t => t.stop());
-        return;
-      }
-      setHasPermission(true);
-      streamRef.current = stream;
+      let ctx: AudioContext;
+      if (micOwnerEnabled()) {
+        // Đường MicOwner (cờ bật): một chủ micro duy nhất, cùng cấu hình mic/ctx như đường cũ bên dưới.
+        const ac = new AbortController(); abortRef.current = ac;
+        const lease = await getMicOwner().acquire('tuner', TUNER_WEB, {
+          signal: ac.signal,
+          onRevoked: () => { if (leaseRef.current === lease) { leaseRef.current = null; if (request === requestRef.current) stopListening(); } },
+        });
+        // Người dùng có thể đã đóng màn hình trong lúc hộp thoại xin mic còn mở.
+        if (request !== requestRef.current) { void lease.release(); return; }
+        leaseRef.current = lease;
+        setHasPermission(true);
+        streamRef.current = lease.capture.stream!;
+        ctx = lease.capture.ctx!;
+        audioCtxRef.current = ctx;
+      } else {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+        });
+        // Người dùng có thể đã đóng màn hình trong lúc hộp thoại xin mic còn mở.
+        if (request !== requestRef.current) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        setHasPermission(true);
+        streamRef.current = stream;
 
-      const ctx = new AudioContext({ sampleRate: 44100 });
-      audioCtxRef.current = ctx;
-      if (ctx.state === 'suspended') await ctx.resume();
+        ctx = new AudioContext({ sampleRate: 44100 });
+        audioCtxRef.current = ctx;
+        if (ctx.state === 'suspended') await ctx.resume();
+      }
       if (request !== requestRef.current) return;
+      const stream = streamRef.current!;
 
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 8192;
@@ -227,9 +250,10 @@ function usePitchDetection() {
       rafRef.current = requestAnimationFrame(tick);
       setIsActive(true);
       setError(null);
-    } catch {
+    } catch (err) {
       if (request !== requestRef.current) return;
       stopListening();
+      if ((err as { code?: string } | null)?.code === 'superseded') return;   // chủ khác vừa lấy micro: không phải lỗi quyền
       setHasPermission(false);
       setError('Không thể truy cập microphone. Vui lòng cho phép quyền mic trong trình duyệt.');
     } finally {
