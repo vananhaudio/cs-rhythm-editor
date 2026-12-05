@@ -8,6 +8,7 @@ import { describeToolShare, type ToolShareView } from '../class-social/toolshare
 import { classPath, sessionPath } from '../class-social/resolveMeRoute'
 import { shareNoteHref } from './shareNoteLink'
 import { refId, type ShareRef, type ShareRefType } from './shareRef'
+import { diag, shortId } from '../lib/diagLog'
 
 export const UNAVAILABLE_TEXT = 'Nội dung này không còn khả dụng'
 
@@ -174,15 +175,21 @@ async function flush() {
   await Promise.all([...byType].map(async ([type, keys]) => {
     try {
       const got = await REF_RESOLVERS[type](keys)
-      for (const k of keys) cache.set(refId({ type, key: k }), { at: Date.now(), view: got.get(k) ?? null })
+      for (const k of keys) {
+        const view = got.get(k) ?? null
+        cache.set(refId({ type, key: k }), { at: Date.now(), view })
+        diag('card', { type, ref: shortId(k), r: view ? 'view' : 'null' })   // null = server không trả dòng (không thấy được / đã xoá / dữ liệu lệch)
+      }
       for (const k of keys) { tries.delete(refId({ type, key: k })); waitUntil.delete(refId({ type, key: k })) }
-    } catch {
+    } catch (e) {
+      diag('card.fail', { type, n: keys.length, err: e instanceof Error ? e.message : 'unknown' })
       // Lỗi mạng/quyền tạm thời: KHÔNG ghi cache (không coi là "đã xoá"). Thử lại có GIÃN CÁCH (trước đây: thử lại ngay lập tức, vô hạn —
       // vòng lặp dồn yêu cầu, thẻ kẹt ở khung chờ). Hết lượt → trạng thái 'failed' có nút "Thử lại" thay vì chờ mãi.
       for (const k of keys) {
         const id = refId({ type, key: k })
         const n = (tries.get(id) ?? 0) + 1
         tries.set(id, n)
+        if (n >= MAX_TRIES) diag('card.giveup', { type, ref: shortId(k) })
         if (n < MAX_TRIES) {
           const wait = BACKOFF_MS[n - 1] ?? BACKOFF_MS[BACKOFF_MS.length - 1]
           waitUntil.set(id, Date.now() + wait)

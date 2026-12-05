@@ -35,6 +35,7 @@ import { TabBar, TopBar } from './chrome'
 import { barFor } from './shellBar'
 import { isPlainLinkClick, resolveInAppLink } from './inAppLinks'
 import { useLatest } from '../lib/useLatest'
+import { diag } from '../lib/diagLog'
 import MoreSheet from './MoreSheet'
 import BandTab from './BandTab'
 import AccountPage from './AccountPage'
@@ -155,6 +156,7 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
       const t = resolveInAppLink(a.getAttribute('href'), window.location.origin)
       if (!t) return
       e.preventDefault()
+      diag('link', { to: t.view.kind, note: t.view.kind === 'session' ? !!t.view.note : null })
       openLinkRef.current(t.view)
     }
     document.addEventListener('click', onClick)

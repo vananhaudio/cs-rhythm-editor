@@ -1,6 +1,7 @@
 // Card của tin share trong dòng chat (V1b). Cả card là MỘT liên kết tới object gốc (route Class do registry quyết);
 // không có URL thô, không JSON/id. Object không đọc được → "Nội dung này không còn khả dụng" (không link, không rò chi tiết).
 import { useEffect } from 'react'
+import { diag, shortId } from '../../lib/diagLog'
 import type { ToolShareView } from '../toolshare/registry'
 import { UNAVAILABLE_TEXT, retrySharedRef, useSharedRefView, type RefViewState } from '../../share/refCards'
 import type { ShareRef } from '../../share/shareRef'
@@ -25,9 +26,13 @@ export function ShareCardView({ view, onRetry }: { view: RefViewState; onRetry?:
     : <div className="cs-share-card">{body}</div>
 }
 
+const shown = new Set<string>()
 export default function ShareMessageCard({ shareRef, onSettle }: { shareRef: ShareRef; onSettle?: () => void }) {
   const view = useSharedRefView(shareRef)
   // card đổi chiều cao khi tải xong → báo danh sách tin (giữ vị trí cuối nếu đang ở cuối)
   useEffect(() => { if (view !== undefined) onSettle?.() }, [view, onSettle])
+  // Chẩn đoán: thẻ ĐANG HIỆN trạng thái gì trên màn hình (chờ / có nội dung / không khả dụng / không tải được) — mỗi thẻ mỗi trạng thái một lần
+  const state = view === undefined ? 'loading' : view === null ? 'null' : view === 'failed' ? 'failed' : 'view'
+  useEffect(() => { const k = shortId(shareRef.key) + state; if (!shown.has(k)) { shown.add(k); diag('card.show', { type: shareRef.type, ref: shortId(shareRef.key), s: state }) } }, [state, shareRef.key, shareRef.type])
   return <ShareCardView view={view} onRetry={() => retrySharedRef(shareRef)} />
 }

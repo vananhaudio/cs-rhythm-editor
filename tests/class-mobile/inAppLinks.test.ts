@@ -38,6 +38,11 @@ test("KHÔNG chặn: liên kết ngoài, khác origin, ngoài /me, /me gốc, de
   assert.equal(resolveInAppLink("", ORIGIN), null);
   assert.equal(resolveInAppLink(undefined, ORIGIN), null);
 });
+test("Deep Linking 1.8.0 không bị bộ chặn đụng tới: link bài hát công khai /teamlab/song/… và mọi đường ngoài /me", () => {
+  assert.equal(resolveInAppLink("/teamlab/song/co-chang-trai-viet-len-cay", ORIGIN), null);
+  assert.equal(resolveInAppLink("https://class.vananhaudio.com/teamlab/song/abc", "https://class.vananhaudio.com"), null);
+  assert.equal(resolveInAppLink("/khobaigiang", ORIGIN), null);
+});
 test("chỉ chặn cú chạm/nhấp thường (không phím bổ trợ, không tab mới, không tải về)", () => {
   const base = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, defaultPrevented: false };
   assert.equal(isPlainLinkClick(base, { hasDownload: false }), true);

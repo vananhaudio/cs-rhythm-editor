@@ -65,7 +65,7 @@ const convId = page => (page.url().match(new RegExp(`/me/chat/(${UUID.source})`)
 async function chat(page) {
   await page.goto(`${ME}/chat`, { waitUntil: 'networkidle0' })
   await page.waitForSelector('.cs-chat', { timeout: 15000 })
-  await waitFor(page, () => !document.querySelector('.cs-chat-list .cs-skeleton'))
+  await waitFor(page, () => !document.querySelector('.cs-inbox-skel') && !document.querySelector('.cs-chat-list .cs-skeleton'))
 }
 async function openArtifact(page, id) {
   await page.goto(`${ORIGIN}/song-builder?artifact=${id}`, { waitUntil: 'networkidle0' })
@@ -111,9 +111,9 @@ try {
   await B.goto(ME, { waitUntil: 'networkidle0' })
   await waitFor(B, () => [...document.querySelectorAll('.cs-sidebar .cs-nav-item')].find(i => i.textContent.includes('Trò chuyện'))?.querySelector('.cs-nav-badge')?.textContent === '1')
   await chat(B)
-  const bi = await B.$$eval('.cs-chat-item', es => es.map(e => [e.querySelector('.cs-chat-item-name').textContent, e.querySelector('.cs-chat-item-preview').textContent, e.querySelector('.cs-nav-badge')?.textContent]))
+  const bi = await B.$$eval('.cs-inbox-main', es => es.map(e => [e.querySelector('.cs-inbox-name').textContent, e.querySelector('.cs-inbox-preview').textContent, e.querySelector('.cs-nav-badge')?.textContent]))
   assert.deepEqual(bi, [[NAME.A, FALLBACK, '1']], 'preview danh sách = fallback cố định; badge 1')
-  await B.click('.cs-chat-item')
+  await B.click('.cs-inbox-main')
   await waitFor(B, () => document.querySelector('.cs-chat-scroll .cs-share-card'))
   await settled(B, 1)
   const CONV_AB = convId(B)
@@ -167,7 +167,7 @@ try {
 
   // ── 6. Artifact KHÔNG có quyền: A–C có sẵn tin share tới bài riêng của C → card không khả dụng, message còn nguyên ──
   await chat(A)
-  await A.evaluate(n => [...document.querySelectorAll('.cs-chat-item')].find(e => e.querySelector('.cs-chat-item-name').textContent === n).click(), NAME.C)
+  await A.evaluate(n => [...document.querySelectorAll('.cs-inbox-main')].find(e => e.querySelector('.cs-inbox-name').textContent === n).click(), NAME.C)
   await waitFor(A, () => document.querySelectorAll('.cs-chat-scroll .cs-msg-row').length >= 3)
   await settled(A, 1)
   const priv = (await cardsOf(A))[0]

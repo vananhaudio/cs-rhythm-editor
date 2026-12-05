@@ -97,6 +97,23 @@ try {
   assert.equal(sentCards.filter(t => t.includes(noteText)).length, 1, 'thẻ chỉ hiện một lần')
   ok('3 "Mở cuộc trò chuyện" mở đúng hội thoại trong khung (không tải lại) và thấy thẻ vừa gửi, một lần')
 
+  // Chẩn đoán (không nội dung): có sự kiện chia sẻ/điều hướng/thẻ, và TUYỆT ĐỐI không có lời nhắn, tên, id đầy đủ
+  const diagTxt = await A.evaluate(() => sessionStorage.getItem('tva-diag-v1') ?? '')
+  for (const k of ['dm_share', 'link', 'conv.load', 'card']) assert.ok(diagTxt.includes(`"k":"${k}`), 'nhật ký có sự kiện ' + k)
+  assert.ok(!diagTxt.includes(noteText) && !diagTxt.includes('Bình') && !/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/.test(diagTxt), 'nhật ký KHÔNG chứa lời nhắn, tên hay id đầy đủ')
+  ok('3b nhật ký chẩn đoán ghi dm_share/link/conv.load/card, không có nội dung/tên/id đầy đủ')
+
+  // Hồi quy điều hướng chung: Quay lại → chuyển 5 tab → quay lại tab → mở lạnh theo địa chỉ; không lần nào tải lại trang
+  const stay = async what => assert.equal(await A.evaluate(() => window.__e2eMarker), 'còn nguyên', 'không tải lại trang: ' + what)
+  await A.click('button[aria-label="Quay lại danh sách trò chuyện"]'); await sleep(800); await stay('Quay lại')
+  assert.ok(!(await A.$('.cs-chat-back')), 'đã rời màn hội thoại về danh sách')
+  for (const i of [0, 1, 2, 3, 4, 3]) { await (await tabs(A))[i].click(); await sleep(700); await stay('tab ' + i); assert.ok(await A.$('.cm-tabbar')) }
+  const conv = sql(`select conversation_id from dm_messages where ref_type = 'share_note' order by created_at desc limit 1`)
+  await A.goto(`${BASE}/me/chat/${conv}`, { waitUntil: 'networkidle' }); await sleep(3500)
+  assert.ok(await A.$('.cm-tabbar'), 'mở lạnh theo địa chỉ vẫn vào khung')
+  assert.ok((await A.$$eval('a.cs-share-card', es => es.map(e => e.textContent))).some(t => t.includes(noteText)), 'mở lạnh /me/chat/<id> → đúng hội thoại, thấy thẻ vừa gửi')
+  ok('3c điều hướng chung: Quay lại, chuyển 5 tab, mở lạnh theo địa chỉ — không tải lại, đúng đích')
+
   // ── Người nhận (Bình) ──
   const B = await open('b@test.local')
   await (await tabs(B))[3].click(); await sleep(2500)
@@ -113,6 +130,9 @@ try {
   const hl = await B.evaluate(() => ({ outline: document.querySelectorAll('.lsn-rg-outline').length, fills: document.querySelectorAll('.lsn-rg-fill').length }))
   assert.ok(hl.outline >= 1 && hl.fills >= 1, 'vùng khoanh được tô: ' + JSON.stringify(hl))
   ok('5 người nhận chạm "Mở vùng khoanh" → đúng Buổi học + vùng được tô, trong khung')
+  await B.click('button[aria-label="Quay lại"]'); await sleep(1500)
+  assert.ok((await B.$$eval('a.cs-share-card', es => es.map(e => e.textContent))).some(t => t.includes(noteText)), 'Quay lại từ Buổi học → về đúng hội thoại')
+  ok('6 người nhận bấm Quay lại từ Buổi học → về hội thoại có thẻ')
   assert.deepEqual(errors, [], errors.join('\n'))
   console.log(`\n${pass} PASS (WebKit, khung Class Mobile giả lập native)`)
 } catch (e) {
