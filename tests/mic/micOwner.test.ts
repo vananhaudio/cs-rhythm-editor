@@ -237,3 +237,17 @@ test('nhật ký ghi đủ vòng đời: request → acquired → revoked/releas
   const { m } = setup(); const a = await m.acquire('tuner', TUNER_WEB); await m.acquire('piano', DETECTOR_RAW); await m.dispose(); void a;
   assert.deepEqual(m.diagnostics().map(e => e.e), ['acquire.request', 'acquired', 'acquire.request', 'revoked', 'acquired', 'revoked']);
 });
+
+// ── Cờ ────────────────────────────────────────────────────────────────────────
+import { micOwnerEnabled } from '../../src/mic/flag';
+test('cờ: mặc định tắt; localStorage 1 bật, 0 tắt (công tắc khẩn)', () => {
+  const g = globalThis as { localStorage?: unknown };
+  const prev = g.localStorage;
+  const mk = (v: string | null) => ({ getItem: () => v });
+  try {
+    g.localStorage = mk(null); assert.equal(micOwnerEnabled(), false);
+    g.localStorage = mk('1'); assert.equal(micOwnerEnabled(), true);
+    g.localStorage = mk('0'); assert.equal(micOwnerEnabled(), false);
+    g.localStorage = { getItem: () => { throw new Error('blocked'); } }; assert.equal(micOwnerEnabled(), false);
+  } finally { g.localStorage = prev; }
+});
