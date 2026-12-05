@@ -539,6 +539,7 @@ const CSS = `
   line-height:1.6;font-size:16px;min-height:100vh;text-align:left;color-scheme:light;overflow-x:hidden;}
 .lsn *{box-sizing:border-box;}
 .lsn.is-embedded{min-height:0;background:transparent;}
+.lsn:not(.is-embedded){padding-bottom:var(--app-float-reserve,0px);}
 .lsn.is-embedded .lsn-bar{position:static;background:transparent;border-bottom:none;backdrop-filter:none;padding:0 0 8px;}
 .lsn.is-embedded .lsn-paper{padding:0 0 8px;}
 .lsn-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
@@ -676,7 +677,7 @@ const CSS = `
 /* Contextual Share V2 — vùng văn bản: nền cam nhạt + gạch chân cam (cùng màu điểm nhấn với vùng khoanh ô nhịp); thanh hành động cố định ở đáy */
 .lsn-text-hl{background:rgba(234,88,12,.12);color:inherit;border-radius:3px;padding:0 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone;box-shadow:inset 0 -1.5px 0 rgba(234,88,12,.75);}
 .lsn-ctx-gap{color:${P.inkFaint};text-align:center;letter-spacing:.35em;line-height:1;padding:4px 0;font-size:16px;}
-.lsn-textbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));pointer-events:none;}
+.lsn-textbar{position:fixed;left:0;right:0;bottom:var(--app-bottom-inset,env(safe-area-inset-bottom,0px));z-index:40;display:flex;justify-content:center;padding:8px 12px 10px;pointer-events:none;}
 .lsn-textbar-in{pointer-events:auto;width:min(100%,560px);background:#fff;border:1px solid ${P.line};border-radius:16px;box-shadow:0 8px 28px rgba(29,25,48,.22);padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
 .lsn-textbar-q{display:block;font-size:14px;line-height:1.45;color:${P.ink};overflow-wrap:anywhere;}
 .lsn-textbar-warn{margin:0;font-size:14px;line-height:1.45;color:#b42318;}
@@ -685,7 +686,7 @@ const CSS = `
 .lsn-textbar .lsn-share-icon{min-width:44px;min-height:44px;}
 @media print{.lsn-textbar{display:none;}}
 /* ── V3 Khoanh vùng hỗn hợp: nút bật (nổi, góc phải-dưới), lớp bắt kéo, khung đang kéo, vùng đã neo (tô cam + viền nét đứt kiểu bút khoanh) ── */
-.lsn-rg-start{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:38;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px;border:none;border-radius:999px;background:${P.purple};color:#fff;font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer;box-shadow:0 6px 20px rgba(29,25,48,.3);}
+.lsn-rg-start{position:fixed;right:14px;bottom:calc(14px + var(--app-bottom-inset,env(safe-area-inset-bottom,0px)));z-index:38;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px;border:none;border-radius:999px;background:${P.purple};color:#fff;font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer;box-shadow:0 6px 20px rgba(29,25,48,.3);}
 .lsn-rg-capture{position:fixed;inset:0;z-index:36;cursor:crosshair;touch-action:none;background:rgba(29,25,48,.06);}
 .lsn-rg-capture.is-scroll{pointer-events:none;touch-action:auto;background:transparent;}
 .lsn-rg-live{position:fixed;border:2px dashed #EA580C;background:rgba(234,88,12,.12);border-radius:8px;pointer-events:none;}
