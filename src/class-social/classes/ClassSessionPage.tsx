@@ -75,10 +75,12 @@ function ShareNotePanel({ load, here, textOk }: { load: NoteLoad; here: boolean;
 
 type Ready = LearnReady
 
-export default function ClassSessionPage({ classId, sessionNo, isTeacher = false, onBackToClass, onOpenSession, onOpenThread }: {
+export default function ClassSessionPage({ classId, sessionNo, isTeacher = false, noteId: noteIdProp, onBackToClass, onOpenSession, onOpenThread }: {
   classId: string
   sessionNo: number
   isTeacher?: boolean
+  /** Khung Mobile: id ghi chú chia sẻ truyền qua view (khung không đổi URL). Web: đọc ?note= như cũ. */
+  noteId?: string
   /** "← Về lớp": quay lại Trang Lớp (lịch sử trong /me nếu có, ngược lại mở Trang Lớp) */
   onBackToClass: () => void
   onOpenSession: (sessionNo: number) => void
@@ -86,7 +88,7 @@ export default function ClassSessionPage({ classId, sessionNo, isTeacher = false
 }) {
   const { detail, learn, loading, reload } = useClassLearning(classId, isTeacher)
   // Mở từ liên kết chia sẻ: ?note=<id> — server quyết thấy / mở / stale; không có tham số thì không gọi gì
-  const noteId = useMemo(() => (typeof window === 'undefined' ? null : shareNoteIdFromSearch(window.location.search)), [sessionNo])   // eslint-disable-line react-hooks/exhaustive-deps
+  const noteId = useMemo(() => noteIdProp ?? (typeof window === 'undefined' ? null : shareNoteIdFromSearch(window.location.search)), [sessionNo, noteIdProp])   // eslint-disable-line react-hooks/exhaustive-deps
   const [noteRes, setNoteRes] = useState<{ id: string; load: NoteLoad } | null>(null)
   useEffect(() => {
     if (!noteId) return

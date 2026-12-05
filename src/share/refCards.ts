@@ -155,6 +155,10 @@ export const REF_RESOLVERS: Record<ShareRefType, Resolver> = {
 
 // ── Cache ngắn + gom lô (card luôn phản ánh object hiện tại; mở lại hội thoại sau 60 s thì đọc mới) ──
 const TTL_MS = 60_000
+const MAX_TRIES = 4
+const BACKOFF_MS = [1500, 5000, 15000]
+const tries = new Map<string, number>()
+const waitUntil = new Map<string, number>()
 type Entry = { at: number; view: ToolShareView | null }
 const cache = new Map<string, Entry>()
 const pending = new Map<string, ShareRef>()
@@ -171,7 +175,21 @@ async function flush() {
     try {
       const got = await REF_RESOLVERS[type](keys)
       for (const k of keys) cache.set(refId({ type, key: k }), { at: Date.now(), view: got.get(k) ?? null })
-    } catch { /* lỗi mạng: KHÔNG ghi cache, lần sau đọc lại */ }
+      for (const k of keys) { tries.delete(refId({ type, key: k })); waitUntil.delete(refId({ type, key: k })) }
+    } catch {
+      // Lỗi mạng/quyền tạm thời: KHÔNG ghi cache (không coi là "đã xoá"). Thử lại có GIÃN CÁCH (trước đây: thử lại ngay lập tức, vô hạn —
+      // vòng lặp dồn yêu cầu, thẻ kẹt ở khung chờ). Hết lượt → trạng thái 'failed' có nút "Thử lại" thay vì chờ mãi.
+      for (const k of keys) {
+        const id = refId({ type, key: k })
+        const n = (tries.get(id) ?? 0) + 1
+        tries.set(id, n)
+        if (n < MAX_TRIES) {
+          const wait = BACKOFF_MS[n - 1] ?? BACKOFF_MS[BACKOFF_MS.length - 1]
+          waitUntil.set(id, Date.now() + wait)
+          setTimeout(() => { version++; listeners.forEach(l => l()) }, wait)
+        }
+      }
+    }
   }))
   version++
   listeners.forEach(l => l())
@@ -180,20 +198,31 @@ async function flush() {
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
 const snapshot = () => version
 
-/** undefined = đang tải · null = không khả dụng · ToolShareView = hiển thị được */
-export function useSharedRefView(ref: ShareRef): ToolShareView | null | undefined {
+/** undefined = đang tải · null = không khả dụng · 'failed' = không tải được (lỗi mạng, hết lượt thử) · ToolShareView = hiển thị được */
+export type RefViewState = ToolShareView | null | undefined | 'failed'
+export function useSharedRefView(ref: ShareRef): RefViewState {
   const v = useSyncExternalStore(subscribe, snapshot, () => 0)
   const id = refId(ref)
   const { type, key } = ref
   useEffect(() => {
     const hit = cache.get(id)
     if ((hit && Date.now() - hit.at < TTL_MS) || pending.has(id)) return
+    if ((tries.get(id) ?? 0) >= MAX_TRIES) return           // hết lượt: chờ người dùng bấm "Thử lại"
+    if ((waitUntil.get(id) ?? 0) > Date.now()) return        // đang giãn cách giữa hai lần thử
     pending.set(id, { type, key })
     if (!timer) timer = setTimeout(() => void flush(), 0)
   }, [id, type, key, v])
   const hit = cache.get(id)
-  return hit ? hit.view : undefined
+  if (hit) return hit.view
+  return (tries.get(id) ?? 0) >= MAX_TRIES ? 'failed' : undefined
+}
+
+/** Người dùng bấm "Thử lại" trên thẻ không tải được. */
+export function retrySharedRef(ref: ShareRef) {
+  const id = refId(ref)
+  tries.delete(id); waitUntil.delete(id)
+  version++; listeners.forEach(l => l())
 }
 
 /** Chỉ cho test: xoá cache */
-export function _resetShareCardCache() { cache.clear(); pending.clear(); version++ }
+export function _resetShareCardCache() { cache.clear(); pending.clear(); tries.clear(); waitUntil.clear(); version++ }

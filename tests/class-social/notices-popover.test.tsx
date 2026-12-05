@@ -101,7 +101,7 @@ test("Mobile: màn Thông báo toàn trang vẫn dùng SystemNoticeView (hàng g
   assert.match(m, /SystemNoticeView bare/);
   assert.doesNotMatch(m, /Popover/);
   assert.doesNotMatch(code("src/class-mobile/MobileShell.tsx"), /NoticesPopover/);
-  assert.match(code("src/class-mobile/classMobile.css"), /\.cm-notices \{[^}]*safe-area-inset-bottom/);
+  assert.match(code("src/class-mobile/classMobile.css"), /\.cm-notices \{[^}]*(safe-area-inset-bottom|--app-bottom-inset)/);
 });
 
 // ── Đã đọc: không tự đánh dấu khi mở popover/trang; chỉ khi chọn xem hoặc bấm "Đánh dấu tất cả" ──
