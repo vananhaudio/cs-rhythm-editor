@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useVisualViewportBox, VV_OVERLAY } from './lib/useVisualViewportBox'
 import { supabase } from './supabase'
 import FlowPlayer from './FlowPlayer'
 import { HomeFeedSection } from './HomeFeed'
@@ -395,6 +396,7 @@ export default function MobileStudentPortal({ student, onLogout, preview = false
   // Đồng bộ lại khi student đổi (guest → đăng nhập, khôi phục phiên) — không thì header chào sai tên
   useEffect(() => { setMe(student) }, [student.id])
   const [showSettings, setShowSettings] = useState(false)
+  useVisualViewportBox(showSettings)   // sheet Cài đặt hồ sơ có ô nhập: bám vùng nhìn thấy khi bàn phím mở
   const [nameDraft, setNameDraft] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
   const [deletingAccount, setDeletingAccount] = useState(false)
@@ -3484,7 +3486,7 @@ export default function MobileStudentPortal({ student, onLogout, preview = false
     {/* ── Modal Cài đặt hồ sơ ── */}
     {showSettings && (
       <div onClick={() => setShowSettings(false)}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 100, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+        style={{ ...VV_OVERLAY, background: 'rgba(0,0,0,0.5)', zIndex: 100, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         <div onClick={e => e.stopPropagation()}
           style={{ background: L.surface, borderRadius: '24px 24px 0 0', padding: '20px 20px max(20px, env(safe-area-inset-bottom))', width: '100%', maxWidth: 430, boxShadow: '0 -8px 32px rgba(0,0,0,0.2)' }}>
           <div style={{ width: 40, height: 4, borderRadius: 99, background: L.border, margin: '0 auto 18px' }} />

@@ -10,6 +10,7 @@ import { MAX_BODY, checkAssignmentDraft } from '../posts/postModel'
 import { createAssignmentPost } from '../posts/postsApi'
 import type { ClassIdentity } from '../useClassSession'
 import { Avatar } from '../ui'
+import { useVisualViewportBox } from '../../lib/useVisualViewportBox'
 
 function recognizedText(m: ExternalMedia): string {
   if (m.provider === 'tiktok' && m.shortLink) {
@@ -25,6 +26,7 @@ export default function AssignmentComposer({ me, onClose, onPosted }: {
   onClose: () => void
   onPosted: () => void
 }) {
+  useVisualViewportBox()   // bàn phím iPhone không che ô nhập (cơ chế chung src/lib/useVisualViewportBox.ts)
   const [body, setBody] = useState('')
   const [url, setUrl] = useState('')
   const [urlTouched, setUrlTouched] = useState(false)

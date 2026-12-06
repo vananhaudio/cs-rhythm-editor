@@ -7,6 +7,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMPX="$(mktemp -d /tmp/tvauni.XXXXXX)"; trap 'rm -rf "$TMPX"' EXIT
 cat > "$TMPX/extra.sql" <<'SQL'
+-- Giống production (CLASS_PERF_V3b đã áp 06/12): client trên main đọc class_lesson_content.content_version.
+alter table public.class_lesson_content add column if not exists content_version integer not null default 1;
 delete from public.friendships;
 insert into public.friendships (requester_id, addressee_id, status, responded_at) values
   ('aaaaaaaa-0000-4000-8000-00000000000a', 'bbbbbbbb-0000-4000-8000-00000000000b', 'accepted', now()),

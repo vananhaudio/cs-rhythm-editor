@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useVisualViewportBox } from "../lib/useVisualViewportBox.ts";
 import { listLibrary, matchesQuery } from "../thuvien/masterLibrary.ts";
 import type { LibraryItem } from "../thuvien/masterLibrary.ts";
 import { hop, phu } from "./panelStyles.ts";
@@ -87,6 +88,7 @@ export function MasterLibraryPanel({ onOpen, opening, onClose }: {
   opening: string | null;
   onClose: () => void;
 }) {
+  useVisualViewportBox();
   return (
     <div style={phu} role="dialog" aria-modal="true" aria-label="Thư viện bản nhạc">
       <div style={hop}>

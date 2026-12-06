@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useVisualViewportBox } from "../lib/useVisualViewportBox.ts";
 import type { ScoreLibrary, ScoreSummary, ScoreVersion } from "./libraryRepository.ts";
 import { hop, phu } from "./panelStyles.ts";
 
@@ -42,6 +43,7 @@ export function ScoreLibraryPanel({
   onClose: () => void;
   canManage?: boolean;
 }) {
+  useVisualViewportBox();
   const [tim, setTim] = useState("");
   const [danhSach, setDanhSach] = useState<ScoreSummary[]>([]);
   const [dangTai, setDangTai] = useState(true);

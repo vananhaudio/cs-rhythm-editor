@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, X } from 'lucide-react'
 import { MAX_EXCERPT, formatTimecode, parseTimecode, type ResourceRef } from '../../comments/commentModel'
 import { filterByTitle, listKhoCourseVideos, listKhoCourses, type KhoCourse, type KhoVideo } from '../../comments/khoAdapter'
+import { useVisualViewportBox } from '../../../lib/useVisualViewportBox'
 
 type Load<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; items: T[] }
 
@@ -12,6 +13,7 @@ export default function KhoResourcePicker({ onAttach, onClose }: {
   onAttach: (r: ResourceRef) => void
   onClose: () => void
 }) {
+  useVisualViewportBox()   // bàn phím iPhone không che ô nhập (cơ chế chung src/lib/useVisualViewportBox.ts)
   const [courses, setCourses] = useState<Load<KhoCourse>>({ status: 'loading' })
   const [course, setCourse] = useState<KhoCourse | null>(null)
   const [videos, setVideos] = useState<Load<KhoVideo>>({ status: 'loading' })

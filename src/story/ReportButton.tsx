@@ -3,6 +3,7 @@
 // không phù hợp, và được cam kết thời gian xử lý.
 // Ai cũng báo cáo được — kể cả khách chưa đăng nhập.
 import { useState } from 'react'
+import { useVisualViewportBox } from '../lib/useVisualViewportBox'
 import { supabase } from '../supabase'
 
 const REASONS = [
@@ -16,6 +17,7 @@ const REASONS = [
 
 export default function ReportButton({ storyId }: { storyId: string }) {
   const [open, setOpen] = useState(false)
+  useVisualViewportBox(open)   // bàn phím iPhone không che ô nhập của hộp báo cáo
   const [reason, setReason] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -105,8 +107,8 @@ export default function ReportButton({ storyId }: { storyId: string }) {
 export const REPORT_CSS = `
 .rp-trigger { background: none; border: none; color: #8E8E93; font-size: 13.5px; font-family: inherit; cursor: pointer; padding: 6px 10px; border-radius: 8px; }
 .rp-trigger:hover { color: #FF3B30; background: rgba(255,59,48,.07); }
-.rp-overlay { position: fixed; inset: 0; background: rgba(20,18,16,.55); z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; }
-.rp-card { background: #fff; border-radius: 18px; padding: 24px; width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; box-shadow: 0 24px 60px rgba(0,0,0,.28); text-align: left; font-family: inherit; }
+.rp-overlay { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100%); background: rgba(20,18,16,.55); z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.rp-card { background: #fff; border-radius: 18px; padding: 24px; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; box-shadow: 0 24px 60px rgba(0,0,0,.28); text-align: left; font-family: inherit; }
 .rp-card h3 { font-size: 19px; font-weight: 700; margin: 0 0 6px; color: #1A1A1A; }
 .rp-sub { font-size: 14px; color: #6B6B70; margin: 0 0 16px; line-height: 1.5; }
 .rp-reasons { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
