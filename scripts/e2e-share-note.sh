@@ -31,6 +31,8 @@ TEX_LY="$(cd "$ROOT" && node --experimental-strip-types --no-warnings -e "import
 {
   . "$ROOT/scripts/lib/e2e-client-parity.sh"; e2e_client_parity_sql "$ROOT"
   cat <<SQL
+-- Giống production (migration CLASS_PERF_V3b đã áp 06/12): client trên main đọc cột content_version; DB tạm thiếu cột làm hai lần tải đồng thời lỗi.
+alter table public.class_lesson_content add column if not exists content_version integer not null default 1;
 delete from public.friendships;
 insert into public.friendships (requester_id, addressee_id, status, responded_at) values
   ('$A', '$B', 'accepted', now()), ('$A', '$C', 'accepted', now()), ('$B', '$C', 'accepted', now());
