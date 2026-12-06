@@ -1,6 +1,7 @@
 // Supabase cho bạn bè + tường. MỌI thao tác qua RPC (bảng friendships không đọc/ghi thẳng được).
 // Người chưa là bạn gọi get_user_wall nhận MẢNG RỖNG — bài không bao giờ về tới máy.
 import { supabase } from '../../supabase'
+import { coalesce } from '../swr/inflight'
 import { friendlyError, toFeedEntries, toFeedPosts, type FeedEntry, type FeedPost, type FeedRow, type MixedRow } from '../posts/postModel'
 import { FEED_PAGE, type Result } from '../posts/postsApi'
 import {
@@ -41,9 +42,13 @@ export async function fetchFriends(): Promise<Result<PersonCard[]>> {
   return r.ok ? { ok: true, value: toPeople(r.value) } : r
 }
 
-export async function fetchIncomingRequests(): Promise<Result<PersonCard[]>> {
-  const r = await rpc<RequestRow[]>('incoming_friend_requests', {}, 'load')
-  return r.ok ? { ok: true, value: toPeople(r.value) } : r
+export async function fetchIncomingRequests(opts: { fresh?: boolean } = {}): Promise<Result<PersonCard[]>> {
+  // CLASS_PERF_V1: badge + khối Home + trang Bạn bè cùng hỏi một lúc → gộp 1 lần gọi. `fresh` (sau khi ghi) luôn hỏi lại.
+  const run = async (): Promise<Result<PersonCard[]>> => {
+    const r = await rpc<RequestRow[]>('incoming_friend_requests', {}, 'load')
+    return r.ok ? { ok: true, value: toPeople(r.value) } : r
+  }
+  return opts.fresh ? run() : coalesce('friends:incoming', run)
 }
 
 /** Lời mời MÌNH đã gửi, chưa được chấp nhận (Friends UX V2) */

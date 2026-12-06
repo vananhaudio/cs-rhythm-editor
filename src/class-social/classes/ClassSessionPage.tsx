@@ -21,6 +21,7 @@ import { CheckpointSlot } from '../../lesson/checkpointSlot'
 import type { CheckpointSection, LessonDoc } from '../../lesson/lessonTypes'
 import { quizOf, submitModes, withTeacherPreview } from '../../lesson/checkpoint'
 import { fetchSessionContent } from '../../classLearning/api'
+import { clearContentCache, getContentCache } from '../../classLearning/contentCache'
 import { pad2, sessionPhase, type SessionState } from '../../classLearning/progress'
 import StudentComposer from '../../learning-thread/StudentComposer'
 import { answerCheckpoint, setSessionHold, submitCheckpoint } from '../../classLearning/progressApi'
@@ -198,7 +199,8 @@ function SessionContent({ state, s, onReload, onOpenThread, focus, regionFocus, 
     void (async () => {
       try {
         const db = (await import('../../supabase')).supabase
-        const c = await fetchSessionContent(db, s.sessionId)
+        // CLASS_CONTENT_CACHE_V1: server vẫn trả meta quyết quyền mỗi lần mở; chỉ bỏ việc tải lại khối khi bản nhớ còn khớp.
+        const c = await fetchSessionContent(db, s.sessionId, { cache: getContentCache() })
         if (!alive) return
         if (!c) { setLoad({ status: 'error', message: 'Chưa mở được giáo trình buổi này.' }); return }
         setLoad({ status: 'ready', doc: {

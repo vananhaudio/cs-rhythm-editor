@@ -3,6 +3,7 @@ import type { supabase } from '../supabase'
 import type { LessonSection } from '../lesson/lessonTypes'
 import { parseSections, type ClassRow, type ContentState, type SessionRow, type StageRow } from './outline'
 import type { UnlockPolicy } from './progress'
+import type { ContentCache } from './contentCache'
 
 export type Db = Pick<typeof supabase, 'from' | 'rpc'>
 
@@ -41,9 +42,16 @@ export async function fetchClassOutline(db: Db, classId: string): Promise<ClassO
   const lessonIds = sessions.filter(s => s.event_type === 'lesson').map(s => s.id)
   let contents: ContentState[] = []
   if (lessonIds.length) {
-    const c = await db.from('class_lesson_content').select('session_id,status').in('session_id', lessonIds)
-    fail(c.error)
-    contents = (c.data ?? []) as ContentState[]
+    // CLASS_PERF_V3: server trả đúng tập hàng mà RLS sẽ trả, nhưng tính một lượt cho cả lớp (RLS gọi hàm cho TỪNG buổi).
+    // Chưa có RPC (chưa migration) → quay về đọc qua RLS như cũ. Quyền vẫn do server quyết.
+    const r = await db.rpc('class_outline_content', { p_class: classId })
+    if (!r.error) {
+      contents = (r.data ?? []) as ContentState[]
+    } else if (r.error.code === 'PGRST202' || (r.status === 404 && /class_outline_content/.test(r.error.message ?? ''))) {
+      const c = await db.from('class_lesson_content').select('session_id,status').in('session_id', lessonIds)
+      fail(c.error)
+      contents = (c.data ?? []) as ContentState[]
+    } else fail(r.error)
   }
   return { stages: (st.data ?? []) as StageRow[], sessions, contents }
 }
@@ -122,13 +130,56 @@ export async function deleteSessionContent(db: Db, sessionId: string): Promise<v
 
 export interface SessionContent { status: ContentState['status']; sections: LessonSection[]; updated_at: string }
 
-/** Giáo trình một buổi; null = không có hoặc không được đọc (RLS trả 0 hàng). */
-export async function fetchSessionContent(db: Db, sessionId: string): Promise<SessionContent | null> {
-  const r = await db.from('class_lesson_content').select('status,blocks,updated_at').eq('session_id', sessionId).maybeSingle()
-  fail(r.error)
-  if (!r.data) return null
-  const row = r.data as { status: ContentState['status']; blocks: unknown; updated_at: string }
+interface ContentRow { status: ContentState['status']; blocks: unknown; updated_at: string; content_version?: number }
+const isMissingColumn = (e: { code?: string; message: string } | null) => !!e && (e.code === '42703' || /content_version/.test(e.message))
+let serverHasVersion = true   // false khi DB chưa có migration CLASS_PERF_V3b ⇒ quay về đọc như cũ, không cache
+
+const toContent = (row: ContentRow): SessionContent => {
   const parsed = parseSections(row.blocks)
   if (!parsed.ok) throw new Error(parsed.error)
   return { status: row.status, sections: parsed.sections, updated_at: row.updated_at }
 }
+
+/**
+ * Giáo trình một buổi; null = không có hoặc không được đọc (RLS trả 0 hàng).
+ * `opts.cache`: bỏ qua việc tải lại `blocks` khi bản đã nhớ còn khớp (content_version, updated_at, status).
+ * Quyền vẫn do server quyết MỖI LẦN: cache chỉ được dùng sau khi server trả dòng meta của buổi này.
+ */
+export async function fetchSessionContent(
+  db: Db, sessionId: string, opts?: { cache?: ContentCache; userId?: string },
+): Promise<SessionContent | null> {
+  const cache = serverHasVersion ? opts?.cache : undefined
+  let uid = opts?.userId
+  if (cache && !uid) uid = (await (db as unknown as AuthDb).auth?.getSession?.())?.data?.session?.user?.id
+  const useCache = !!(cache && uid)
+
+  const fetchFull = async (): Promise<ContentRow | null> => {
+    const cols = serverHasVersion ? 'status,blocks,updated_at,content_version' : 'status,blocks,updated_at'
+    const r = await db.from('class_lesson_content').select(cols).eq('session_id', sessionId).maybeSingle()
+    if (r.error && serverHasVersion && isMissingColumn(r.error)) { serverHasVersion = false; return fetchFull() }
+    fail(r.error)
+    return (r.data as unknown as ContentRow | null) ?? null
+  }
+
+  if (useCache) {
+    const hit = cache!.get(uid!, sessionId)
+    if (hit) {
+      const m = await db.from('class_lesson_content').select('status,updated_at,content_version').eq('session_id', sessionId).maybeSingle()
+      if (m.error && isMissingColumn(m.error)) { serverHasVersion = false; cache!.clear() }
+      else {
+        fail(m.error)
+        const meta = m.data as unknown as Omit<ContentRow, 'blocks'> | null
+        if (!meta) { cache!.delete(uid!, sessionId); return null }   // server không cho xem (khoá lại / huỷ xuất bản / mất quyền)
+        if (meta.content_version === hit.v && meta.updated_at === hit.t && meta.status === hit.status)
+          return toContent({ status: hit.status as ContentState['status'], blocks: hit.blocks, updated_at: hit.t })
+      }
+    }
+  }
+  const row = await fetchFull()
+  if (!row) { if (useCache) cache!.delete(uid!, sessionId); return null }
+  const out = toContent(row)   // lỗi định dạng ⇒ ném, KHÔNG nhớ
+  if (useCache && typeof row.content_version === 'number') cache!.set(uid!, sessionId, { v: row.content_version, t: row.updated_at, status: row.status, blocks: row.blocks })
+  return out
+}
+
+type AuthDb = { auth?: { getSession?: () => Promise<{ data?: { session?: { user?: { id?: string } } | null } }> } }
