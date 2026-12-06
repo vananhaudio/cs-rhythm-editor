@@ -91,6 +91,12 @@ test('lỗi mạng/server khi kiểm meta ⇒ ném lỗi, không dùng cache ngo
   st.fail = true
   await assert.rejects(fetchSessionContent(db, 's', { cache, userId: 'u1' }), /network/)
 })
+test('DB thiếu content_version: HAI lần tải đồng thời đều lùi về đọc như cũ (không lỗi 42703)', async () => {
+  // PHẢI chạy trước test "server cũ" (cờ serverHasVersion là trạng thái module, chỉ tắt không bật lại)
+  const st: any = { row: row(1, 'T1'), visible: true, hasVersion: false }; const { db } = fakeDb(st); const cache = createMemoryContentCache()
+  const [a, b] = await Promise.all([fetchSessionContent(db, 's', { cache, userId: 'u1' }), fetchSessionContent(db, 's', { cache, userId: 'u2' })])
+  assert.ok(a); assert.ok(b)
+})
 test('server cũ chưa có content_version ⇒ đọc như cũ, không cache, không lỗi', async () => {
   const st: any = { row: row(1, 'T1'), visible: true, hasVersion: false }; const { db } = fakeDb(st); const cache = createMemoryContentCache()
   const c = await fetchSessionContent(db, 's', { cache, userId: 'u1' })

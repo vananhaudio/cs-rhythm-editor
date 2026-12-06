@@ -154,9 +154,10 @@ export async function fetchSessionContent(
   const useCache = !!(cache && uid)
 
   const fetchFull = async (): Promise<ContentRow | null> => {
-    const cols = serverHasVersion ? 'status,blocks,updated_at,content_version' : 'status,blocks,updated_at'
+    const withVersion = serverHasVersion   // chốt TRƯỚC khi gửi: hai lần tải đồng thời cùng gặp 42703 đều phải lùi
+    const cols = withVersion ? 'status,blocks,updated_at,content_version' : 'status,blocks,updated_at'
     const r = await db.from('class_lesson_content').select(cols).eq('session_id', sessionId).maybeSingle()
-    if (r.error && serverHasVersion && isMissingColumn(r.error)) { serverHasVersion = false; return fetchFull() }
+    if (r.error && withVersion && isMissingColumn(r.error)) { serverHasVersion = false; return fetchFull() }
     fail(r.error)
     return (r.data as unknown as ContentRow | null) ?? null
   }
