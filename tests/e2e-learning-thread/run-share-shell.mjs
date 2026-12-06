@@ -73,8 +73,15 @@ try {
   await A.tap('[role=dialog] input[type=search]'); await sleep(400)
   assert.equal(await A.evaluate(() => document.activeElement?.tagName + '/' + document.activeElement?.type), 'INPUT/search', 'chạm ô "Tìm bạn bè" → focus nằm ở ô, không bị kéo về nút Đóng')
   await A.evaluate(() => window.dispatchEvent(new Event('resize'))); await sleep(300)   // khung cha render lại (như bàn phím mở/đóng)
+  const geo = () => A.evaluate(() => { const i = document.querySelector('[role=dialog] input[type=search]').getBoundingClientRect(); const c = document.querySelector('[role=dialog]').getBoundingClientRect(); return { inputTop: Math.round(i.top), cardTop: Math.round(c.top), cardH: Math.round(c.height), vv: [Math.round(window.visualViewport.offsetTop), Math.round(window.visualViewport.height)], lock: document.body.style.overflow, vars: [document.documentElement.style.getPropertyValue('--vv-top'), document.documentElement.style.getPropertyValue('--vv-h')] } })
+  const g0 = await geo()
   await A.keyboard.type('Bình'); await sleep(300)
   assert.equal(await A.$eval('[role=dialog] input[type=search]', e => e.value), 'Bình')
+  // Giao diện KHÔNG nhảy khi gõ: lọc 10 → 1 người nhưng thẻ + ô tìm giữ nguyên vị trí/chiều cao; lớp phủ bám vùng nhìn thấy; nền khoá cuộn
+  const g1 = await geo()
+  assert.deepEqual([g1.inputTop, g1.cardTop, g1.cardH], [g0.inputTop, g0.cardTop, g0.cardH], `thẻ/ô tìm không nhảy khi lọc: ${JSON.stringify([g0, g1])}`)
+  assert.deepEqual(g1.vars, [`${g1.vv[0]}px`, `${g1.vv[1]}px`], 'lớp phủ bám visualViewport')
+  assert.equal(g1.lock, 'hidden', 'trang nền khoá cuộn khi sheet mở')
   assert.equal((await A.$$('[role=dialog] [role=radio]')).length, 1, 'gõ lọc danh sách còn đúng người cần tìm')
   ok('1 chạm ô "Tìm bạn bè" lấy được focus, vẫn giữ sau khi khung render lại, gõ được và lọc đúng')
 

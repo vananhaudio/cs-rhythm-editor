@@ -11,8 +11,10 @@ export const STUDIO_READY_TIMEOUT_MS = 25000
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Địa chỉ bản TeamLab đóng gói trong app: cùng origin → cùng phiên localStorage. Id lạ → mở danh sách (không ghép chuỗi tuỳ ý vào URL). */
-export function studioSrc(projectId?: string | null): string {
-  const hash = projectId && UUID_RE.test(projectId) ? `#/project/${encodeURIComponent(projectId)}` : ''
+export function studioSrc(projectId?: string | null, teamId?: string | null): string {
+  const pid = projectId && UUID_RE.test(projectId) ? encodeURIComponent(projectId) : ''
+  // Phòng cụ thể: cùng dạng hash cũ của TeamLab (#/project/<pid>/team/<tid>) — bản nhúng giải sau đăng nhập, người không có quyền bị RLS chặn như khi đi bằng hash
+  const hash = pid ? `#/project/${pid}` + (teamId && UUID_RE.test(teamId) ? `/team/${encodeURIComponent(teamId)}` : '') : ''
   return `/teamlab/index.html?${STUDIO_PARAM}=1${hash}`
 }
 

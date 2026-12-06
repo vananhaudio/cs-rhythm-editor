@@ -28,8 +28,9 @@ async function open(email, vp) {
   return page
 }
 async function openSession(page, url = SESSION) {
+  const cons = []; page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') cons.push(m.text().slice(0, 200)) })
   await page.goto(url, { waitUntil: 'networkidle' })
-  await page.waitForSelector('[data-sec] .lsn-leaf', { timeout: 30000 })
+  await page.waitForSelector('[data-sec] .lsn-leaf', { timeout: 30000 }).catch(async e => { console.log('DIAG url=' + page.url() + ' body=' + (await page.evaluate(() => document.body.innerText.replace(/\s+/g,' ').slice(-700))) + ' console=' + JSON.stringify(cons) + ' pageerrors=' + JSON.stringify(errors)); throw e })
   await page.waitForSelector('.lsn-score-host .at-surface svg', { timeout: 40000 })
   await sleep(600)
 }

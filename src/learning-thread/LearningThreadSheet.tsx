@@ -8,6 +8,7 @@ import {
   type LessonThreadState, type StudentKind, type ThreadDetail, type Visibility,
 } from './ltModel'
 import ThreadView from './ThreadView'
+import { useVisualViewportBox } from '../lib/useVisualViewportBox'
 import StudentComposer from './StudentComposer'
 
 export type SheetMode = { compose: StudentKind | null }
@@ -20,6 +21,7 @@ export default function LearningThreadSheet({ lessonId, lessonTitle, state, mode
   onClose: () => void
   onChanged: () => void
 }) {
+  useVisualViewportBox()
   const [threadId, setThreadId] = useState<string | null>(state.thread?.id ?? null)
   const [thread, setThread] = useState<ThreadDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)

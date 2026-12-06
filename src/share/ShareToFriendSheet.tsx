@@ -7,11 +7,12 @@ import { shareToFriend } from '../class-social/chat/chatApi'
 import { chatConversationPath } from '../class-social/resolveMeRoute'
 import type { ShareRef } from './shareRef'
 import { useLatest } from '../lib/useLatest'
+import { useVisualViewportBox, VV_OVERLAY } from '../lib/useVisualViewportBox'
 
 const FONT = `'Be Vietnam Pro',system-ui,sans-serif`
 const S = {
-  overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(8,10,16,.62)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: FONT } as const,
-  card: { width: 'min(100%, 440px)', maxHeight: '86vh', display: 'flex', flexDirection: 'column', background: '#fff', color: '#16161a', borderRadius: '18px 18px 0 0', padding: '16px 16px max(16px, env(safe-area-inset-bottom))', boxShadow: '0 -8px 32px rgba(0,0,0,.3)' } as const,
+  overlay: { ...VV_OVERLAY, zIndex: 2000, background: 'rgba(8,10,16,.62)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: FONT } as const,
+  card: { width: 'min(100%, 440px)', maxHeight: '92%', display: 'flex', flexDirection: 'column', background: '#fff', color: '#16161a', borderRadius: '18px 18px 0 0', padding: '16px 16px max(16px, env(safe-area-inset-bottom))', boxShadow: '0 -8px 32px rgba(0,0,0,.3)' } as const,
   row: (on: boolean) => ({ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 48, padding: '8px 10px', border: `2px solid ${on ? '#6C63FF' : 'transparent'}`, borderRadius: 12, background: on ? '#f1f0ff' : '#f6f6f8', color: '#16161a', fontSize: 15, fontWeight: 600, textAlign: 'left', cursor: 'pointer', fontFamily: FONT } as const),
   btn: { minHeight: 46, border: 'none', borderRadius: 12, background: '#6C63FF', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, padding: '0 16px' } as const,
   ghost: { minHeight: 44, border: '1px solid #d8d8de', borderRadius: 12, background: '#fff', color: '#16161a', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, padding: '0 16px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' } as const,
@@ -28,6 +29,7 @@ export default function ShareToFriendSheet({ target, title, onClose }: { target:
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ name: string; conversationId: string } | null>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  useVisualViewportBox()
 
   useEffect(() => {
     let alive = true
@@ -88,7 +90,7 @@ export default function ShareToFriendSheet({ target, title, onClose }: { target:
               <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm bạn bè" aria-label="Tìm bạn bè"
                 style={{ minHeight: 42, borderRadius: 10, border: '1px solid #d8d8de', padding: '0 12px', fontSize: 16, marginBottom: 8, fontFamily: FONT }} />
             )}
-            <div role="radiogroup" aria-label="Chọn một người bạn" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, marginBottom: 12 }}>
+            <div role="radiogroup" aria-label="Chọn một người bạn" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, flex: state.friends.length > 8 ? '1 1 300px' : '0 1 auto', alignContent: 'flex-start', marginBottom: 12 }}>
               {friends.map(f => (
                 <button key={f.userId} type="button" role="radio" aria-checked={picked?.userId === f.userId} onClick={() => setPicked(f)} style={S.row(picked?.userId === f.userId)}>
                   {f.avatarUrl ? <img src={f.avatarUrl} alt="" width={32} height={32} style={{ borderRadius: '50%', objectFit: 'cover' }} referrerPolicy="no-referrer" />
