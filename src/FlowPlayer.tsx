@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useVisualViewportBox } from './lib/useVisualViewportBox'
 import { supabase } from './supabase'
 import YouTubeLesson, { getYouTubeId, buildEmbedUrl } from './video/YouTubeLesson'
 import { NeckPick, NoteChart, Checklist, Strum, Ear, NotePractice, NoteShow, ChordView, ChordDrone, ListenChoice, StrumScore, Backing, Metronome, BarSplit } from './elearn/guitarRenderers'
@@ -75,6 +76,7 @@ interface Props {
 }
 
 export default function FlowPlayer({ lessonId, studentId, onComplete, onBack, fullScreen, previewFlow, onLogAction, doneActions, actionBusy, onOpenTool }: Props) {
+  useVisualViewportBox(!!fullScreen)   // bàn phím iPhone: khung bám vùng nhìn thấy thật (cơ chế chung, như hộp thoại)
   const [flow,     setFlow]     = useState<Flow | null>(previewFlow ?? null)
   const [loading,  setLoading]  = useState(!previewFlow)
   const [current,  setCurrent]  = useState(0)
@@ -236,8 +238,8 @@ export default function FlowPlayer({ lessonId, studentId, onComplete, onBack, fu
   const containerStyle = fullScreen
     ? {
         position: 'fixed' as const,
-        top: 0 as number | string, left: 0 as number | string,
-        right: 0 as number | string, bottom: 0 as number | string,
+        top: 'var(--vv-top, 0px)' as number | string, left: 0 as number | string,
+        right: 0 as number | string, bottom: 0 as number | string, height: 'var(--vv-h, auto)' as number | string,
         background: '#fff', zIndex: 100,
         boxSizing: 'border-box' as const,
         maxWidth: 480 as number | string, margin: '0 auto' as const,   // desktop: giữ cột hẹp như mobile, không phình
