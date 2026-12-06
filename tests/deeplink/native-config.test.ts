@@ -6,7 +6,8 @@ import { APP_SCHEME, LINK_HOST } from '../../src/deeplink/resolveDeepLink.ts'
 import { LINK_RULES } from '../../src/deeplink/classifyLink.ts'
 
 const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
-const prefixes = LINK_RULES.routes.map(r => r.pathPrefix).sort()
+// route có "associated": false = app MỞ được qua scheme riêng (tvaguitar://, nút trên web) nhưng CHƯA khai trong AASA/manifest (L5 — chỉ bật khi bản app đã công khai)
+const prefixes = LINK_RULES.routes.filter(r => (r as { associated?: boolean }).associated !== false).map(r => r.pathPrefix).sort()
 const manifest = () => read('android/app/src/main/AndroidManifest.xml').replace(/<!--[\s\S]*?-->/g, '')
 const activity = (name: string) => [...manifest().matchAll(/<activity\b[\s\S]*?<\/activity>/g)].map(a => a[0]).find(a => a.includes(`android:name="${name}"`)) ?? ''
 const GATE = '.deeplink.LinkGateActivity'

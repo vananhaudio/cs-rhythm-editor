@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { submitReport } from './api'
+import { useVisualViewportBox } from '../lib/useVisualViewportBox'
 import { NOTE_MAX, REPORT_KIND_LABEL, REPORT_REASONS, type ReportKind, type ReportReason } from './model'
 
 export default function ReportSheet({ kind, targetId, via, onClose }: { kind: ReportKind; targetId: string; via?: 'feed_comment'; onClose: () => void }) {
@@ -11,6 +12,7 @@ export default function ReportSheet({ kind, targetId, via, onClose }: { kind: Re
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle')
   const [err, setErr] = useState('')
   const lock = useRef(false)
+  useVisualViewportBox()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !lock.current) onClose() }

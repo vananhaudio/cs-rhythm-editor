@@ -240,13 +240,16 @@
   },
   {
    "url": "https://class.vananhaudio.com/teamlab/band/x",
-   "verdict": "unsupported",
-   "webUrl": "https://class.vananhaudio.com/teamlab/band/x"
+   "verdict": "invalid",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/x",
+   "route": "studioRoom"
   },
   {
    "url": "https://class.vananhaudio.com/teamlab/band/x/room/studio/00000000-0000-0000-0000-000000000000",
-   "verdict": "unsupported",
-   "webUrl": "https://class.vananhaudio.com/teamlab/band/x/room/studio/00000000-0000-0000-0000-000000000000"
+   "verdict": "open",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/x/room/studio/00000000-0000-0000-0000-000000000000",
+   "route": "studioRoom",
+   "param": "x/room/studio/00000000-0000-0000-0000-000000000000"
   },
   {
    "url": "https://class.vananhaudio.com/teamlab/#/project/a/team/b",
@@ -445,6 +448,56 @@
   {
    "url": "https://class.vananhaudio.com/# ",
    "verdict": "reject"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4",
+   "verdict": "open",
+   "route": "studioRoom",
+   "param": "la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4"
+  },
+  {
+   "url": "tvaguitar://open/teamlab/band/la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4",
+   "verdict": "open",
+   "route": "studioRoom",
+   "param": "la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4?utm_source=zalo",
+   "verdict": "open",
+   "route": "studioRoom",
+   "param": "la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4?utm_source=zalo"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4?embed=1",
+   "verdict": "embed",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/973e2ee9-0f61-4184-8c51-333b5488c3f4?embed=1"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/not-a-uuid",
+   "verdict": "invalid",
+   "route": "studioRoom",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/not-a-uuid"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/La-Mua/room/studio/00000000-0000-0000-0000-000000000000",
+   "verdict": "invalid",
+   "route": "studioRoom",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/La-Mua/room/studio/00000000-0000-0000-0000-000000000000"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/00000000-0000-0000-0000-000000000000/extra",
+   "verdict": "invalid",
+   "route": "studioRoom",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room/studio/00000000-0000-0000-0000-000000000000/extra"
+  },
+  {
+   "url": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room",
+   "verdict": "invalid",
+   "route": "studioRoom",
+   "webUrl": "https://class.vananhaudio.com/teamlab/band/la-mua-thu-87e06/room"
   }
  ]
 }

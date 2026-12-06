@@ -28,7 +28,8 @@ Bộ ca viết tay từng KHÔNG bắt được một chỗ lệch (`U+2028`: re
 
 ## Thêm một tính năng mới
 1. `deeplink-rules.json`: thêm `{ id, since, pathPrefix, paramPattern, paramMaxLength }` (`since` = phiên bản app ĐẦU TIÊN mở được đích này; gợi ý web dựa vào nó). `paramPattern` chỉ dùng cú pháp regex JS và Java hiểu giống nhau.
-2. `resolveDeepLink.ts`: thêm kiểu đích + dòng `DEEP_LINK_TARGETS`; thêm màn của nó. Đích cần đăng nhập PHẢI đi qua cổng đăng nhập (1.9.0, chưa có).
+2. `resolveDeepLink.ts`: thêm kiểu đích + dòng `DEEP_LINK_TARGETS`; thêm màn của nó. Đích cần đăng nhập KHÔNG mở ở `DeepLinkHost`: nhớ vào "đích chờ" (`pendingDestination.ts`: bền, hết hạn 30 phút, dùng một lần, chỉ lưu đích đã kiểm dạng) rồi khung đã đăng nhập (`MobileShell`, ví dụ `useStudioRoomLink`) tiêu thụ — mẫu: `studioRoom` (1.8.1).
+   Route app mở được qua `tvaguitar://`/nút trên web nhưng CHƯA khai ở AASA/manifest: đặt `"associated": false` trong luật (test đối chiếu bỏ qua route này); bật AASA (L5) chỉ sau khi bản app đã công khai và thử trên máy thật.
 3. Thêm ca vào `url-cases.json`.
 4. `AndroidManifest.xml`: thêm `<data>` vào bộ lọc của `LinkGateActivity`. **Không cần sửa Java.**
 5. AASA: **chỉ mở rộng khi bản app xử lý được đã tới người dùng** (AASA áp ngay cho mọi bản iOS có Associated Domains).

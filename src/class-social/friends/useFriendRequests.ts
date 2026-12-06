@@ -35,20 +35,22 @@ export function useFriendRequests(): FriendRequests {
 
   const refresh = useCallback(async () => {
     const id = ++req.current
-    apply(id, await fetchIncomingRequests())
+    apply(id, await fetchIncomingRequests({ fresh: true }))
   }, [apply])
 
   useEffect(() => {
     const load = () => { const id = ++req.current; void fetchIncomingRequests().then(r => apply(id, r)) }
-    load()
+    // CLASS_PERF_V1: huy hiệu lời mời là việc PHỤ — hoãn 4–6 s (ưu tiên mở giáo trình) và lệch chu kỳ ±20% giữa các máy.
+    const first = window.setTimeout(load, Math.round(4000 + Math.random() * 2000))
     const onVisible = () => { if (document.visibilityState === 'visible') load() }
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('focus', onVisible)
-    const timer = window.setInterval(onVisible, REFRESH_MS)
+    const timer = window.setInterval(onVisible, Math.round(REFRESH_MS * (0.8 + Math.random() * 0.4)))
     return () => {
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', onVisible)
       window.clearInterval(timer)
+      window.clearTimeout(first)
     }
   }, [apply])
 

@@ -29,7 +29,7 @@ export const pollingLive: ChatLive = {
       const r = await fetchUnreadCount()
       if (r.ok) onCount(r.value)
       return r.ok
-    }, POLL_MS.unread)
+    }, POLL_MS.unread, { startDelayMs: 5_000, jitter: 0.2 })
   },
   watchInbox(onInbox) {
     return startPolling(async () => {

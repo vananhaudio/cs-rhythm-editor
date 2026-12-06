@@ -1,12 +1,12 @@
 /* Class UGC Safety V1 — tiền tố csafe-. Tự khai biến (hộp thoại render qua portal, ngoài .cs-root). */
 .csafe-layer {
   --sf-p: #6d28d9; --sf-surface: #fff; --sf-text: #18181b; --sf-muted: #52525b; --sf-border: #e4e4e7; --sf-soft: #f4f4f5; --sf-danger: #dc2626;
-  position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center;
+  position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100%); z-index: 200; display: flex; align-items: flex-end; justify-content: center;
   background: rgba(28, 24, 48, 0.45); color: var(--sf-text); font-family: inherit; text-align: left;
 }
 .csafe-layer *, .csafe-layer *::before, .csafe-layer *::after { box-sizing: border-box; }
 .csafe-sheet {
-  width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; background: var(--sf-surface);
+  width: 100%; max-width: 480px; max-height: 96%; overflow-y: auto; background: var(--sf-surface);
   border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch;
 }
 @media (min-width: 640px) { .csafe-layer { align-items: center; } .csafe-sheet { border-radius: 18px; } }

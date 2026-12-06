@@ -3,6 +3,7 @@
 // gắn vào cùng dữ liệu/API (RPC, RLS) — chỉ đổi khung điều hướng sang kiểu ứng dụng điện thoại. Không đụng backend/phân quyền.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useKeyboardOpen } from './useKeyboardOpen'
+import { useStudioRoomLink } from './useStudioRoomLink'
 import type { ClassIdentity } from '../class-social/useClassSession'
 import { useProfileMediaEditor, type IdentityPatch } from '../class-social/profile/useProfileMediaEditor'
 import { signOut } from '../class-social/profile/profileApi'
@@ -162,6 +163,11 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
     document.addEventListener('click', onClick)
     return () => document.removeEventListener('click', onClick)
   }, [openLinkRef])
+  // Link phòng Studio (đích chờ) → mở đúng phòng; đang ở Studio thì KHÔNG đổi phòng (tránh mất bản đang thu)
+  const roomLink = useStudioRoomLink(
+    (projectId, teamId) => go({ kind: 'studio', projectId, teamId }, 'band'),
+    () => currentView(navRef.current).kind === 'studio',
+  )
   const joinedClass = () => { classes.reload(); refreshLearningIdentity(me.userId) }
   const onSignOut = () => { void signOut() }
 
@@ -251,7 +257,7 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
       case 'chatWith':
         return chatPage({ kind: 'with', userId: view.userId })
       case 'studio':
-        return <StudioPage key={view.projectId ?? 'home'} projectId={view.projectId} onExit={back} onBackChange={fn => setStudioBack(fn ? { fn } : null)} />
+        return <StudioPage key={`${view.projectId ?? 'home'}:${view.teamId ?? ''}`} projectId={view.projectId} teamId={view.teamId} onExit={back} onBackChange={fn => setStudioBack(fn ? { fn } : null)} />
       case 'notices':
       case 'chatSystem':   // đường cũ /me/chat/system → cùng màn Thông báo riêng
         return <NoticesPage onActivity={() => void chatUnread.refresh()} onOpenThread={openThread} onOpenFeed={() => selectTabAndScroll('home')} />
@@ -271,6 +277,12 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
     <div ref={rootRef} className={'cs-root cm-root' + (keyboardOpen ? ' is-keyboard' : '')} data-bar-title={bar.hidePageTitle ? '1' : undefined}>
       <TopBar noticeCount={noticeCount} title={bar.title} onBack={bar.back ? (canPop(nav) ? back : null) : view.kind === 'studio' ? studioBack?.fn ?? null : null}
         onHome={() => selectTabAndScroll('home')} onNotices={() => (view.kind === 'notices' || view.kind === 'chatSystem' ? backToOr(HOME_VIEW) : go({ kind: 'notices' }))} onMore={() => setMore(true)} />
+      {roomLink.notice && (
+        <div className="cm-error" role="alert" style={{ margin: '12px 16px' }}>
+          <span>{roomLink.notice}</span>
+          <button type="button" onClick={roomLink.dismiss}>Đóng</button>
+        </div>
+      )}
       <main className="cm-content cs-main">
         {body()}
       </main>

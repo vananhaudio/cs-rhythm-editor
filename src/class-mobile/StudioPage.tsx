@@ -12,7 +12,7 @@ const MIC_HOLD_CAP_MS = 1500
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false)
 
-export default function StudioPage({ projectId, onExit, onBackChange }: { projectId?: string | null; onExit: () => void; onBackChange: (back: (() => void) | null) => void }) {
+export default function StudioPage({ projectId, teamId, onExit, onBackChange }: { projectId?: string | null; teamId?: string | null; onExit: () => void; onBackChange: (back: (() => void) | null) => void }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [st, dispatch] = useReducer(reduceStudio, INITIAL_STUDIO)
   const [attempt, setAttempt] = useState(0)   // đổi → nạp lại iframe
@@ -75,7 +75,7 @@ export default function StudioPage({ projectId, onExit, onBackChange }: { projec
           ref={frame}
           className={'cm-studio' + (st.status === 'ready' ? ' is-ready' : '')}
           title="Studio TeamLab"
-          src={studioSrc(projectId)}
+          src={studioSrc(projectId, teamId)}
           allow="microphone; autoplay; fullscreen"
         />
       )}
