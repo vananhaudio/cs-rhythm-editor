@@ -8,12 +8,14 @@ import { PREPARE_ERROR_TEXT, prepareImage } from './imageFile'
 import { saveAvatar, saveDisplayName } from './profileApi'
 import { MAX_DISPLAY_NAME, checkDisplayName } from './profileEdit'
 import type { IdentityPatch } from './useProfileMediaEditor'
+import { useVisualViewportBox } from '../../lib/useVisualViewportBox'
 
 export default function ProfileEditDialog({ me, onClose, onSaved }: {
   me: ClassIdentity
   onClose: () => void
   onSaved: (p: IdentityPatch) => void
 }) {
+  useVisualViewportBox()   // bàn phím iPhone không che ô nhập (cơ chế chung src/lib/useVisualViewportBox.ts)
   const [name, setName] = useState(me.name)
   const [photo, setPhoto] = useState<{ blob: Blob; previewUrl: string } | null>(null)
   const [preparing, setPreparing] = useState(false)

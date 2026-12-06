@@ -431,8 +431,9 @@
 
 /* ── Soạn Trả bài ────────────────────────────────────────────────────────── */
 .cs-composer-modal {
-  position: fixed; z-index: 61; left: 50%; top: 6vh; transform: translateX(-50%);
-  width: min(560px, calc(100vw - 32px)); max-height: 88vh;
+  /* Bám VÙNG NHÌN THẤY (--vv-*, do useVisualViewportBox công bố khi hộp mở): bàn phím iPhone không che ô nhập. Chưa công bố → như cũ (vh). */
+  position: fixed; z-index: 61; left: 50%; top: calc(var(--vv-top, 0px) + var(--vv-h, 100vh) * 0.06); transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px)); max-height: calc(var(--vv-h, 100vh) * 0.88);
   display: flex; flex-direction: column;
   background: var(--cs-surface); border-radius: 18px; box-shadow: 0 20px 50px rgba(28, 24, 48, 0.25);
 }
@@ -483,8 +484,8 @@
 
 /* ── Đổi ảnh: xem trước + thông báo ──────────────────────────────────────── */
 .cs-media-dialog {
-  position: fixed; z-index: 61; left: 50%; top: 8vh; transform: translateX(-50%);
-  width: min(560px, calc(100vw - 32px)); max-height: 84vh; display: flex; flex-direction: column;
+  position: fixed; z-index: 61; left: 50%; top: calc(var(--vv-top, 0px) + var(--vv-h, 100vh) * 0.08); transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px)); max-height: calc(var(--vv-h, 100vh) * 0.84); display: flex; flex-direction: column;
   background: var(--cs-surface); border-radius: 18px; box-shadow: 0 20px 50px rgba(28, 24, 48, 0.25);
 }
 .cs-media-dialog-body { padding: 18px 20px 4px; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; }
@@ -805,7 +806,8 @@ a.cs-share-card:focus-visible { outline: 2px solid var(--cs-p); outline-offset: 
   .cs-cover-edit span { display: none; }                /* mobile: chỉ biểu tượng camera, không lấn ảnh bìa */
   .cs-brand-text { font-size: 15px; }
   .cs-classhome { padding: 0 10px; font-size: 13.5px; margin-right: 4px; }
-  .cs-media-dialog { top: auto; bottom: 0; transform: translateX(-50%); width: 100%; max-height: 92dvh; border-radius: 18px 18px 0 0; }
+  /* Sheet đáy: neo vào ĐÁY vùng nhìn thấy (không phải đáy layout viewport) ⇒ luôn nằm trên bàn phím. */
+  .cs-media-dialog { top: calc(var(--vv-top, 0px) + var(--vv-h, 100dvh)); bottom: auto; transform: translate(-50%, -100%); width: 100%; max-height: calc(var(--vv-h, 100dvh) * 0.92); border-radius: 18px 18px 0 0; }
   .cs-identity-name { font-size: 20px; }
   .cs-identity-community { font-size: 13.5px; }
   .cs-identity-facts { font-size: 12.5px; margin-top: 4px; }
@@ -820,7 +822,8 @@ a.cs-share-card:focus-visible { outline: 2px solid var(--cs-p); outline-offset: 
   .cs-cmt-bubble { display: block; }
 
   /* Soạn bài: sheet toàn màn hình trên điện thoại */
-  .cs-composer-modal { inset: 0; top: 0; left: 0; transform: none; width: 100%; max-height: none; height: 100dvh; border-radius: 0; }
+  /* Toàn màn hình theo VÙNG NHÌN THẤY: nút ở chân hộp luôn nằm trên bàn phím. */
+  .cs-composer-modal { inset: auto; left: 0; top: var(--vv-top, 0px); transform: none; width: 100%; max-height: none; height: var(--vv-h, 100dvh); border-radius: 0; }
   .cs-composer-modal-body { padding: 14px 16px 0; flex: 1; }
   .cs-composer-modal-foot { margin: auto -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
   .cs-composer-modal-foot .cs-btn { flex: 1; }

@@ -2,6 +2,7 @@
 // Thang hỗ trợ tăng dần: tự nhận nhu cầu → coaching tự gỡ → ghi câu hỏi có ngữ cảnh cho thầy.
 // Tầng 3 (Kho Tri Thức: tìm video thầy giảng) hiện để "sắp có".
 import { useState } from 'react'
+import { useVisualViewportBox, VV_OVERLAY } from './lib/useVisualViewportBox'
 import { supabase } from './supabase'
 import { STUCK_TYPES, DEEPEN_PROMPTS, DEEPEN_INTRO, stuckById, deepenById } from './elearn/supportContent'
 
@@ -25,6 +26,7 @@ type Step = 'need' | 'pick' | 'coach' | 'form' | 'sent' | 'resolved'
 
 export default function SupportFlow({ lessonId, lessonTitle, studentId, teacherUrl, oaUrl, onClose }: Props) {
   const [step, setStep] = useState<Step>('need')
+  useVisualViewportBox()   // màn hỗ trợ có ô nhập, phủ toàn màn hình: bám vùng nhìn thấy khi bàn phím mở
   const [need, setNeed] = useState<'stuck' | 'deepen'>('stuck')
   const [choiceId, setChoiceId] = useState<string>('')
   const [tried, setTried] = useState('')
@@ -68,7 +70,7 @@ export default function SupportFlow({ lessonId, lessonTitle, studentId, teacherU
 
   // ── Khung overlay ──────────────────────────────────────────────────────────
   const wrap = (children: React.ReactNode, sub?: string) => (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: P.bg, display: 'flex', flexDirection: 'column', fontFamily: '"DM Sans", system-ui, sans-serif', color: P.ink }}>
+    <div style={{ ...VV_OVERLAY, zIndex: 200, background: P.bg, display: 'flex', flexDirection: 'column', fontFamily: '"DM Sans", system-ui, sans-serif', color: P.ink }}>
       <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, padding: 'calc(env(safe-area-inset-top,0px) + 12px) 16px 12px', borderBottom: `1px solid ${P.line}` }}>
         <button onClick={step === 'need' ? onClose : () => setStep('need')}
           style={{ width: 38, height: 38, flexShrink: 0, border: `1px solid ${P.line}`, background: '#fff', borderRadius: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, color: P.sub }}>←</button>

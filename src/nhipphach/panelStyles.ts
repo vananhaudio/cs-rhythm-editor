@@ -1,21 +1,21 @@
 import type { CSSProperties } from "react";
+import { VV_OVERLAY } from "../lib/useVisualViewportBox.ts";
 
 /** Khung hộp thoại dùng chung: "Bản nhạc của tôi" và "Thư viện bản nhạc". */
 export const phu: CSSProperties = {
-  position: "fixed",
-  inset: 0,
+  ...VV_OVERLAY,   // bám vùng nhìn thấy (bàn phím không che ô tìm); panel gọi useVisualViewportBox()
   background: "rgba(24,24,27,.55)",
   display: "flex",
   alignItems: "flex-start",
   justifyContent: "center",
-  padding: "5vh 16px",
+  padding: "calc(var(--vv-h, 100vh) * 0.05) 16px",
   zIndex: 60,
 };
 export const hop: CSSProperties = {
   background: "var(--surface)",
   borderRadius: 14,
   width: "min(680px, 100%)",
-  maxHeight: "90vh",
+  maxHeight: "calc(var(--vv-h, 100vh) * 0.9)",
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",

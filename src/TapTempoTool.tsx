@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { useVisualViewportBox, VV_OVERLAY } from './lib/useVisualViewportBox'
 import { supabase } from './supabase'
 
 const YT_API_KEY = 'AIzaSyA6kg3G2CVZ7b_x8IAlkZJCOa4AJHyWHms'
@@ -54,6 +55,7 @@ export default function TapTempoTool({ onClose, onSaved }: Props) {
   const [bpm, setBpm]             = useState<number | null>(null)
   const [tapCount, setTapCount]   = useState(0)
   const [showSave, setShowSave]   = useState(false)
+  useVisualViewportBox(showSave)   // sheet lưu bài có ô nhập: bám vùng nhìn thấy khi bàn phím mở
   const [title, setTitle]         = useState(preTitle)
   const [artist, setArtist]       = useState('')
   const [saving, setSaving]       = useState(false)
@@ -306,7 +308,7 @@ export default function TapTempoTool({ onClose, onSaved }: Props) {
       {/* Modal Save */}
       {showSave && (
         <div onClick={() => setShowSave(false)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 100, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          style={{ ...VV_OVERLAY, background: 'rgba(0,0,0,0.7)', zIndex: 100, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
           <div onClick={e => e.stopPropagation()}
             style={{ background: '#1A1E2A', borderRadius: '24px 24px 0 0', padding: '20px 20px max(20px, env(safe-area-inset-bottom))', width: '100%', maxWidth: 430, boxShadow: '0 -8px 32px rgba(0,0,0,0.5)' }}>
             <div style={{ width: 40, height: 4, borderRadius: 99, background: L.border, margin: '0 auto 18px' }} />

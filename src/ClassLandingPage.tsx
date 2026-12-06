@@ -2,6 +2,7 @@
 // Cổng tuyển sinh "có đạo diễn": 3 cửa vào → showcase hành động → chat nhẹ →
 // lớp sắp khai giảng → quyền lợi → form (ghi leads) → thanh toán (ẩn) → app/thầy/FAQ.
 // Quy ước: dùng chung Supabase (anon ghi leads). Style: scoped CSS .tva-class (responsive/hover).
+import { useVisualViewportBox, VV_OVERLAY } from './lib/useVisualViewportBox'
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from './supabase'
 import ClassQuiz from './ClassQuiz'
@@ -107,6 +108,7 @@ function ClassLandingPageWeb() {
   // ── Đăng nhập học viên ngay trên trang tuyển sinh ──
   const [me, setMe] = useState<{ name: string; email?: string | null; phone?: string | null } | null>(null)   // null = chưa đăng nhập
   const [showLogin, setShowLogin] = useState(false)
+  useVisualViewportBox(showLogin)   // hộp đăng nhập có ô nhập: bám vùng nhìn thấy khi bàn phím mở
   const [liEmail, setLiEmail] = useState('')
   const [liPass, setLiPass] = useState('')
   const [liErr, setLiErr] = useState('')
@@ -741,7 +743,7 @@ function ClassLandingPageWeb() {
       )}
 
 {showLogin && (
-        <div onClick={() => setShowLogin(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(17,24,39,.55)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <div onClick={() => setShowLogin(false)} style={{ ...VV_OVERLAY, background: 'rgba(17,24,39,.55)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: 18, padding: 24, width: '100%', maxWidth: 380, boxShadow: '0 20px 60px rgba(0,0,0,.3)', fontFamily: 'system-ui, sans-serif' }}>
             <div style={{ fontSize: 19, fontWeight: 800, color: '#111827', marginBottom: 4 }}>Đăng nhập học viên</div>
             <div style={{ fontSize: 13.5, color: '#6B7280', lineHeight: 1.55, marginBottom: 16 }}>Đăng nhập để vào <b>Hành trình của bạn</b> — và để Mira nhớ tên bạn cho những lần trò chuyện sau.</div>
