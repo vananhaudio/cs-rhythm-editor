@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useVisualViewportBox } from './lib/useVisualViewportBox'
 import { supabase } from './supabase'
 import {
   APPLE_PRODUCT_TIER,
@@ -48,6 +49,7 @@ const PLAN_TAGLINE: Record<SubscriptionTier, string> = {
 // onBack: khi nhúng overlay trong portal → đóng overlay (giữ nguyên context);
 // khi chạy như route /subscribe độc lập → về /start như cũ.
 export default function SubscriptionPage({ onBack }: { onBack?: () => void } = {}) {
+  useVisualViewportBox()   // bàn phím iPhone: khung bám vùng nhìn thấy thật (cơ chế chung, như hộp thoại)
   const goBack = () => { if (onBack) onBack(); else window.location.href = '/start' }
   const [loading, setLoading] = useState(true)
   const [products, setProducts] = useState<IAPProduct[]>([])
@@ -285,7 +287,7 @@ export default function SubscriptionPage({ onBack }: { onBack?: () => void } = {
   const selectedTrial = selectedProduct ? trialLabel(selectedProduct) : null
 
   return (
-    <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: COLORS.bg, fontFamily: '"Segoe UI", Inter, system-ui, sans-serif', color: COLORS.text, overflowY: 'auto', WebkitOverflowScrolling: 'touch' as any }}>
+    <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, top: 'var(--vv-top, 0px)', height: 'var(--vv-h, auto)', display: 'flex', flexDirection: 'column', background: COLORS.bg, fontFamily: '"Segoe UI", Inter, system-ui, sans-serif', color: COLORS.text, overflowY: 'auto', WebkitOverflowScrolling: 'touch' as any }}>
       <main style={{ width: '100%', maxWidth: 430, margin: '0 auto', boxSizing: 'border-box', padding: 'calc(env(safe-area-inset-top, 0px) + 10px) 18px calc(env(safe-area-inset-bottom, 0px) + 12px)', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
 
         {/* Header gọn */}

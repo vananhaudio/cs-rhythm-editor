@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useVisualViewportBox } from './lib/useVisualViewportBox'
 import type { RhythmSong } from './types'
 import { supabase } from './supabase'
 import { SongList } from './SongList'
@@ -168,6 +169,7 @@ function ScoreRing({ score, size = 72 }: { score: number; size?: number }) {
 }
 
 export function TapWithSong({ onClose, userRole, onMeaningfulUse }: { onClose?: () => void; userRole?: string; onMeaningfulUse?: () => void }) {
+  useVisualViewportBox()   // bàn phím iPhone: khung bám vùng nhìn thấy thật (cơ chế chung, như hộp thoại)
   const isTeacher = userRole === 'teacher' || userRole === 'admin'
   const isGuest   = userRole === 'guest'
   const isMobile  = useIsMobile()
@@ -514,7 +516,7 @@ export function TapWithSong({ onClose, userRole, onMeaningfulUse }: { onClose?: 
   }
 
   return (
-    <div style={{ position:'fixed', inset:0, background:C.bg, display:'flex', flexDirection:'column', zIndex:200, fontFamily:'"DM Sans", system-ui, sans-serif', color:C.text1 }}>
+    <div style={{ position:'fixed', left:0, right:0, bottom:0, top:'var(--vv-top, 0px)', height:'var(--vv-h, auto)', background:C.bg, display:'flex', flexDirection:'column', zIndex:200, fontFamily:'"DM Sans", system-ui, sans-serif', color:C.text1 }}>
 
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');

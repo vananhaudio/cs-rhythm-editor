@@ -16,7 +16,8 @@ const LOP_PHU = /position:\s*['"]fixed['"]|role="dialog"|aria-modal|\.(?:rp-over
 /** Chưa áp dụng — mỗi mục có lý do. Thêm màn học viên/di động vào đây là SAI: hãy dùng useVisualViewportBox. */
 const ADMIN = 'Công cụ soạn thảo của Thầy/admin, dùng trên máy tính — không thuộc luồng iPhone của học viên'
 const PROOF = 'Trang chứng minh/kỹ thuật nội bộ, không phát cho học viên'
-const FULL = 'Trang/công cụ TOÀN MÀN HÌNH của học viên (không phải hộp thoại): đổi sang vùng nhìn thấy làm đổi bố cục (vd. quy tắc FlowPlayer 100dvh không cuộn) ⇒ cần quyết định riêng + thử máy thật; báo Owner 06/12'
+// (đã áp dụng 06/12 cho FlowPlayer/TapMode/TapWithSong/SubscriptionPage)
+// const FULL = 'Trang/công cụ TOÀN MÀN HÌNH của học viên (không phải hộp thoại): đổi sang vùng nhìn thấy làm đổi bố cục (vd. quy tắc FlowPlayer 100dvh không cuộn) ⇒ cần quyết định riêng + thử máy thật; báo Owner 06/12'
 export const KHONG_AP_DUNG: Record<string, string> = {
   'ClassAiAdmin.tsx': ADMIN,
   'CourseEditorContent.tsx': ADMIN,
@@ -36,10 +37,6 @@ export const KHONG_AP_DUNG: Record<string, string> = {
   'thuvien/ChordLyricsModal.tsx': ADMIN,
   'rhythm-scroll-viewer/proof/AnchoredProofPage.tsx': PROOF,
   'rhythm-scroll-viewer/proof/RhythmScrollProofPage.tsx': PROOF,
-  'FlowPlayer.tsx': FULL,
-  'TapMode.tsx': FULL,
-  'TapWithSong.tsx': FULL,
-  'SubscriptionPage.tsx': FULL,
 }
 
 test('mọi file có ô nhập + lớp phủ cố định đều dùng useVisualViewportBox (hoặc có lý do không áp dụng)', () => {
