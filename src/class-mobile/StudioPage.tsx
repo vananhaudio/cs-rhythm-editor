@@ -5,6 +5,10 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   INITIAL_STUDIO, STUDIO_READY_TIMEOUT_MS, TO_STUDIO, backAction, parseStudioMessage, reduceStudio, showShellBack, studioSrc,
 } from './studioBridge'
+import { getMicOwner, holdForStudio, micOwnerEnabled } from '../mic'
+
+/** Quá hạn mà chưa giữ được quyền micro (không nên xảy ra) → vẫn mở Studio, không bao giờ chặn học sinh. */
+const MIC_HOLD_CAP_MS = 1500
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false)
 
@@ -12,6 +16,17 @@ export default function StudioPage({ projectId, teamId, onExit, onBackChange }: 
   const frame = useRef<HTMLIFrameElement>(null)
   const [st, dispatch] = useReducer(reduceStudio, INITIAL_STUDIO)
   const [attempt, setAttempt] = useState(0)   // đổi → nạp lại iframe
+
+  // Bước C: quyền micro gắn với MÀN Studio (không phải với tài liệu trong iframe): giữ trước khi nạp iframe, nhả khi đóng màn.
+  // Tải lại iframe / "Thử lại" không đụng tới quyền. Cờ tắt → bỏ qua hoàn toàn (hành vi 1.8.x).
+  const [micReady, setMicReady] = useState(() => !micOwnerEnabled())
+  useEffect(() => {
+    if (!micOwnerEnabled()) return
+    const hold = holdForStudio(getMicOwner())
+    const t = window.setTimeout(() => setMicReady(true), MIC_HOLD_CAP_MS)
+    void hold.ready.then(() => setMicReady(true))
+    return () => { window.clearTimeout(t); hold.dispose() }
+  }, [])
 
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
@@ -54,7 +69,7 @@ export default function StudioPage({ projectId, teamId, onExit, onBackChange }: 
         </div>
       )}
       {st.status === 'loading' && <div className="cm-skeleton" role="status" aria-label="Đang mở Studio" style={{ margin: '12px 16px' }} />}
-      {st.status !== 'offline' && st.status !== 'auth' && (
+      {micReady && st.status !== 'offline' && st.status !== 'auth' && (
         <iframe
           key={attempt}
           ref={frame}
