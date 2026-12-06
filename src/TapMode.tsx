@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useVisualViewportBox } from './lib/useVisualViewportBox'
 import type { RhythmSong } from './types'
 import { supabase } from './supabase'
 import { SongList } from './SongList'
@@ -513,6 +514,7 @@ function TapWithSong({ initialSong, isTeacher, onPickSong }: {
 // TapMode — Router chính
 // ─────────────────────────────────────────────
 export function TapMode({ song, onClose, userRole }: Props) {
+  useVisualViewportBox()   // bàn phím iPhone: khung bám vùng nhìn thấy thật (cơ chế chung, như hộp thoại)
   const isTeacher = userRole === 'teacher' || userRole === 'admin'
   const hasSong = !!(song?.title)
   // mode: 'song' | 'youtube'
@@ -521,7 +523,7 @@ export function TapMode({ song, onClose, userRole }: Props) {
   const [pickedSong, setPickedSong] = useState<RhythmSong | null>(hasSong ? song : null)
 
   return (
-    <div style={{ position:'fixed', inset:0, background:'#0A0E1A', display:'flex', flexDirection:'column', zIndex:200, fontFamily:'Inter, sans-serif' }}>
+    <div style={{ position:'fixed', left:0, right:0, bottom:0, top:'var(--vv-top, 0px)', height:'var(--vv-h, auto)', background:'#0A0E1A', display:'flex', flexDirection:'column', zIndex:200, fontFamily:'Inter, sans-serif' }}>
 
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 20px', borderBottom:'1px solid #1E2533', flexShrink:0 }}>
