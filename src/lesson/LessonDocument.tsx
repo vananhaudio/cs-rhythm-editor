@@ -443,7 +443,24 @@ export default function LessonDocument({ doc, onBack, embedded = false }: { doc:
         </header>
 
         <TextLeafCtx.Provider value={textView}>
-          {doc.sections.map((s, i) => share?.onAskRegion ? <div key={i} data-sec={i}>{safeRenderSection(s, i)}</div> : safeRenderSection(s, i))}
+          {(() => {
+            const one = (s: LessonSection, i: number) => share?.onAskRegion ? <div key={i} data-sec={i}>{safeRenderSection(s, i)}</div> : safeRenderSection(s, i)
+            const out: ReactNode[] = []
+            for (let i = 0; i < doc.sections.length;) {
+              if (!doc.sections[i].appendix) { out.push(one(doc.sections[i], i)); i++; continue }
+              let j = i
+              while (j < doc.sections.length && doc.sections[j].appendix) j++
+              const from = i
+              out.push(
+                <details key={`appendix-${from}`} className="lsn-appendix">
+                  <summary>Phụ lục · chuyên sâu <span>(không bắt buộc, bấm để mở)</span></summary>
+                  {doc.sections.slice(from, j).map((s, k) => one(s, from + k))}
+                </details>
+              )
+              i = j
+            }
+            return out
+          })()}
         </TextLeafCtx.Provider>
 
         <footer className="lsn-foot">
@@ -574,6 +591,13 @@ const CSS = `
 
 .lsn-block{background:${P.surface};border:1px solid ${P.line};border-radius:16px;padding:18px;margin:0 0 16px;}
 .lsn-block-h{margin-bottom:12px;}
+.lsn-appendix{margin:8px 0 16px;border:1px dashed ${P.line};border-radius:16px;padding:0 0 1px;}
+.lsn-appendix>summary{cursor:pointer;list-style:none;padding:14px 18px;font-weight:700;font-size:15px;}
+.lsn-appendix>summary::-webkit-details-marker{display:none;}
+.lsn-appendix>summary::before{content:'▸ ';}
+.lsn-appendix[open]>summary::before{content:'▾ ';}
+.lsn-appendix>summary span{font-weight:400;opacity:.7;font-size:13px;}
+.lsn-appendix>.lsn-block{margin-left:10px;margin-right:10px;}
 .lsn-tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   color:${P.purple};background:${P.purpleTint};border-radius:999px;padding:3px 10px;margin-bottom:6px;}
 .lsn-block h2{margin:0;font-size:19px;font-weight:700;}
