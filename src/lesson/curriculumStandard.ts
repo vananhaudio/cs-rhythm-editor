@@ -21,7 +21,9 @@ export const SOLO01_TAIL: LessonSection['kind'][] = ['assignment', 'checklist', 
 export const SOLO01_MAX_VIDEO_CHECKPOINTS = 1
 
 /** Kiểm một buổi theo chuẩn SOLO01. sessionNo = số buổi thật (để kiểm id bài trả "N.x"). Trả danh sách vấn đề (rỗng = đạt). */
-export function solo01Problems(sections: LessonSection[], sessionNo: number): string[] {
+export function solo01Problems(allSections: LessonSection[], sessionNo: number): string[] {
+  // Phụ lục (appendix) nằm sau đuôi buổi, không tính vào khuôn và hoàn thành buổi.
+  const sections = allSections.filter(x => !x.appendix)
   const out: string[] = []
   sections.forEach((s, i) => {
     if (!KNOWN_SECTION_KINDS.includes(s.kind)) out.push(`Phần #${i + 1}: loại "${String(s.kind)}" không có trong khuôn — dùng loại sẵn có`)

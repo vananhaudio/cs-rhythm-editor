@@ -44,7 +44,10 @@ export interface StrumBar {
   beats: { frac: number; label?: string; act?: StrokeAct; dir?: Stroke; accent?: boolean }[][]
 }
 
-export type LessonSection =
+/** PHỤ LỤC: phần chuyên sâu của buổi. `appendix: true` ở MỌI loại phần; các phần phụ lục liền nhau nằm sau đuôi buổi,
+ *  được gom vào một khung mặc định THU GỌN, không tính vào hoàn thành buổi. Máy chưa cập nhật bỏ qua cờ và hiện như thường. */
+export type LessonSection = LessonSectionBody & { appendix?: boolean }
+export type LessonSectionBody =
   | { kind: 'objectives'; title?: string; items: string[] }
   /** Ôn lại: buổi trước đã có gì, buổi này chồng thêm gì */
   | {
