@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Thử mở ứng dụng (bản thử)</title>
+<style>
+body{margin:0;padding:20px 16px 40px;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#211C32;max-width:560px;margin-inline:auto}
+a.btn{display:block;margin:6px 0 2px;padding:14px;border-radius:12px;background:#4338CA;color:#fff;text-align:center;text-decoration:none;font-weight:700}
+small{color:#6B6785}label{display:block;margin:8px 0;font-size:14px}select,button{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;border:1px solid #D9D6E8;border-radius:10px;background:#fff;color:inherit}button{font-weight:700}section{margin:22px 0}pre{white-space:pre-wrap;word-break:break-all;background:#F4F4F5;padding:12px;border-radius:10px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Thử mở ứng dụng TVA Guitar</h1>
+<p>Trang nội bộ để thử trên <b>điện thoại thật</b>. Gửi link trang này cho chính mình qua Zalo, mở trong Zalo, bấm từng nút, quay lại đây chọn kết quả. Xong bấm <b>Sao chép kết quả</b> và gửi lại.</p>
+<p><small>Trước khi thử: điện thoại phải có bản app thử 1.8.0. Ghi rõ bản nào ở ô dưới. Trang bài mặc định: “Mùa thu cho em”.</small></p>
+<label>Bản app đang cài <select id="build"><option>Chưa rõ</option><option>TestFlight / Play thử 1.8.0 (có xác minh tên miền)</option><option>Bản chẩn đoán cài qua cáp (chỉ đường dẫn riêng)</option><option>Bản đang bán trên kho</option><option>Chưa cài app</option></select></label>
+<label>Đang mở trang này trong <select id="where"><option>Zalo</option><option>Safari</option><option>Chrome</option><option>Messenger</option><option>Khác</option></select></label>
+<section><a class="btn" id="universal">Cách 1: link bài hát (Universal / App Link)</a><small>Cần bản app có xác minh tên miền.</small><label>Kết quả <select id="r1"><option>Chưa thử</option><option>Mở app đúng bài</option><option>Mở app nhưng không đúng bài</option><option>Ở lại / mở trình duyệt</option><option>Báo lỗi</option><option>Không phản ứng</option></select></label></section>
+<section><a class="btn" id="scheme">Cách 2: đường dẫn riêng tvaguitar://</a><small>Cần bản app 1.8.0. Chưa cài thì trình duyệt có thể báo lỗi.</small><label>Kết quả <select id="r2"><option>Chưa thử</option><option>Mở app đúng bài</option><option>Mở app nhưng không đúng bài</option><option>Ở lại / mở trình duyệt</option><option>Báo lỗi</option><option>Không phản ứng</option></select></label></section>
+<section id="intentBox" hidden><a class="btn" id="intent">Cách 3 (Android): intent://</a><small>Chưa cài app thì chuyển về trang bài hát.</small><label>Kết quả <select id="r3"><option>Chưa thử</option><option>Mở app đúng bài</option><option>Mở app nhưng không đúng bài</option><option>Ở lại / mở trình duyệt</option><option>Báo lỗi</option><option>Không phản ứng</option></select></label></section>
+<label>Bấm ▶ trong app có nghe tiếng không? <select id="sound"><option>Chưa thử</option><option>Nghe rõ</option><option>Thanh thời gian chạy nhưng không có tiếng</option><option>Thanh thời gian đứng yên</option></select></label>
+<section><button type="button" id="copy">Sao chép kết quả</button><pre id="out" hidden></pre></section>
+<section><b>Thông tin trình duyệt</b><pre id="ua"></pre></section>
+<script>
+(function () {
+  var raw = new URLSearchParams(location.search).get('slug') || 'mua-thu-cho-em-1a093'
+  var slug = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(raw) && raw.length <= 60 ? raw : 'mua-thu-cho-em-1a093'
+  var path = 'teamlab/song/' + slug, web = 'https://class.vananhaudio.com/' + path
+  var $ = function (id) { return document.getElementById(id) }
+  $('universal').href = web
+  $('scheme').href = 'tvaguitar://open/' + path
+  $('intent').href = 'intent://open/' + path + '#Intent;scheme=tvaguitar;package=com.vananhaudio.guitar;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
+  $('intentBox').hidden = !/Android/i.test(navigator.userAgent)
+  $('ua').textContent = navigator.userAgent
+  $('copy').onclick = function () {
+    var v = function (id) { return $(id).value }
+    var lines = ['Thử Deep Link ' + new Date().toLocaleString('vi-VN'), 'Mở trong: ' + v('where'), 'Bản app: ' + v('build'),
+      'Cách 1 (link bài): ' + v('r1'), 'Cách 2 (tvaguitar): ' + v('r2')]
+    if (!$('intentBox').hidden) lines.push('Cách 3 (intent): ' + v('r3'))
+    lines.push('Âm thanh: ' + v('sound'), navigator.userAgent)
+    var text = lines.join('\n'); $('out').textContent = text; $('out').hidden = false
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { $('copy').textContent = 'Đã sao chép ✓' }, function () {})
+  }
+})()
+</script>
+</body>
+</html>
