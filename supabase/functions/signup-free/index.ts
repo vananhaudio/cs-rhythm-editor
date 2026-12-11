@@ -56,6 +56,9 @@ Deno.serve(async (req) => {
   const fix = emailTypoFix(email)
   if (fix) return json({ error: `Email có vẻ gõ nhầm. Ý bạn là ${fix}?`, suggestion: fix, code: 'typo' }, 400)
   if (password.length < 6) return json({ error: 'Mật khẩu cần ít nhất 6 ký tự' }, 400)
+  // Chặn các chuỗi ai cũng đoán được (giữ độ dài tối thiểu cũ để không đổi trải nghiệm đăng ký).
+  if (['123456', '1234567', '12345678', '123456789', '111111', '000000', '123123', 'password', 'matkhau', 'abc123'].includes(password.toLowerCase()) || /^(.)\1+$/.test(password))
+    return json({ error: 'Mật khẩu này quá dễ đoán, bạn chọn mật khẩu khác nhé.' }, 400)
 
   // Đã có tài khoản với email này?
   const { data: existed } = await admin.from('edu_students').select('id').eq('email', email).limit(1)

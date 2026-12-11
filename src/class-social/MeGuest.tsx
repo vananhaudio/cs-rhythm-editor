@@ -61,6 +61,7 @@ export function MeGuestGate({ signIn }: {
           {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </button>
       </form>
+      <p className="cs-guest-foot"><a href="/dat-mat-khau">Quên mật khẩu?</a></p>
       <p className="cs-guest-foot">
         Chưa có tài khoản? <a href={CLASS_HOME_PATH}>Xem các lớp đang tuyển ở Trang Class</a>
       </p>
