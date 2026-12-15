@@ -1,3 +1,4 @@
+// Nút Chia sẻ / Sao chép trên preview: B=<origin preview> PUPPETEER_CORE=<puppeteer-core> node tests/deeplink/web/share-buttons.e2e.mjs
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 const require = createRequire(import.meta.url)

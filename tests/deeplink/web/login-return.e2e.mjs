@@ -1,3 +1,5 @@
+// Chạy: SITE=<build Class, có thư mục teamlab/> PLAYWRIGHT_CORE=<playwright-core> [CHROMIUM_PATH=..] node tests/deeplink/web/login-return.e2e.mjs
+// Build: vite build --outDir $SITE (Class), rồi ở repo TeamLab: vite build --outDir $SITE/teamlab
 // Luồng thật: khách mở link phòng → Đăng nhập (trang /start thật của Class) → tự về ĐÚNG phòng. Supabase GIẢ ở tầng mạng.
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
