@@ -78,6 +78,7 @@
     "@capacitor/cli": "^8.4.0",
     "@capacitor/core": "^8.4.0",
     "@capacitor/ios": "^8.4.0",
+    "@capacitor/share": "^8.0.3",
     "@coderline/alphatab": "^1.8.3",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.106.1",

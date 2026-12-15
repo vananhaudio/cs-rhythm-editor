@@ -58,7 +58,7 @@ await t('iOS Safari: chỉ Smart App Banner (meta), không vẽ thanh riêng', a
   await s.ctx.close()
 })
 for (const ua of ['iosZalo', 'iosChrome', 'iosFacebook']) {
-  await t(`${ua}: có "Mở ứng dụng" (scheme) + "Tải ứng dụng" (App Store)`, async () => {
+  await t(`${ua}: có "Mở trong TeamLab" (scheme) + "Tải ứng dụng" (App Store)`, async () => {
     const s = await open(ua)
     await s.page.waitForSelector('[data-testid="tva-app-prompt"]', { visible: true })
     assert.equal(await href(s.page, 'tva-app-open'), `tvaguitar://open/teamlab/song/${SLUG}`)
@@ -68,7 +68,7 @@ for (const ua of ['iosZalo', 'iosChrome', 'iosFacebook']) {
   })
 }
 for (const ua of ['andChrome', 'andZalo']) {
-  await t(`${ua}: "Mở ứng dụng" (intent, dự phòng Play) + "Tải ứng dụng" (Google Play)`, async () => {
+  await t(`${ua}: "Mở trong TeamLab" (intent, dự phòng Play) + "Tải ứng dụng" (Google Play)`, async () => {
     const s = await open(ua)
     await s.page.waitForSelector('[data-testid="tva-app-prompt"]', { visible: true })
     assert.match(await href(s.page, 'tva-app-open'), new RegExp(`^intent://open/teamlab/song/${SLUG}#Intent;scheme=tvaguitar;package=com\\.vananhaudio\\.guitar;S\\.browser_fallback_url=https%3A%2F%2Fplay`))
