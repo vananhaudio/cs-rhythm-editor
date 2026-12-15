@@ -1,7 +1,7 @@
 // Script phía trình duyệt của gợi ý mở/tải app — viết dạng CHUỖI JS thuần để trình đóng gói không chèn gì vào.
 // Không bao giờ tự chuyển trang: không hẹn giờ, không gán location; chỉ có liên kết để người dùng chạm.
 //  · Safari trên iPhone/iPad: không vẽ gì (đã có Smart App Banner của Apple).
-//  · Zalo / trình duyệt khác: thanh dưới "Mở ứng dụng" + "Tải ứng dụng" + nút đóng; trang web vẫn dùng bình thường.
+//  · Zalo / trình duyệt khác: thanh dưới "Mở trong TeamLab" + "Tải ứng dụng" + nút đóng; trang web vẫn dùng bình thường.
 export const APP_PROMPT_CLIENT = `function (data) {
   try {
     var w = window, d = document, ua = navigator.userAgent || '';
@@ -34,7 +34,7 @@ export const APP_PROMPT_CLIENT = `function (data) {
       a.href = href; a.setAttribute('data-testid', id);
       return a;
     };
-    row.appendChild(link('Mở ứng dụng', target.open, true, 'tva-app-open'));
+    row.appendChild(link('Mở trong TeamLab', target.open, true, 'tva-app-open'));
     var store = link('Tải ứng dụng', target.store, false, 'tva-app-store');
     store.rel = 'noopener';
     row.appendChild(store);
