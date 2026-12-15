@@ -17,6 +17,7 @@ import FretboardMap from './FretboardMap'
 import { findVisual } from './regionVisual'
 import ZoomFrame from './ZoomFrame'
 import LessonScore from './LessonScore'
+import { NEED_UPDATE_TEXT } from './rendererLevel'
 import { DotBar, DrumPhotos, ListenButton, RichText, SongPlayer, SACH_CSS } from './SachBlocks'
 import YouTubeLesson from '../video/YouTubeLesson'
 import { StrumSectionBlock, FlowSectionBlock } from './StrumSections'
@@ -351,7 +352,7 @@ export function QuizOptionsStatic({ quiz }: { quiz: CheckpointQuiz }) {
 function UnsupportedSection() {
   return (
     <section className="lsn-block">
-      <p className="lsn-sub">Phần này cần phiên bản app mới hơn để hiển thị. Hãy cập nhật app để xem đầy đủ.</p>
+      <p className="lsn-sub">{NEED_UPDATE_TEXT}</p>
     </section>
   )
 }
@@ -407,6 +408,9 @@ function renderStudyBlock(bl: StudyBlock, j: number, si: number) {
           </table>
         </div>
       )
+    default:
+      // Khối study do giáo trình mới hơn app: báo thấy được, không bỏ lặng (rendererLevel.ts).
+      return <p key={j} className="lsn-st-p lsn-st-update">{NEED_UPDATE_TEXT}</p>
   }
 }
 
@@ -637,6 +641,7 @@ const CSS = `
 
 /* ── Tài liệu dạng văn bản (section 'study') ── */
 .lsn-st-h{margin:18px 0 8px;font-size:16px;font-weight:700;color:${P.ink};}
+.lsn-st-update{border:1.5px dashed #b8860b;border-radius:10px;padding:10px 12px;background:#fff8e1;color:#7a5a00;font-weight:600;}
 .lsn-st-p{margin:0 0 10px;font-size:15px;color:${P.inkSoft};white-space:pre-line;}
 .lsn-st-list{margin:0 0 12px;padding-left:22px;font-size:15px;color:${P.inkSoft};}
 .lsn-st-list li{margin:3px 0;}
