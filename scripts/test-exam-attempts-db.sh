@@ -78,7 +78,7 @@ q t_ex "update public.class_lesson_content set blocks = (select jsonb_agg(b) fro
 echo "── Rollback"
 mig t_ex "$ROOT/db/exam_attempts_v1_rollback.sql" || fail "rollback lần 1"
 mig t_ex "$ROOT/db/exam_attempts_v1_rollback.sql" || fail "rollback lần 2"
-[ "$(q t_ex "select count(*) from pg_proc where proname in ('lt_answer_exam','lt_exam_state','lt_exam_results','lt_exam_reopen')")" = "0" ] \
+[ "$(q t_ex "select count(*) from pg_proc where proname in ('lt_answer_exam','lt_exam_state','lt_exam_results')")" = "0" ] \
   && [ "$(q t_ex "select count(*) from public.learning_exam_attempts")" -ge 1 ] && ok "rollback ×2 khi ĐÃ có điểm: gỡ 4 RPC, GIỮ bảng + điểm học sinh" || fail "rollback có dữ liệu"
 mig t_ex "$ROOT/db/exam_attempts_v1_setup.sql" && [ "$(GATE t_ex preflight)" = "PASS" ] && ok "cài lại sau rollback: dữ liệu còn nguyên"
 base t_ex2; stub t_ex2

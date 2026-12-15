@@ -10,8 +10,8 @@ with exam as (
   cross join lateral jsonb_array_elements(c.blocks) x(b)
   where jsonb_typeof(x.b) = 'object' and x.b ->> 'kind' = 'checkpoint' and jsonb_typeof(x.b -> 'accepts') = 'array' and x.b -> 'accepts' ? 'exam'
 ), fn(sig) as (
-  values ('public.lt_answer_exam(uuid,integer,text,text[])'), ('public.lt_exam_state(uuid,integer)'),
-         ('public.lt_exam_results(uuid,integer)'), ('public.lt_exam_reopen(uuid,uuid,integer,text)')
+  values ('public.lt_answer_exam(uuid,integer,text,text[],uuid)'), ('public.lt_exam_state(uuid,integer)'),
+         ('public.lt_exam_results(uuid,integer)')
 ), checks as (
   select 'object'::text as section, f.sig as item, case when to_regprocedure(f.sig) is not null then 'present' else 'absent' end as detail,
          case when to_regprocedure(f.sig) is not null then 'OK' else 'STOP' end as status from fn f
@@ -37,8 +37,8 @@ with exam as (
          case when k.session_id is not null and k.mode = e.mode and k.correct <@ e.opts and cardinality(e.opts) >= 2 and e.points ~ '^[0-9]{1,3}(\.[0-9]{1,2})?$' then 'OK' else 'STOP' end
   from exam e left join public.class_checkpoint_keys k on k.session_id = e.session_id and k.checkpoint_id = e.cp
   union all
-  select 'counts', 'câu kiểm tra xuất bản / lượt làm còn hiệu lực', (select count(*) from exam)::text || ' / '
-         || coalesce((select count(*) from public.learning_exam_attempts where voided_at is null)::text, '-'), 'INFO'
+  select 'counts', 'câu kiểm tra xuất bản / lượt làm', (select count(*) from exam)::text || ' / '
+         || coalesce((select count(*) from public.learning_exam_attempts         )::text, '-'), 'INFO'
 )
 select section, item, detail, status from checks
 union all

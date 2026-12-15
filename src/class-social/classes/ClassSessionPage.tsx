@@ -289,8 +289,8 @@ function SessionContent({ state, s, onReload, onOpenThread, focus, regionFocus, 
         <div className="lt-panel is-compact">
           <ExamQuestion key={cp.id} cpId={`${state.classId}:${s.no}-${cp.id}`} quiz={ex.quiz} points={ex.points}
             saved={exam === undefined ? undefined : exam.items.find(i => i.checkpointId === cp.id) ?? null}
-            onAnswer={async choices => {
-              const r = await answerExam({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, choices })
+            onAnswer={async (choices, requestId) => {
+              const r = await answerExam({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, choices, requestId })
               if (r.ok) void loadExam()
               return r
             }}

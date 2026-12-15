@@ -5,10 +5,9 @@
 -- Đã có lượt làm → GIỮ bảng (không xoá điểm của học sinh), báo NOTICE. Không đụng hàm/bảng nào có trước.
 -- ═══════════════════════════════════════════════════════════════════════════
 set local lock_timeout = '5s';
-drop function if exists public.lt_answer_exam(uuid, int, text, text[]);
+drop function if exists public.lt_answer_exam(uuid, int, text, text[], uuid);
 drop function if exists public.lt_exam_state(uuid, int);
 drop function if exists public.lt_exam_results(uuid, int);
-drop function if exists public.lt_exam_reopen(uuid, uuid, int, text);
 do $$
 begin
   if to_regclass('public.learning_exam_attempts') is not null then

@@ -34,8 +34,8 @@ create function q.fails(sql text, msg text, p_expect text default null) returns 
   raise exception 'FAIL: % — lẽ ra phải bị chặn', msg;
 end $$;
 create function q.th1() returns uuid language sql immutable as $$ select 'b1000000-0000-4000-8000-000000000001'::uuid $$;
-create function q.ex(k text, n int, id text, choices text[]) returns jsonb language plpgsql as $$ declare r jsonb; begin
-  perform q.as_user(k); r := public.lt_answer_exam(q.th1(), n, id, choices); perform q.reset(); return r;
+create function q.ex(k text, n int, id text, choices text[], rid uuid default gen_random_uuid()) returns jsonb language plpgsql as $$ declare r jsonb; begin
+  perform q.as_user(k); r := public.lt_answer_exam(q.th1(), n, id, choices, rid); perform q.reset(); return r;
 end $$;
 create function q.pass_thread(k text, key text) returns void language plpgsql as $$ declare v uuid; begin
   perform q.reset();
@@ -69,7 +69,7 @@ insert into public.class_checkpoint_keys (session_id, checkpoint_id, mode, corre
 do $$ begin
   perform q.as_anon();
   perform q.fails($s$ select * from public.learning_exam_attempts $s$, 'anon KHÔNG đọc bảng lượt làm', 'permission denied');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}') $s$, 'anon không làm được', 'permission denied');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}', gen_random_uuid()) $s$, 'anon không làm được', 'permission denied');
   perform q.fails($s$ select public.lt_exam_state('b1000000-0000-4000-8000-000000000001', 2) $s$, 'anon không xem điểm', 'permission denied');
   perform q.fails($s$ select public.lt_exam_results('b1000000-0000-4000-8000-000000000001', 2) $s$, 'anon không xem kết quả lớp', 'permission denied');
   perform q.as_user('B');
@@ -78,20 +78,21 @@ do $$ begin
                      values ('bbbbbbbb-0000-4000-8000-00000000000b', 'C:SOLO01:2:E.1', 'SOLO01', 2, 'E.1', 1, '{}', '{}', true, 2, 2) $s$, 'học sinh KHÔNG tự ghi điểm', 'permission denied');
   perform q.fails($s$ select * from public.class_checkpoint_keys $s$, 'học sinh không đọc đáp án', 'permission denied');
   perform q.fails($s$ select public.lt_exam_results('b1000000-0000-4000-8000-000000000001', 2) $s$, 'học sinh không xem kết quả cả lớp', 'LT_TEACHER_ONLY');
-  perform q.fails($s$ select public.lt_exam_reopen('bbbbbbbb-0000-4000-8000-00000000000b', 'b1000000-0000-4000-8000-000000000001', 2, 'E.1') $s$, 'học sinh không tự mở lại', 'LT_TEACHER_ONLY');
+  perform q.fails($s$ update public.learning_exam_attempts set score = 99 $s$, 'học sinh KHÔNG sửa điểm', 'permission denied');
+  perform q.fails($s$ delete from public.learning_exam_attempts $s$, 'học sinh KHÔNG xoá lượt', 'permission denied');
   perform q.as_user('T');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}') $s$, 'Thầy không làm thay', 'LT_TEACHER_CANNOT_SUBMIT');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}', gen_random_uuid()) $s$, 'Thầy không làm thay', 'LT_TEACHER_CANNOT_SUBMIT');
   perform q.as_user('N');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}') $s$, 'ngoài lớp → LT_NO_ACCESS', 'LT_NO_ACCESS');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}', gen_random_uuid()) $s$, 'ngoài lớp → LT_NO_ACCESS', 'LT_NO_ACCESS');
   perform q.as_user('C');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}') $s$, 'lớp khác → LT_NO_ACCESS', 'LT_NO_ACCESS');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}', gen_random_uuid()) $s$, 'lớp khác → LT_NO_ACCESS', 'LT_NO_ACCESS');
   perform q.reset();
 end $$;
 
 -- ── 2) Buổi chưa mở → khoá, KHÔNG tốn lượt ──
 do $$ begin
   perform q.as_user('B');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}') $s$, 'Buổi 2 chưa mở → LT_SESSION_LOCKED', 'LT_SESSION_LOCKED');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}', gen_random_uuid()) $s$, 'Buổi 2 chưa mở → LT_SESSION_LOCKED', 'LT_SESSION_LOCKED');
   perform q.reset();
   perform q.ok(not exists (select 1 from public.learning_exam_attempts), 'buổi khoá không để lại lượt nào');
 end $$;
@@ -108,47 +109,56 @@ end $$;
 -- ── 4) Đầu vào không hợp lệ: không chấm, không tốn lượt, không lộ gì ──
 do $$ begin
   perform q.as_user('B');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{z}') $s$, 'lựa chọn không tồn tại', 'LT_BAD_ANSWER');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{a,b}') $s$, '1 đáp án mà gửi 2', 'LT_BAD_ANSWER');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.2', '{a,a}') $s$, 'lựa chọn trùng', 'LT_BAD_ANSWER');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{}') $s$, 'không chọn gì', 'LT_BAD_ANSWER');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', null) $s$, 'null', 'LT_BAD_ANSWER');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', array[null]::text[]) $s$, 'phần tử null', 'LT_BAD_ANSWER');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, '9.9', '{a}') $s$, 'checkpoint giả', 'LT_CHECKPOINT_NOT_FOUND');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, '2.1', '{b}') $s$, 'trắc nghiệm cũ không đi đường câu kiểm tra', 'LT_NOT_EXAM');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, '2.3', '{a}') $s$, 'checkpoint video không phải câu kiểm tra', 'LT_NOT_EXAM');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.4', '{a}') $s$, 'câu thiếu điểm → LT_NOT_EXAM', 'LT_NOT_EXAM');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{z}', gen_random_uuid()) $s$, 'lựa chọn không tồn tại', 'LT_BAD_ANSWER');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{a,b}', gen_random_uuid()) $s$, '1 đáp án mà gửi 2', 'LT_BAD_ANSWER');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.2', '{a,a}', gen_random_uuid()) $s$, 'lựa chọn trùng', 'LT_BAD_ANSWER');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{}', gen_random_uuid()) $s$, 'không chọn gì', 'LT_BAD_ANSWER');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', null, gen_random_uuid()) $s$, 'null', 'LT_BAD_ANSWER');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', array[null]::text[], gen_random_uuid()) $s$, 'phần tử null', 'LT_BAD_ANSWER');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}', null) $s$, 'thiếu mã yêu cầu (request_id)', 'LT_BAD_ANSWER');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, '9.9', '{a}', gen_random_uuid()) $s$, 'checkpoint giả', 'LT_CHECKPOINT_NOT_FOUND');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, '2.1', '{b}', gen_random_uuid()) $s$, 'trắc nghiệm cũ không đi đường câu kiểm tra', 'LT_NOT_EXAM');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, '2.3', '{a}', gen_random_uuid()) $s$, 'checkpoint video không phải câu kiểm tra', 'LT_NOT_EXAM');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.4', '{a}', gen_random_uuid()) $s$, 'câu thiếu điểm → LT_NOT_EXAM', 'LT_NOT_EXAM');
   -- App cũ (chỉ biết lt_answer_checkpoint) KHÔNG chấm được câu kiểm tra → không mất lượt oan
   perform q.fails($s$ select public.lt_answer_checkpoint('b1000000-0000-4000-8000-000000000001', 2, 'E.1', '{b}') $s$, 'app cũ gọi đường trắc nghiệm cũ → LT_NOT_QUIZ', 'LT_NOT_QUIZ');
   perform q.fails($s$ select public.lt_submit_checkpoint('b1000000-0000-4000-8000-000000000001', 2, 'E.1', 'Em chọn B') $s$, 'app cũ nộp chữ vào câu kiểm tra → bị chặn', 'LT_CHECKPOINT_UNSUPPORTED');
   -- Giáo trình xuất bản thiếu đáp án: không chấm bừa, KHÔNG tốn lượt
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.3', '{a}') $s$, 'thiếu đáp án → LT_QUIZ_NOT_READY', 'LT_QUIZ_NOT_READY');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.3', '{a}', gen_random_uuid()) $s$, 'thiếu đáp án → LT_QUIZ_NOT_READY', 'LT_QUIZ_NOT_READY');
   perform q.reset();
   perform q.ok(not exists (select 1 from public.learning_exam_attempts), 'đầu vào sai / lỗi hệ thống không để lại lượt nào');
 end $$;
 
--- ── 5) Một đáp án: chấm + LƯU; phản hồi không chứa đáp án; MỘT lượt ──
-do $$ declare r jsonb; r2 jsonb; n int; begin
-  r := q.ex('B', 2, 'E.1', '{b}');
+-- ── 5) Một đáp án: chấm + LƯU; phản hồi không chứa đáp án; gọi lại cùng request_id không tạo lượt thừa ──
+do $$ declare r jsonb; r2 jsonb; n int; rid uuid := gen_random_uuid(); begin
+  r := q.ex('B', 2, 'E.1', '{b}', rid);
   perform q.ok((r ->> 'correct')::boolean and (r ->> 'score')::numeric = 2 and (r ->> 'max_score')::numeric = 2 and (r ->> 'attempt_no')::int = 1
-               and r ->> 'already_answered' = 'false', 'B chọn đúng E.1 → 2/2, lượt 1');
-  perform q.ok((select array_agg(k order by k) from jsonb_object_keys(r) k) = '{already_answered,answered,answered_at,attempt_no,choices,correct,max_score,score}',
+               and r ->> 'already_answered' = 'false' and r ->> 'request_id' = rid::text, 'B chọn đúng E.1 → 2/2, lượt 1');
+  perform q.ok((select array_agg(k order by k) from jsonb_object_keys(r) k) = '{already_answered,answered,answered_at,attempt_no,choices,correct,max_score,request_id,score}',
                'phản hồi chỉ có kết quả của chính mình — không lộ đáp án/tham chiếu');
   select count(*) into n from public.learning_exam_attempts where learner_user_id = q.u('B');
-  r2 := q.ex('B', 2, 'E.1', '{b}');
+  r2 := q.ex('B', 2, 'E.1', '{b}', rid);
   perform q.ok(r2 ->> 'already_answered' = 'true' and (r2 ->> 'score')::numeric = 2 and (r2 ->> 'attempt_no')::int = 1
                and (select count(*) from public.learning_exam_attempts where learner_user_id = q.u('B')) = n,
-               'gọi lại sau lỗi mạng/bấm đúp → trả lại ĐÚNG kết quả đã lưu, không thêm lượt');
-  -- A chọn sai: không có lượt thứ hai, kể cả gửi đáp án đúng ngay sau đó
+               'nộp lại CÙNG request_id (mạng đứt / bấm đúp / đổi máy) → trả đúng lượt đã lưu, KHÔNG thêm lượt');
+  r2 := q.ex('B', 2, 'E.1', '{a}', rid);
+  perform q.ok(r2 ->> 'already_answered' = 'true' and (r2 ->> 'correct')::boolean and r2 -> 'choices' = '["b"]'::jsonb,
+               'gọi lại cùng request_id với đáp án khác → vẫn trả lượt đã lưu (không bị ghi đè)');
+  perform q.as_user('B');
+  perform q.fails(format($s$ select public.lt_answer_exam(%L, 2, 'E.2', '{a}', %L) $s$, q.th1(), rid), 'cùng request_id nhưng khác câu → LT_BAD_ANSWER', 'LT_BAD_ANSWER');
+  perform q.reset();
+  -- A chọn sai, rồi LÀM LẠI không cần xin phép (request_id mới) → lượt 2 đúng
   r := q.ex('A', 2, 'E.1', '{a}');
-  perform q.ok(not (r ->> 'correct')::boolean and (r ->> 'score')::numeric = 0, 'A chọn sai E.1 → 0/2');
+  perform q.ok(not (r ->> 'correct')::boolean and (r ->> 'score')::numeric = 0 and (r ->> 'attempt_no')::int = 1, 'A chọn sai E.1 → 0/2, lượt 1');
   r2 := q.ex('A', 2, 'E.1', '{b}');
-  perform q.ok(r2 ->> 'already_answered' = 'true' and not (r2 ->> 'correct')::boolean and r2 -> 'choices' = '["a"]'::jsonb and (r2 ->> 'score')::numeric = 0,
-               'A gửi lại đáp án đúng → vẫn giữ lần chọn đầu (a), 0 điểm: KHÓA lần chọn đầu ở máy chủ');
-  perform q.ok((select question ->> 'audio' from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1') = 'tai-nguyen/x.m4a'
-           and (select question -> 'reference' ->> 'tempo' from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1') = '70'
-           and (select answer -> 'choices' from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1') = '["a"]'::jsonb,
-           'lượt lưu bản chụp câu hỏi + mẫu tham chiếu + câu đã chọn (dữ liệu cho AI về sau)');
+  perform q.ok(r2 ->> 'already_answered' = 'false' and (r2 ->> 'correct')::boolean and (r2 ->> 'score')::numeric = 2 and (r2 ->> 'attempt_no')::int = 2,
+               'A bấm «Làm lại» (không cần Thầy mở) → lượt 2 được chấm và lưu: 2/2');
+  perform q.ok((select count(*) from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1') = 2
+           and (select answer -> 'choices' from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1' and attempt_no = 1) = '["a"]'::jsonb,
+               'lịch sử còn nguyên: lượt 1 (đáp án a, 0 điểm) vẫn nằm đó');
+  perform q.ok((select question ->> 'audio' from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1' and attempt_no = 1) = 'tai-nguyen/x.m4a'
+           and (select question -> 'reference' ->> 'tempo' from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1' and attempt_no = 1) = '70',
+           'mỗi lượt lưu bản chụp câu hỏi + mẫu tham chiếu (dữ liệu cho AI về sau)');
 end $$;
 
 -- ── 6) Nhiều đáp án: đúng CẢ TẬP ──
@@ -159,23 +169,27 @@ do $$ declare r jsonb; begin
   perform q.ok((r ->> 'correct')::boolean and (r ->> 'score')::numeric = 3, 'B đủ tập (thứ tự bất kỳ) → đúng 3/3');
 end $$;
 
--- ── 7) Chồng lượt ở tầng dữ liệu: không thể có hai lượt còn hiệu lực ──
+-- ── 7) Ràng buộc ở tầng dữ liệu: không trùng mã yêu cầu, không trùng số lượt ──
 do $$ begin
   perform q.reset();
-  perform q.fails($s$ insert into public.learning_exam_attempts (learner_user_id, content_key, program_code, session_no, checkpoint_id, attempt_no, question, answer, correct, score, max_score)
-                     values ('bbbbbbbb-0000-4000-8000-00000000000b', 'C:SOLO01:2:E.1', 'SOLO01', 2, 'E.1', 2, '{}', '{}', true, 2, 2) $s$, 'chỉ MỘT lượt còn hiệu lực / người / câu', 'learning_exam_attempts_live_uq');
+  perform q.fails($s$ insert into public.learning_exam_attempts (learner_user_id, content_key, program_code, session_no, checkpoint_id, attempt_no, request_id, question, answer, correct, score, max_score)
+                     values ('bbbbbbbb-0000-4000-8000-00000000000b', 'C:SOLO01:2:E.1', 'SOLO01', 2, 'E.1', 1, gen_random_uuid(), '{}', '{}', true, 2, 2) $s$, 'không trùng số lượt / người / câu', 'learning_exam_attempts_no_uq');
+  perform q.fails($s$ insert into public.learning_exam_attempts (learner_user_id, content_key, program_code, session_no, checkpoint_id, attempt_no, request_id, question, answer, correct, score, max_score)
+                     select learner_user_id, content_key, program_code, session_no, checkpoint_id, 99, request_id, '{}', '{}', true, 2, 2 from public.learning_exam_attempts limit 1 $s$, 'không trùng request_id / người', 'learning_exam_attempts_request_uq');
 end $$;
 
--- ── 8) Điểm của chính mình (đổi máy vẫn thấy); Thầy xem cả lớp ──
+-- ── 8) Điểm của chính mình = lượt GẦN NHẤT (đổi máy vẫn thấy); Thầy xem cả lớp ──
 do $$ declare st jsonb; res jsonb; begin
   perform q.as_user('B'); st := public.lt_exam_state(q.th1(), 2); perform q.reset();
   perform q.ok(jsonb_array_length(st -> 'items') = 2 and (st ->> 'total')::numeric = 5 and (st ->> 'max_total')::numeric = 5, 'B thấy điểm của mình từ máy chủ: 2 câu, 5/5');
   perform q.as_user('A'); st := public.lt_exam_state(q.th1(), 2); perform q.reset();
-  perform q.ok(jsonb_array_length(st -> 'items') = 2 and (st ->> 'total')::numeric = 0 and (st ->> 'max_total')::numeric = 5, 'A thấy 0/5 của riêng mình (không lẫn điểm B)');
+  perform q.ok(jsonb_array_length(st -> 'items') = 2 and (st ->> 'total')::numeric = 2 and (st ->> 'max_total')::numeric = 5
+               and (select (i ->> 'attempt_no')::int = 2 and (i ->> 'score')::numeric = 2 and (i ->> 'request_id') is not null from jsonb_array_elements(st -> 'items') i where i ->> 'checkpoint_id' = 'E.1'),
+               'A thấy 2/5: E.1 lấy lượt GẦN NHẤT (lượt 2, 2 điểm), không lẫn điểm B');
   perform q.as_user('T'); st := public.lt_exam_state(q.th1(), 2); res := public.lt_exam_results(q.th1(), 2); perform q.reset();
   perform q.ok(jsonb_array_length(st -> 'items') = 0, 'Thầy gọi lt_exam_state → rỗng');
-  perform q.ok(jsonb_array_length(res) = 2 and (select sum((r ->> 'total')::numeric) from jsonb_array_elements(res) r) = 5 and not exists (select 1 from jsonb_array_elements(res) r where r ->> 'name' is null),
-               'Thầy xem kết quả cả lớp: 2 học sinh, có tên, tổng 5 điểm');
+  perform q.ok(jsonb_array_length(res) = 2 and (select sum((r ->> 'total')::numeric) from jsonb_array_elements(res) r) = 7 and not exists (select 1 from jsonb_array_elements(res) r where r ->> 'name' is null),
+               'Thầy xem kết quả cả lớp: 2 học sinh, có tên, tổng 7 điểm (lượt gần nhất của mỗi câu)');
   perform q.as_user('C'); st := public.lt_exam_state(q.th1(), 2); perform q.reset();
   perform q.ok(jsonb_array_length(st -> 'items') = 0, 'người không có quyền lớp → không thấy gì');
 end $$;
@@ -188,41 +202,35 @@ do $$ begin
   perform q.ok((select completed_at from public.learning_session_progress where learner_user_id = q.u('B') and session_no = 2) is null, 'làm câu kiểm tra không tự hoàn thành buổi (Q6: không chặn / không mở thêm)');
 end $$;
 
--- ── 10) Thầy mở lại: giữ lịch sử, học sinh làm lượt mới; chỉ Thầy; không có gì để mở → báo lỗi ──
-do $$ declare r jsonb; st jsonb; res jsonb; begin
-  perform q.as_user('T'); r := public.lt_exam_reopen(q.u('A'), q.th1(), 2, 'E.1'); perform q.reset();
-  perform q.ok((r ->> 'reopened')::boolean, 'Thầy mở lại E.1 cho A');
+-- ── 10) LÀM LẠI KHÔNG GIỚI HẠN + lịch sử đầy đủ cho Thầy (không có việc gì thêm cho Thầy) ──
+do $$ declare res jsonb; st jsonb; r jsonb; i int; rid uuid := gen_random_uuid(); n int; begin
+  -- A làm lại E.1 nhiều lần: lượt 3 sai, rồi 6 lượt nữa (tổng 9) — không có trần
+  r := q.ex('A', 2, 'E.1', '{a}', rid);
+  perform q.ok((r ->> 'attempt_no')::int = 3 and not (r ->> 'correct')::boolean, 'A làm lại lượt 3 (sai) → điểm hiện tại tụt về 0/2 (lấy lượt gần nhất)');
+  perform q.ok(q.ex('A', 2, 'E.1', '{a}', rid) ->> 'already_answered' = 'true'
+           and (select count(*) from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1') = 3, 'lỗi mạng khi nộp lượt 3 → nộp lại không tạo lượt thừa');
+  for i in 4..9 loop perform q.ex('A', 2, 'E.1', case when i % 2 = 0 then '{b}' else '{a}' end::text[]); end loop;
+  select count(*) into n from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1';
+  perform q.ok(n = 9 and (select max(attempt_no) from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1') = 9
+           and (select count(distinct attempt_no) from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1') = 9,
+               'không giới hạn số lượt: 9 lượt, số thứ tự liên tục 1..9, không thủng lỗ do lỗi');
   perform q.as_user('A'); st := public.lt_exam_state(q.th1(), 2); perform q.reset();
-  perform q.ok(jsonb_array_length(st -> 'items') = 1, 'sau khi mở lại, điểm cũ của A không còn tính');
-  -- LỊCH SỬ: ngay sau khi mở lại (A chưa làm lại) Thầy vẫn thấy kết quả cũ, đánh dấu reopened, không cộng vào tổng
+  perform q.ok((select (i2 ->> 'attempt_no')::int = 9 and i2 ->> 'correct' = 'false' and (i2 ->> 'score')::numeric = 0 from jsonb_array_elements(st -> 'items') i2 where i2 ->> 'checkpoint_id' = 'E.1')
+           and (st ->> 'total')::numeric = 0, 'mặc định hiển thị điểm của lượt gần nhất (lượt 9, 0 điểm)');
   perform q.as_user('T'); res := public.lt_exam_results(q.th1(), 2); perform q.reset();
-  perform q.ok((select (i ->> 'reopened')::boolean and (i ->> 'attempt_no')::int = 1 and jsonb_array_length(i -> 'attempts') = 1
-                  and (i -> 'attempts' -> 0 ->> 'voided_at') is not null and (i -> 'attempts' -> 0 -> 'choices') is not null
-                  from jsonb_array_elements(res) lr, jsonb_array_elements(lr -> 'items') i
-                 where lr ->> 'learner_id' = q.u('A')::text and i ->> 'checkpoint_id' = 'E.1'),
-               'sau khi mở lại: kết quả cũ của A VẪN hiện (reopened=true) cùng đáp án đã chọn + thời gian');
-  perform q.ok((select (lr ->> 'total')::numeric from jsonb_array_elements(res) lr where lr ->> 'learner_id' = q.u('A')::text) = 0,
-               'lượt đã mở lại không cộng vào tổng điểm');
-  r := q.ex('A', 2, 'E.1', '{b}');
-  perform q.ok((r ->> 'correct')::boolean and (r ->> 'attempt_no')::int = 2 and (r ->> 'score')::numeric = 2, 'A làm lượt mới (lượt 2) → đúng 2/2');
-  perform q.ok((select count(*) from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1') = 2
-           and (select count(*) from public.learning_exam_attempts where learner_user_id = q.u('A') and checkpoint_id = 'E.1' and voided_at is not null and voided_by = q.u('T')) = 1,
-           'lịch sử còn nguyên: lượt 1 đánh dấu vô hiệu bởi Thầy, lượt 2 hiệu lực');
-  perform q.as_user('T'); res := public.lt_exam_results(q.th1(), 2); perform q.reset();
-  perform q.ok((select jsonb_array_length(i -> 'attempts') = 2 and not (i ->> 'reopened')::boolean and (i ->> 'attempt_no')::int = 2
-                  and (i -> 'attempts' -> 0 ->> 'attempt_no')::int = 2 and (i -> 'attempts' -> 0 ->> 'voided_at') is null
-                  and (i -> 'attempts' -> 1 ->> 'attempt_no')::int = 1 and (i -> 'attempts' -> 1 ->> 'voided_at') is not null
-                  and i -> 'attempts' -> 0 -> 'choices' = '["b"]'::jsonb and jsonb_array_length(i -> 'options') >= 2
-                  from jsonb_array_elements(res) lr, jsonb_array_elements(lr -> 'items') i
-                 where lr ->> 'learner_id' = q.u('A')::text and i ->> 'checkpoint_id' = 'E.1'),
-               'lịch sử đủ 2 lượt (mới → cũ): lượt 2 hiệu lực đáp án b, lượt 1 đã vô hiệu; kèm nhãn lựa chọn; tổng điểm lấy lượt 2');
+  perform q.ok((select jsonb_array_length(i2 -> 'attempts') = 9 and (i2 ->> 'attempt_no')::int = 9
+                  and (i2 -> 'attempts' -> 0 ->> 'attempt_no')::int = 9 and (i2 -> 'attempts' -> 8 ->> 'attempt_no')::int = 1
+                  and i2 -> 'attempts' -> 8 -> 'choices' = '["a"]'::jsonb and (i2 -> 'attempts' -> 0 ->> 'answered_at') is not null
+                  and (i2 -> 'attempts' -> 7 ->> 'correct')::boolean and jsonb_array_length(i2 -> 'options') >= 2
+                  from jsonb_array_elements(res) lr, jsonb_array_elements(lr -> 'items') i2
+                 where lr ->> 'learner_id' = q.u('A')::text and i2 ->> 'checkpoint_id' = 'E.1'),
+               'Thầy thấy đủ 9 lượt (mới → cũ): đáp án chọn, đúng/sai, điểm, thời gian; kèm nhãn lựa chọn');
+  perform q.ok((select (lr ->> 'total')::numeric = 0 from jsonb_array_elements(res) lr where lr ->> 'learner_id' = q.u('A')::text), 'tổng điểm của A tính theo lượt gần nhất');
   perform q.ok(not (res::text like '%"reference"%') and not (res::text like '%correct_set%'), 'lịch sử không lộ khoá/đáp án chuẩn');
   perform q.as_user('A');
   perform q.fails($s$ select public.lt_exam_results('b1000000-0000-4000-8000-000000000001', 2) $s$, 'học sinh (kể cả chính chủ) không xem lịch sử', 'LT_TEACHER_ONLY');
   perform q.reset();
-  perform q.as_user('T');
-  perform q.fails($s$ select public.lt_exam_reopen('cccccccc-0000-4000-8000-00000000000c', 'b1000000-0000-4000-8000-000000000001', 2, 'E.1') $s$, 'không có lượt để mở → LT_NOT_FOUND', 'LT_NOT_FOUND');
-  perform q.reset();
+  perform q.ok(not exists (select 1 from pg_proc where proname = 'lt_exam_reopen' and pronamespace = 'public'::regnamespace), 'không còn hàm «Thầy mở lại» — không phát sinh việc cho Thầy');
 end $$;
 
 -- ── 11) Thầy khoá buổi → không làm được, không tốn lượt ──
@@ -230,12 +238,12 @@ do $$ declare n int; begin
   insert into tva_private.class_lesson_hold (session_id, reason) values ('51000000-0000-4000-8000-000000000002', 'test');
   select count(*) into n from public.learning_exam_attempts;
   perform q.as_user('A');
-  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.2', '{a,b,c}') $s$, 'buổi bị khoá → LT_SESSION_LOCKED', 'LT_SESSION_LOCKED');
+  perform q.fails($s$ select public.lt_answer_exam('b1000000-0000-4000-8000-000000000001', 2, 'E.2', '{a,b,c}', gen_random_uuid()) $s$, 'buổi bị khoá → LT_SESSION_LOCKED', 'LT_SESSION_LOCKED');
   perform q.reset();
   perform q.ok((select count(*) from public.learning_exam_attempts) = n, 'buổi khoá không ghi lượt');
   delete from tva_private.class_lesson_hold where session_id = '51000000-0000-4000-8000-000000000002';
-  perform q.ok(q.ex('A', 2, 'E.2', '{a,b,c}') ->> 'already_answered' = 'true' and (select count(*) from public.learning_exam_attempts) = n,
-               'mở khoá lại → gọi được bình thường, kết quả đã lưu của A (E.2 sai lần đầu) vẫn là kết quả đã lưu');
+  perform q.ok((q.ex('A', 2, 'E.2', '{a,b,c}') ->> 'attempt_no')::int = 2, 'mở khoá lại → làm lại bình thường (E.2 lượt 2)');
+  perform q.ok((select count(*) from public.learning_exam_attempts) = n + 1, 'mọi lượt cũ vẫn còn, chỉ thêm đúng một lượt mới');
 end $$;
 
 -- ── 12) Xoá tài khoản: khoá ngoại learner_user_id → auth.users là ON DELETE CASCADE (lượt làm đi theo người học) ──

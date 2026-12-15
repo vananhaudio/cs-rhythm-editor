@@ -3,13 +3,15 @@
 Nhánh `feat/nop-bai-dot1` (xếp trên `content/dh2-chang1` @396a71e8). Thiết kế tổng: `THIET-KE-NOP-BAI-DUNG-CHUNG.md`. **Chưa phát hành.**
 
 ## Đã làm
-- Loại nộp mới `accepts:['exam']` (+ `exam:{no,points}`): câu kiểm tra tự chấm MỘT lượt, điểm lưu theo tài khoản (`learning_exam_attempts`).
+- Loại nộp mới `accepts:['exam']` (+ `exam:{no,points}`): câu kiểm tra tự chấm, **làm lại KHÔNG giới hạn**, điểm lưu theo tài khoản (`learning_exam_attempts`).
   App cũ không biết loại này nên KHÔNG cho học sinh làm → không thể mất lượt ở app cũ.
-- RPC mới (cộng thêm, không sửa hàm cũ): `lt_answer_exam`, `lt_exam_state`, `lt_exam_results`, `lt_exam_reopen`.
-  Không ghi `learning_checkpoint_passes`, không gọi `lsp_try_complete`, không chặn mở buổi kế → cơ chế Trả bài + Thầy chấm Đạt giữ nguyên.
-- Không mất lượt do lỗi kỹ thuật: máy chủ trả lại kết quả đã lưu khi gọi lại; lỗi trước khi ghi không tốn lượt; app đối chiếu sau lỗi mạng; âm thanh đề chưa tải thì không cho Xác nhận; Thầy «Mở lại» từng câu (lịch sử giữ).
-- Thầy xem điểm cả lớp theo buổi, kèm **Lịch sử bài làm**: mặc định chỉ hiện kết quả gần nhất; bấm «Lịch sử bài làm» thấy mọi lượt (thời gian nộp, đáp án đã chọn, đúng/sai, điểm, lượt đã bị mở lại). Khi Thầy «Mở lại», kết quả cũ GIỮ NGUYÊN và ghi «đã mở lại — chờ làm lại»; chỉ không còn cộng vào tổng. Giao diện học sinh không có lịch sử.
-- Quyền xem lịch sử/mở lại: `is_teacher()` — cùng mô hình `lt_respond` (hệ thống chưa có Thầy riêng từng lớp), giới hạn trong lượt thuộc lớp được hỏi. Học sinh (kể cả chính chủ) gọi → `LT_TEACHER_ONLY`. Lịch sử không chứa đáp án chuẩn/mẫu tham chiếu.
+- **Quy định số lượt (Owner đổi 15/12):** sau khi nộp, học sinh có nút «Làm lại»; không giới hạn, không cần xin phép hay chờ Thầy. MỖI lượt lưu một dòng mới (đáp án, đúng/sai, điểm, thời gian, bản chụp câu hỏi), không sửa/xoá lượt cũ. Mặc định hiển thị điểm lượt GẦN NHẤT. Bấm «Làm lại» không xoá điểm cũ — điểm chỉ đổi khi lượt mới đã được máy chủ lưu; có nút «Hủy» để quay về. Không còn «Thầy mở lại» (đã bỏ hàm `lt_exam_reopen`): không phát sinh việc cho Thầy.
+- RPC mới (cộng thêm, không sửa hàm cũ): `lt_answer_exam(…, p_request_id)`, `lt_exam_state`, `lt_exam_results`.
+- **Không mất / không tạo thừa lượt vì lỗi kỹ thuật:** mỗi lần nộp mang `request_id` (tạo khi bắt đầu lượt; dùng lại khi nộp lại sau lỗi). Máy chủ gặp lại mã đó trả đúng lượt đã lưu. Lỗi xảy ra trước khi ghi không tạo lượt. Sau lỗi mạng app tự đối chiếu: lượt gần nhất mang đúng mã = đã nhận → hiện kết quả; chưa nhận → báo lượt chưa ghi, điểm cũ giữ nguyên. Âm thanh đề chưa tải thì không cho Xác nhận (mỗi lượt kiểm lại).
+- Thầy xem điểm cả lớp theo buổi (lượt gần nhất) kèm **Lịch sử bài làm**: mặc định gọn; bấm để xem mọi lượt (thời gian nộp, đáp án đã chọn, đúng/sai, điểm). Giao diện học sinh không có lịch sử của ai khác.
+- Quyền xem lịch sử: `is_teacher()` — cùng mô hình `lt_respond` (hệ thống chưa có Thầy riêng từng lớp), giới hạn trong lượt thuộc lớp được hỏi. Học sinh (kể cả chính chủ) gọi → `LT_TEACHER_ONLY`. Lịch sử không chứa đáp án chuẩn/mẫu tham chiếu. Học sinh không có quyền ghi/sửa/xoá bảng lượt làm.
+- Không giới hạn lượt = học sinh có thể thử từng phương án để dò đáp án (Owner đã chấp nhận vì mục tiêu khuyến khích tự học); mỗi lượt chỉ vài trăm byte nên dung lượng không đáng kể. Không có trần cứng; nếu sau này cần chống lạm dụng thì thêm giới hạn tốc độ, không đổi cấu trúc.
+- Câu 3 (Thầy chấm tay) và trắc nghiệm cũ `quiz` giữ nguyên.
 
 ## Thứ tự triển khai (khi Owner duyệt)
 1. `prod-db.py`: preflight (`db/exam_attempts_v1_preflight.sql`) → dryrun → migrate (`exam_attempts_v1_setup.sql`) → postflight. Cổng giữ buổi đã xác minh chỉ đọc ngày 15/12 (mục dưới); chạy lại đối chiếu md5 ngay trước khi migrate.
@@ -21,7 +23,7 @@ Nhánh `feat/nop-bai-dot1` (xếp trên `content/dh2-chang1` @396a71e8). Thiết
 `db/exam_attempts_v1_rollback.sql`: gỡ RPC; giữ bảng + điểm nếu đã có dữ liệu. Trả `accepts` về `quiz`.
 
 ## Đã kiểm / chưa kiểm
-- Đã: DB trên cụm PG17 tạm (`scripts/test-exam-attempts-db.sh`), 789 test class-social (gồm 15 test mới), Chrome thật trên bản thử với máy chủ giả (`scripts/dh2/xem-truoc/kiem-nop-bai.mjs`, 14 bước).
+- Đã: DB trên cụm PG17 tạm (`scripts/test-exam-attempts-db.sh`), test class-social (gồm 18 test của đợt 1), Chrome thật trên bản thử với máy chủ giả (`scripts/dh2/xem-truoc/kiem-nop-bai.mjs`, 22 bước, gồm làm lại 6 lượt, mất mạng, lịch sử của Thầy).
 - Chưa: production, tài khoản thật, thiết bị thật (iPhone/Android), app đóng gói.
 - Câu hỏi trắc nghiệm cũ (`quiz`) giữ nguyên, chưa ghi lượt làm.
 

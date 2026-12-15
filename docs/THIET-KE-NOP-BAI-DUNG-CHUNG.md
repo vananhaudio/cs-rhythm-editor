@@ -13,7 +13,7 @@ Mọi thay đổi CSDL đều là thêm vào; dữ liệu cũ không sửa, khô
 
 | Yêu cầu | Đã có | Còn thiếu |
 |---|---|---|
-| 1. Trắc nghiệm tự chấm | Máy chủ chấm một/nhiều đáp án, đáp án ở bảng chỉ máy chủ đọc (`lt_answer_checkpoint`) | Điểm, giới hạn một lượt, lưu câu đã chọn |
+| 1. Trắc nghiệm tự chấm | Máy chủ chấm một/nhiều đáp án, đáp án ở bảng chỉ máy chủ đọc (`lt_answer_checkpoint`) | Điểm, lưu câu đã chọn; câu kiểm tra làm lại KHÔNG giới hạn (xem Q5 đã đổi) |
 | 1. Có âm thanh, hình | Giao diện đã viết ở nhánh Đệm hát 2 | Chưa lên `main` |
 | 2. Thực hành, tự luận | Bài trả → Hàng đợi Thầy → Đạt / Cần làm lại | Không |
 | 3. Gửi bài | Văn bản; link YouTube/TikTok/Facebook/ngoài | Ảnh, ghi âm, tệp âm thanh, video tải thẳng |
@@ -28,7 +28,7 @@ Mọi thay đổi CSDL đều là thêm vào; dữ liệu cũ không sửa, khô
 
 - Bảng mới `learning_attempts`: người học, khoá bài `C:<chương trình>:<buổi>:<id>`, lớp, **bản chụp câu hỏi**, câu trả lời (jsonb), đúng/sai, điểm, điểm tối đa, lượt thứ mấy, thời điểm. Chỉ ghi qua RPC.
 - `class_checkpoint_keys` thêm cột tuỳ chọn: điểm, số lượt tối đa, mẫu tham chiếu (tempo, số ô, vị trí Kick/Snare).
-- Câu kiểm tra có RPC riêng: chỉ chấm lượt đầu; gọi lại thì trả kết quả đã lưu. Máy chủ quyết, đổi máy không làm lại được.
+- Câu kiểm tra có RPC riêng, **làm lại không giới hạn** (Owner đổi 15/12): mỗi lượt là một dòng mới (không sửa/xoá), điểm hiện tại = lượt gần nhất, Thầy xem mọi lượt. Mỗi lần nộp mang `request_id`: nộp lại cùng mã (mạng đứt/bấm đúp/đổi máy) trả lượt đã lưu, không tạo lượt thừa.
 - Trắc nghiệm cũ giữ nguyên cách dùng, chỉ thêm việc ghi lượt làm.
 - Loại câu mới sau này (sắp xếp, gõ nhịp) dùng cùng bảng, chỉ thêm nhánh chấm. Chưa làm bây giờ.
 
@@ -97,7 +97,7 @@ Giao diện bài kiểm tra (`QuizCheckpoint`, `examScore`) đang ở nhánh `co
 | Q2 | Trần mỗi lần nộp | 5 ảnh (thu nhỏ còn 2000 px); ghi âm 5 phút; tệp âm thanh 20 MB |
 | Q3 | Giữ tệp bao lâu | Theo tài khoản; riêng video xét lại khi làm đợt 4 |
 | Q4 | Ai xem được tệp | Mặc định «Chỉ Thầy», học sinh tự chọn chia sẻ cho lớp. Bài kiểm tra luôn chỉ Thầy |
-| Q5 | Câu kiểm tra được làm mấy lần | Một lượt; Thầy mở lại được cho từng người |
+| Q5 | Câu kiểm tra được làm mấy lần | **Đã đổi 15/12 theo Owner:** không giới hạn; học sinh tự bấm «Làm lại», không cần Thầy mở; lưu đủ lịch sử (đáp án, điểm, thời gian); mặc định hiện lượt gần nhất. (Đề xuất ban đầu «một lượt + Thầy mở lại» đã bỏ.) |
 | Q6 | Điểm có chặn mở buổi kế không | Không; giữ luật Đạt như hiện nay |
 
 ## 7. Ngoài phạm vi

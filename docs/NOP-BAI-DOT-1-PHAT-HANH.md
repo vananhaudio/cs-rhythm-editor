@@ -1,12 +1,12 @@
 # Nộp bài dùng chung — Đợt 1: phương án PHÁT HÀNH và KHÔI PHỤC
 
 Trạng thái 15/12/2026: **chuẩn bị xong, CHƯA chạy migration, CHƯA phát hành.** Chờ Owner nghiệm thu giao diện bản thử, rồi một lần duyệt tổng thể.
-Chức năng: xem `NOP-BAI-DOT-1.md`. Phạm vi đã chốt: giữ nguyên phân quyền giáo viên hiện tại (`is_teacher()`), chưa phân quyền theo lớp; không đợt 2.
+Chức năng: xem `NOP-BAI-DOT-1.md` (làm lại không giới hạn từ 15/12 theo Owner: bảng điểm chỉ thêm dòng, không sửa/xoá; hàm «Thầy mở lại» đã bỏ). Phạm vi đã chốt: giữ nguyên phân quyền giáo viên hiện tại (`is_teacher()`), chưa phân quyền theo lớp; không đợt 2.
 
 ## 1. Gói phát hành
 | Phần | Nguồn | Ghi chú |
 |---|---|---|
-| SQL | `db/exam_attempts_v1_{preflight,setup,postflight,rollback}.sql` | Thuần bổ sung: bảng `learning_exam_attempts`, cột `class_checkpoint_keys.reference`, 4 RPC `lt_*exam*`. KHÔNG thay hàm cũ nào. |
+| SQL | `db/exam_attempts_v1_{preflight,setup,postflight,rollback}.sql` | Thuần bổ sung: bảng `learning_exam_attempts`, cột `class_checkpoint_keys.reference`, 3 RPC `lt_answer_exam` / `lt_exam_state` / `lt_exam_results`. KHÔNG thay hàm cũ nào. |
 | Web | nhánh `release/nop-bai-dot1` @ `771f8989` (xếp trên main a1b4a5c3) | CHỈ mã + SQL. KHÔNG có nội dung DH2, KHÔNG có thay đổi ký âm trống (`LessonScore`), không `src/data`. |
 | Nội dung | phiên Giáo trình Đệm hát 2 | Câu 1–2 đổi `accepts` `quiz`→`exam` + khoá đáp án vào `class_checkpoint_keys` (ngoài git). **Việc của phiên giáo trình, làm SAU cùng**. |
 | App | gộp phát hành app cùng đợt 2–3 | Đợt này KHÔNG cần app mới để an toàn (xem mục 3). |
@@ -20,12 +20,16 @@ Mỗi bước có **kiểm tự động** và **điều kiện DỪNG**. Bất k
 1. **Preflight** `prod-db.py query db/exam_attempts_v1_preflight.sql` ⇒ `GATE = PASS` (đã PASS ngày 15/12). DỪNG nếu STOP.
 2. **Dryrun** `prod-db.py dryrun db/exam_attempts_v1_setup.sql --lock-timeout 3s` ⇒ không lỗi. DỪNG nếu lỗi/timeout.
 3. **Migrate** `prod-db.py migrate db/exam_attempts_v1_setup.sql --confirm wojmdilyflffvdtpovmq --lock-timeout 3s`. Chỉ có `ALTER TABLE class_checkpoint_keys ADD COLUMN` (khoá ngắn) — không tạo policy nên không khoá `auth.users`/`storage`. Lỗi lock ⇒ thử lại tối đa 3 lần cách 30 giây rồi DỪNG.
-4. **Postflight** `db/exam_attempts_v1_postflight.sql` ⇒ PASS; **md5 6 hàm cũ KHÔNG đổi**; đếm hàng 4 bảng cũ không giảm; `has_function_privilege('anon', 4 RPC, 'execute')` = false; `learning_exam_attempts` bật RLS, 0 policy, 0 grant. DỪNG nếu sai ⇒ chạy rollback SQL (mục 4).
+4. **Postflight** `db/exam_attempts_v1_postflight.sql` ⇒ PASS; **md5 6 hàm cũ KHÔNG đổi**; đếm hàng 4 bảng cũ không giảm; `has_function_privilege('anon', 3 RPC, 'execute')` = false; `learning_exam_attempts` bật RLS, 0 policy, 0 grant. DỪNG nếu sai ⇒ chạy rollback SQL (mục 4).
 5. **Web:** hợp nhất `release/nop-bai-dot1` vào `main` (không force) sau khi chạy lại trên nhánh: `tsc` (trừ lỗi môi trường `@capacitor/app`), `npm run test:class-social` (789), `npm run test:class-mobile` (64), `bash scripts/test-exam-attempts-db.sh`. Đẩy `main` ⇒ Netlify tự deploy. Kiểm: trang `timming.vananhaudio.com` trả 200; bundle mới được phục vụ (tên chunk đổi, có chuỗi `lt_answer_exam`); soát bằng mắt một buổi SOLO (hiển thị bài cũ không đổi). DỪNG nếu deploy lỗi/trang trắng ⇒ khôi phục deploy trước (mục 4).
 6. **Nội dung (phiên giáo trình):** xuất bản Câu 1–2 `accepts:['exam']` + khoá trong MỘT giao dịch (mẫu `prod-migrations/solo01-buoi02-quiz` ở repo private: chặn md5 cũ + chặn khi đã có bài nộp, tự kiểm sau ghi). Postflight `exam_attempts_v1_postflight.sql` phải PASS (không còn câu `exam` thiếu khoá/điểm). **Chưa chạy bước này khi chưa có khoá đáp án và chưa được phiên giáo trình/Owner chốt.**
-7. **Nghiệm thu sau phát hành (Owner):** làm thử bằng tài khoản thật trên web và app thật (tôi KHÔNG giả danh học viên, KHÔNG ghi bài thử vào production). Việc cần Owner: mở Buổi 1, làm Câu 1–2 bằng tài khoản học viên thử, xem bảng điểm bằng tài khoản Thầy.
+7. **Nghiệm thu sau phát hành (Owner):** làm thử bằng tài khoản thật trên web và app thật (tôi KHÔNG giả danh học viên, KHÔNG ghi bài thử vào production). Việc cần Owner: mở Buổi 1, làm Câu 1–2 bằng tài khoản học viên thử (thử «Làm lại» vài lần), xem điểm + lịch sử bằng tài khoản Thầy.
 
 Thứ tự DB → Web → Nội dung đảm bảo: DB mới không ai gọi; web mới không đổi gì khi chưa có câu `exam`; nội dung đi sau cùng nên lúc đó mọi tầng đã sẵn sàng.
+
+## 2b. Ghi chú vận hành sau khi đổi quy định lượt
+- Dữ liệu chỉ tăng (mỗi lượt một dòng, vài trăm byte). Học sinh chưa có quyền ghi/sửa/xoá bảng; không có cách xoá lượt qua giao diện.
+- Khôi phục không còn thao tác «mở lại»: nếu cần xoá điểm sai do lỗi dữ liệu đề, xử lý bằng SQL có kiểm soát (Owner duyệt), không qua app.
 
 ## 3. Tương thích app cũ đã đóng gói (đã kiểm 15/12)
 - Dựng mã đúng bản đã phát hành (main a1b4a5c3 = 1.8.1) trên cùng bản thử, đề có `accepts:['exam']` — kiểm bằng Chrome thật: app cũ **không vỡ trang**, Câu 1–2 chỉ hiện «Bài trả này sẽ mở khi có công cụ nộp bài phù hợp», **không có ô chọn/nút Xác nhận nào**, bấm thử mọi nút **không ghi lượt nào** ở máy chủ, không lỗi JavaScript.
@@ -36,7 +40,7 @@ Thứ tự DB → Web → Nội dung đảm bảo: DB mới không ai gọi; web
 ## 4. KHÔI PHỤC (thứ tự ngược)
 1. **Nội dung:** trả `accepts` Câu 1–2 về `quiz` bằng `rollback.sql` của gói nội dung (private). Học sinh đã có điểm vẫn giữ điểm trong bảng.
 2. **Web:** Netlify → Deploys → Publish deploy trước đó (tức thì, không cần build); hoặc `git revert` merge commit trên main. Chỉ lùi web khi web lỗi; DB giữ nguyên được vì không ai gọi.
-3. **DB:** `prod-db.py migrate db/exam_attempts_v1_rollback.sql --confirm wojmdilyflffvdtpovmq` — gỡ 4 RPC; **giữ** bảng `learning_exam_attempts` và cột `reference` nếu đã có dữ liệu (không mất điểm của học sinh); chỉ xoá hẳn khi bảng rỗng. Đã kiểm trên cụm tạm: rollback ×2 an toàn, cài lại được, md5 hàm cũ khớp sau rollback.
+3. **DB:** `prod-db.py migrate db/exam_attempts_v1_rollback.sql --confirm wojmdilyflffvdtpovmq` — gỡ 3 RPC; **giữ** bảng `learning_exam_attempts` và cột `reference` nếu đã có dữ liệu (không mất điểm của học sinh); chỉ xoá hẳn khi bảng rỗng. Đã kiểm trên cụm tạm: rollback ×2 an toàn, cài lại được, md5 hàm cũ khớp sau rollback.
 4. **Khẩn cấp (chỉ 1 việc cần làm ngay):** nếu câu kiểm tra gây hại cho học sinh ⇒ bước 1 (đưa câu về `quiz`) là đủ để chặn mọi lượt mới.
 
 ## 5. Ngoài phạm vi đợt 1
