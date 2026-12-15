@@ -9,6 +9,7 @@ import {
   type StudentKind, type TeacherKind, type ThreadDetail, type ThreadStatus, type Verdict, type Visibility,
 } from './ltModel'
 import { fetchAttachments } from './mediaApi'
+import { fetchGrades } from './gradeApi'
 import { toJourneyItem, type JourneyItem, type JourneyRow } from './feedModel'
 
 export type Result<T> = { ok: true; value: T } | { ok: false; message: string }
@@ -87,6 +88,10 @@ export async function fetchThread(threadId: string): Promise<Result<ThreadDetail
     if (t && t.checkpoint && t.events.some(e => e.authorRole === 'student')) {
       const att = await fetchAttachments(t.id)
       if (att.length) t.events = t.events.map(e => ({ ...e, attachments: att.filter(a => a.eventId === e.id) }))
+    }
+    if (t && t.checkpoint && t.events.some(e => e.authorRole === 'teacher')) {
+      const gr = await fetchGrades(t.id)
+      if (gr.length) t.events = t.events.map(e => { const g = gr.find(x => x.responseEventId === e.id); return g ? { ...e, grade: g } : e })
     }
     return t ? { ok: true, value: t } : { ok: false, message: ltErrorText({ message: 'LT_NOT_FOUND' }) }
   } catch (e) {

@@ -87,7 +87,10 @@ create or replace function public.lt_grade(
   p_body      text     default null,
   p_verdict   text     default null,
   p_tag_ids   bigint[] default '{}',
-  p_resources jsonb    default '[]'::jsonb
+  p_resources jsonb    default '[]'::jsonb,
+  p_media_url text     default null,
+  p_media_provider text default null,
+  p_external_media_id text default null
 )
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -135,7 +138,7 @@ begin
   -- Người học cũ (app cũ) chỉ thấy chữ: nhận xét trống → ghi điểm vào lời nhắn.
   v_resp := public.lt_respond(p_thread_id, 'teacher_feedback',
               case when v_body = '' then 'Đã chấm: ' || trim(trailing '.' from trim(trailing '0' from v_total::text)) || '/' || v_max::int::text || ' điểm.' else v_body end,
-              p_verdict, p_tag_ids, p_resources, null, null, null);
+              p_verdict, p_tag_ids, p_resources, p_media_url, p_media_provider, p_external_media_id);
   insert into public.learning_grades (thread_id, submission_event_id, response_event_id, grader_user_id, checkpoint_id, rubric, scores, total, max_total, comment, verdict)
   values (v_thread.id, v_sub, v_resp, v_uid, v_thread.checkpoint_id, v_rubric, v_clean, v_total, v_max, v_body, p_verdict)
   returning id into v_grade;
@@ -159,9 +162,9 @@ begin
 end $$;
 
 revoke all on function public.cl_checkpoint_rubric(uuid, int, text) from public, anon, authenticated;
-revoke all on function public.lt_grade(uuid, jsonb, text, text, bigint[], jsonb), public.lt_grades(uuid) from public, anon;
-grant execute on function public.lt_grade(uuid, jsonb, text, text, bigint[], jsonb), public.lt_grades(uuid) to authenticated;
+revoke all on function public.lt_grade(uuid, jsonb, text, text, bigint[], jsonb, text, text, text), public.lt_grades(uuid) from public, anon;
+grant execute on function public.lt_grade(uuid, jsonb, text, text, bigint[], jsonb, text, text, text), public.lt_grades(uuid) to authenticated;
 comment on table public.learning_grades is 'submission_rubric_v1: kết quả chấm theo tiêu chí (chỉ thêm dòng)';
-comment on function public.lt_grade(uuid, jsonb, text, text, bigint[], jsonb) is 'submission_rubric_v1: Thầy chấm theo tiêu chí + lt_respond trong một giao dịch';
+comment on function public.lt_grade(uuid, jsonb, text, text, bigint[], jsonb, text, text, text) is 'submission_rubric_v1: Thầy chấm theo tiêu chí + lt_respond trong một giao dịch';
 comment on function public.lt_grades(uuid) is 'submission_rubric_v1: kết quả chấm của một thread (chủ + Thầy)';
 notify pgrst, 'reload schema';

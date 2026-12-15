@@ -126,6 +126,7 @@ export default function ThreadPage({ threadId, isTeacher, onBack, onOpenQueue, o
       {t.isMine && !closed && cp?.classId && cpCanResubmit && (compose
         ? <StudentComposer key={compose} lessonId={`cp-${t.id}`} kinds={['submission']} initialKind="submission" isNewThread={false}
             visibilities={visibilityChoices(true)} title={`Trả lại bài ${cp.checkpointId}`}
+            rubric={def?.rubric ?? null}
             media={cpMedia.image || cpMedia.audio ? cpMedia : undefined}
             submitMedia={i => submitWithMedia({ classId: cp.classId!, sessionNo: cp.sessionNo, checkpointId: cp.checkpointId, ...i })}
             sendEvent={i => submitCheckpoint({ classId: cp.classId!, sessionNo: cp.sessionNo, checkpointId: cp.checkpointId, body: i.body, mediaUrl: i.mediaUrl })}
@@ -143,7 +144,7 @@ export default function ThreadPage({ threadId, isTeacher, onBack, onOpenQueue, o
         ))}
 
       {t.canRespond && !t.isHidden && (
-        <TeacherComposer threadId={t.id} events={t.events} allowKho onSent={reload} isCheckpoint={!!t.checkpoint} miraDraft={miraDraft} onMiraDraft={reportMiraDraft} />
+        <TeacherComposer threadId={t.id} events={t.events} allowKho onSent={reload} isCheckpoint={!!t.checkpoint} miraDraft={miraDraft} onMiraDraft={reportMiraDraft} rubric={def?.rubric ?? null} />
       )}
       {isTeacher && (
         <div className="lt-actions">

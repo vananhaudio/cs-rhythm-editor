@@ -319,6 +319,7 @@ function SessionContent({ state, s, onReload, onOpenThread, focus, regionFocus, 
       <StudentComposer lessonId={`cp-${state.classId}-${key}`} kinds={['submission']} initialKind="submission"
         isNewThread={!st?.thread} visibilities={['class', 'private']} title={cp.exam ? `Nộp bài kiểm tra · câu ${cp.exam.no}` : `Trả bài ${cp.id}`}
         placeholder="Viết ngắn gọn bạn đã làm được gì, chỗ nào còn vướng." requireMedia={!modes.text && !modes.image && !modes.audio} allowMedia={modes.video}
+        rubric={cp.rubric ?? null}
         media={modes.image || modes.audio ? { image: modes.image, audio: modes.audio } : undefined}
         submitMedia={i => submitWithMedia({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, ...i })}
         sendEvent={i => submitCheckpoint({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, body: i.body, mediaUrl: i.mediaUrl, visibility: i.visibility })}

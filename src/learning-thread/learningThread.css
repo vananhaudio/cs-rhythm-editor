@@ -269,3 +269,19 @@ textarea.lt-input { resize: vertical; min-height: 88px; line-height: 1.5; }
 .lt-zoom { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
 .lt-zoom img { max-width: 100%; max-height: 80vh; border-radius: 8px; }
 .lt-zoom .lt-btn { background: #fff; color: #111; }
+
+/* ── Chấm theo tiêu chí (đợt 3) ── */
+.lt-grade { margin-top: 8px; border: 1px solid var(--lt-border); border-radius: 12px; background: var(--lt-bg); padding: 6px 10px; max-width: 360px; }
+.lt-grade table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.lt-grade th { text-align: left; font-weight: 600; padding: 4px 0; color: var(--lt-t1); }
+.lt-grade td { text-align: right; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.lt-grade small { color: var(--lt-t2); }
+.lt-grade tfoot th, .lt-grade tfoot td { border-top: 1px solid var(--lt-border); padding-top: 6px; font-size: 15px; }
+.lt-rubric { display: flex; flex-direction: column; gap: 6px; border: 1.5px solid var(--lt-border); border-radius: 12px; padding: 10px; background: var(--lt-bg); }
+.lt-rubric legend { font-size: 13px; font-weight: 800; color: var(--lt-t2); padding: 0 4px; }
+.lt-rubric-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.lt-rubric-row label { font-size: 14px; flex: 1; min-width: 0; }
+.lt-rubric-row small { display: block; color: var(--lt-t2); font-size: 12px; }
+.lt-rubric-row input { width: 76px; text-align: center; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--lt-border); border-radius: 10px; background: var(--lt-surface); color: var(--lt-t1); }
+.lt-rubric-total { display: flex; justify-content: space-between; align-items: center; font-weight: 800; gap: 8px; flex-wrap: wrap; }
+.lt-rubric-info { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--lt-t2); }

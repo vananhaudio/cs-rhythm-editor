@@ -8,6 +8,8 @@ import { submitStudentEvent } from './ltApi'
 import MediaPicker from './MediaPicker'
 import { discardDraft, newRequestId, submitWithMedia, type Result } from './mediaApi'
 import { summaryLine, type DraftFile } from './mediaModel'
+import { fmtScore } from './gradeModel'
+import type { RubricCriterion } from '../lesson/lessonTypes'
 import { MAX_EVENT_BODY, VISIBILITY_HINT, VISIBILITY_LABEL, checkBody, type StudentKind, type Visibility } from './ltModel'
 
 const KIND_TEXT: Record<StudentKind, { title: string; placeholder: string; send: string }> = {
@@ -24,7 +26,7 @@ const KIND_TEXT: Record<StudentKind, { title: string; placeholder: string; send:
 }
 
 export default function StudentComposer({ lessonId, kinds, initialKind, isNewThread, onSent, onCancel, sendEvent = submitStudentEvent,
-  visibilities = ['community', 'private'], placeholder, requireMedia = false, allowMedia = true, title, media: mediaAllow, submitMedia }: {
+  visibilities = ['community', 'private'], placeholder, requireMedia = false, allowMedia = true, title, media: mediaAllow, submitMedia, rubric }: {
   /** khoá của nơi trả bài (lessonId của bài học, hoặc khoá checkpoint) — server không nhận giá trị này từ đây */
   lessonId: string
   /** loại được phép theo cấu hình bài (server vẫn kiểm lại) */
@@ -44,6 +46,8 @@ export default function StudentComposer({ lessonId, kinds, initialKind, isNewThr
   /** bài trả chỉ nhận văn bản → ẩn ô liên kết video */
   allowMedia?: boolean
   title?: string
+  /** tiêu chí chấm công khai: học sinh biết trước Thầy chấm theo gì */
+  rubric?: RubricCriterion[] | null
   /** bài trả nhận ảnh / âm thanh → hiện bộ chọn tệp; `submitMedia` nộp qua kho riêng + lt_submit_media */
   media?: { image: boolean; audio: boolean }
   submitMedia?: (i: { body: string; files: DraftFile[]; requestId: string; trash: DraftFile[]; visibility?: Visibility; onProgress: (d: number, t: number) => void }) => Promise<Result<{ threadId: string }>>
@@ -114,6 +118,12 @@ export default function StudentComposer({ lessonId, kinds, initialKind, isNewThr
       </label>}
       {allowMedia && urlError && <p className="lt-error" role="alert">{urlError}</p>}
       {allowMedia && media && <ExternalMediaView media={media} title="Xem trước video" />}
+      {rubric && rubric.length > 0 && (
+        <div className="lt-note" aria-label="Tiêu chí chấm">
+          <b>Thầy chấm theo {rubric.length} tiêu chí ({fmtScore(rubric.reduce((a, c) => a + c.diem, 0))} điểm):</b>
+          <ul className="lt-rubric-info">{rubric.map(c => <li key={c.id}>{c.ten} — {c.diem} điểm{c.goiY ? ` · ${c.goiY}` : ''}</li>)}</ul>
+        </div>
+      )}
       {mediaAllow && submitMedia && (
         <fieldset className="lt-field" style={{ border: 'none', margin: 0, padding: 0 }}>
           <legend style={{ padding: 0, marginBottom: 4 }}>Ảnh / âm thanh <small>(không bắt buộc)</small></legend>

@@ -182,6 +182,8 @@ export type ThreadEvent = {
   createdAt: string
   /** Tệp ảnh / âm thanh của lượt nộp (nạp riêng bằng fetchAttachments) */
   attachments?: import('./mediaApi').AttachmentView[]
+  /** Kết quả chấm theo tiêu chí gắn với lượt phản hồi này (nạp riêng bằng fetchGrades) */
+  grade?: import('./gradeModel').GradeView
 }
 
 /** Ngữ cảnh bài trả checkpoint (server đóng dấu): chương trình · buổi · checkpoint · lớp lúc nộp. */
@@ -437,6 +439,10 @@ const LT_ERROR_TEXT: Record<string, string> = {
   LT_MEDIA_STRAY: 'Có tệp thừa chưa dọn. Hãy bấm Gửi lại.',
   LT_MEDIA_PATH: 'Tệp không hợp lệ. Hãy chọn lại.',
   LT_MEDIA_INVALID: 'Tệp không hợp lệ. Hãy chọn lại.',
+  LT_BAD_SCORES: 'Điểm chưa hợp lệ: mỗi tiêu chí từ 0 đến mức tối đa, bước 0,5, và phải chấm đủ mọi tiêu chí.',
+  LT_NO_RUBRIC: 'Bài trả này chưa có tiêu chí chấm. Hãy tải lại trang.',
+  LT_NO_SUBMISSION: 'Học viên chưa có lượt nộp để chấm.',
+  LT_BAD_VERDICT: 'Kết luận chưa hợp lệ.',
   LT_BAD_REQUEST: 'Lượt gửi chưa hợp lệ. Hãy tải lại trang.',
 }
 

@@ -8,7 +8,7 @@ with rub as (
   cross join lateral jsonb_array_elements(c.blocks) x(b)
   where jsonb_typeof(x.b) = 'object' and x.b ->> 'kind' = 'checkpoint' and x.b ? 'rubric'
 ), fn(sig, auth_ok) as (
-  values ('public.lt_grade(uuid,jsonb,text,text,bigint[],jsonb)', true), ('public.lt_grades(uuid)', true), ('public.cl_checkpoint_rubric(uuid,integer,text)', false)
+  values ('public.lt_grade(uuid,jsonb,text,text,bigint[],jsonb,text,text,text)', true), ('public.lt_grades(uuid)', true), ('public.cl_checkpoint_rubric(uuid,integer,text)', false)
 ), checks as (
   select 'object'::text as section, f.sig as item, case when to_regprocedure(f.sig) is not null then 'present' else 'absent' end as detail,
          case when to_regprocedure(f.sig) is not null then 'OK' else 'STOP' end as status from fn f

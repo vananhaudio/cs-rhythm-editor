@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AttachmentView } from './mediaApi'
 import { fmtDuration } from './mediaModel'
+import { fmtScore, type GradeView } from './gradeModel'
 import ExternalMediaView from '../class-social/media/ExternalMediaView'
 import LinkedText from './LinkedText'
 import { parseExternalMedia } from '../class-social/media/parseExternalMedia'
@@ -87,6 +88,22 @@ export function Attachments({ items }: { items: AttachmentView[] }) {
   )
 }
 
+/** Điểm từng tiêu chí + tổng của MỘT lần chấm (bản chụp tiêu chí lúc chấm). */
+export function GradeCard({ g }: { g: GradeView }) {
+  return (
+    <div className="lt-grade" role="group" aria-label={`Kết quả chấm ${fmtScore(g.total)} trên ${fmtScore(g.maxTotal)}`}>
+      <table>
+        <tbody>
+          {g.rubric.map(c => (
+            <tr key={c.id}><th scope="row">{c.ten}</th><td>{fmtScore(g.scores[c.id] ?? 0)}<small>/{fmtScore(c.diem)}</small></td></tr>
+          ))}
+        </tbody>
+        <tfoot><tr><th scope="row">Tổng điểm</th><td><b>{fmtScore(g.total)}</b><small>/{fmtScore(g.maxTotal)}</small></td></tr></tfoot>
+      </table>
+    </div>
+  )
+}
+
 function EventItem({ e, label, now, canModerate, canReport, onModerate, onOpenProfile }: {
   e: ThreadEvent
   label: string
@@ -119,6 +136,7 @@ function EventItem({ e, label, now, canModerate, canReport, onModerate, onOpenPr
           </div>
           {e.body && <p className="lt-ev-body"><LinkedText text={e.body} /></p>}
           {e.attachments && e.attachments.length > 0 && <Attachments items={e.attachments} />}
+          {e.grade && <GradeCard g={e.grade} />}
           {parsed?.ok && <ExternalMediaView media={parsed.media} title={`Video · ${label} · ${e.author.name}`} />}
           {e.tags.length > 0 && (
             <ul className="cs-tags" aria-label="Thẻ kiến thức">{e.tags.map(t => <li key={t.id} className="cs-tag">#{t.name}</li>)}</ul>
