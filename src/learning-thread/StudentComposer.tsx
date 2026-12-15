@@ -1,10 +1,13 @@
 // Học sinh Trả bài / Hỏi bài NGAY TẠI BÀI ĐANG HỌC. Không chọn khoá/bài/lớp — server đã biết từ lessonId
 // và tự đóng dấu danh tính. Chỉ cần: loại (theo cấu hình bài), video (tuỳ chọn), nội dung, và lần đầu: ai được xem.
 // Lỗi → GIỮ nguyên chữ đang gõ; chống gửi đúp.
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ExternalMediaView from '../class-social/media/ExternalMediaView'
 import { MEDIA_ERROR_TEXT, parseExternalMedia } from '../class-social/media/parseExternalMedia'
 import { submitStudentEvent } from './ltApi'
+import MediaPicker from './MediaPicker'
+import { discardDraft, newRequestId, submitWithMedia, type Result } from './mediaApi'
+import { summaryLine, type DraftFile } from './mediaModel'
 import { MAX_EVENT_BODY, VISIBILITY_HINT, VISIBILITY_LABEL, checkBody, type StudentKind, type Visibility } from './ltModel'
 
 const KIND_TEXT: Record<StudentKind, { title: string; placeholder: string; send: string }> = {
@@ -21,7 +24,7 @@ const KIND_TEXT: Record<StudentKind, { title: string; placeholder: string; send:
 }
 
 export default function StudentComposer({ lessonId, kinds, initialKind, isNewThread, onSent, onCancel, sendEvent = submitStudentEvent,
-  visibilities = ['community', 'private'], placeholder, requireMedia = false, allowMedia = true, title }: {
+  visibilities = ['community', 'private'], placeholder, requireMedia = false, allowMedia = true, title, media: mediaAllow, submitMedia }: {
   /** khoá của nơi trả bài (lessonId của bài học, hoặc khoá checkpoint) — server không nhận giá trị này từ đây */
   lessonId: string
   /** loại được phép theo cấu hình bài (server vẫn kiểm lại) */
@@ -41,6 +44,9 @@ export default function StudentComposer({ lessonId, kinds, initialKind, isNewThr
   /** bài trả chỉ nhận văn bản → ẩn ô liên kết video */
   allowMedia?: boolean
   title?: string
+  /** bài trả nhận ảnh / âm thanh → hiện bộ chọn tệp; `submitMedia` nộp qua kho riêng + lt_submit_media */
+  media?: { image: boolean; audio: boolean }
+  submitMedia?: (i: { body: string; files: DraftFile[]; requestId: string; trash: DraftFile[]; visibility?: Visibility; onProgress: (d: number, t: number) => void }) => Promise<Result<{ threadId: string }>>
 }) {
   const [kind, setKind] = useState<StudentKind>(kinds.includes(initialKind) ? initialKind : kinds[0])
   const [body, setBody] = useState('')
@@ -49,6 +55,21 @@ export default function StudentComposer({ lessonId, kinds, initialKind, isNewThr
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const inFlight = useRef(false)
+  const [files, setFiles] = useState<DraftFile[]>([])
+  const [progress, setProgress] = useState<string | null>(null)
+  const trash = useRef<DraftFile[]>([])
+  const requestId = useRef(newRequestId())
+  const live = useRef({ files, sent: false })
+  live.current.files = files
+  const usedSlots = [...files.map(f => f.slot), ...trash.current.map(f => f.slot)]
+  const addFile = (f: DraftFile) => { setFiles(p => [...p, f]); setError(null) }
+  const removeFile = (f: DraftFile) => {
+    setFiles(p => p.filter(x => x.id !== f.id))
+    if (f.uploaded) trash.current.push(f)
+    URL.revokeObjectURL(f.previewUrl)
+  }
+  // rời khỏi form mà chưa gửi → dọn tệp đã lên kho (không để rác)
+  useEffect(() => () => { if (!live.current.sent) void discardDraft(live.current.files, trash.current, requestId.current) }, [])
 
   const parsed = useMemo(() => (url.trim() ? parseExternalMedia(url) : null), [url])
   const media = parsed?.ok ? parsed.media : null
@@ -58,14 +79,20 @@ export default function StudentComposer({ lessonId, kinds, initialKind, isNewThr
   const submit = async () => {
     if (inFlight.current) return
     if (urlError) { setError(urlError); return }
-    if (requireMedia && !media) { setError('Bài trả này cần liên kết video.'); return }
-    const chk = checkBody(body, !!media)
+    const hasFiles = files.length > 0
+    if (requireMedia && !media && !hasFiles) { setError('Bài trả này cần liên kết video, ảnh hoặc âm thanh.'); return }
+    if (hasFiles && media) { setError('Mỗi lần nộp chọn MỘT cách: ảnh/âm thanh hoặc liên kết video. Hãy bỏ liên kết hoặc bỏ tệp.'); return }
+    const chk = hasFiles ? { ok: true as const, body: body.trim() } : checkBody(body, !!media)
     if (!chk.ok) { setError(chk.error); return }
     inFlight.current = true; setSending(true); setError(null)
-    const r = await sendEvent({ lessonId, kind, body: chk.body, mediaUrl: url, visibility: isNewThread ? visibility : undefined })
-    inFlight.current = false; setSending(false)
+    const r = hasFiles && submitMedia
+      ? await submitMedia({ body: chk.body, files, requestId: requestId.current, trash: trash.current, visibility: isNewThread ? visibility : undefined,
+          onProgress: (d, t) => setProgress(d < t ? `Đang tải lên ${d}/${t}…` : 'Đang gửi bài…') })
+      : await sendEvent({ lessonId, kind, body: chk.body, mediaUrl: url, visibility: isNewThread ? visibility : undefined })
+    inFlight.current = false; setSending(false); setProgress(null)
     if (!r.ok) { setError(r.message); return }
-    setBody(''); setUrl('')
+    files.forEach(f => URL.revokeObjectURL(f.previewUrl))
+    setBody(''); setUrl(''); setFiles([]); requestId.current = newRequestId(); trash.current = []; live.current.files = []
     onSent(r.value.threadId)
   }
 
@@ -87,6 +114,12 @@ export default function StudentComposer({ lessonId, kinds, initialKind, isNewThr
       </label>}
       {allowMedia && urlError && <p className="lt-error" role="alert">{urlError}</p>}
       {allowMedia && media && <ExternalMediaView media={media} title="Xem trước video" />}
+      {mediaAllow && submitMedia && (
+        <fieldset className="lt-field" style={{ border: 'none', margin: 0, padding: 0 }}>
+          <legend style={{ padding: 0, marginBottom: 4 }}>Ảnh / âm thanh <small>(không bắt buộc)</small></legend>
+          <MediaPicker allow={mediaAllow} files={files} usedSlots={usedSlots} disabled={sending} onAdd={addFile} onRemove={removeFile} />
+        </fieldset>
+      )}
       <label className="lt-field">
         <span>Nội dung</span>
         <textarea className="lt-input" rows={4} maxLength={MAX_EVENT_BODY} placeholder={placeholder ?? text.placeholder}
@@ -106,8 +139,8 @@ export default function StudentComposer({ lessonId, kinds, initialKind, isNewThr
       {error && <p className="lt-error" role="alert">{error}</p>}
       <div className="lt-compose-foot">
         {onCancel && <button type="button" className="lt-btn is-ghost" onClick={onCancel} disabled={sending}>Huỷ</button>}
-        <button type="submit" className="lt-btn is-primary" disabled={sending || (!body.trim() && !media) || (requireMedia && !media)} aria-busy={sending}>
-          {sending ? 'Đang gửi…' : text.send}
+        <button type="submit" className="lt-btn is-primary" disabled={sending || (!body.trim() && !media && files.length === 0) || (requireMedia && !media && files.length === 0)} aria-busy={sending}>
+          {sending ? (progress ?? 'Đang gửi…') : files.length ? `${text.send} (${summaryLine(files)})` : text.send}
         </button>
       </div>
     </form>

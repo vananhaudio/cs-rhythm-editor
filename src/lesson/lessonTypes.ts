@@ -142,6 +142,9 @@ export type LessonSectionBody =
 /** Cách học viên chứng minh đã đạt. V1 chạy được: text, video_link. Các loại còn lại để dành (chưa có hạ tầng). */
 export type CheckpointAccept = 'text' | 'video_link' | 'image' | 'audio' | 'quiz' | 'exam' | 'interaction'
 
+/** Tiêu chí chấm của MỘT bài trả (đợt 3): công khai cho học sinh thấy trước khi nộp. Thầy chấm từng tiêu chí 0..diem. */
+export interface RubricCriterion { id: string; ten: string; diem: number; goiY?: string }
+
 export interface CheckpointSection {
   kind: 'checkpoint'
   id: string                  // '4.1' — khớp ^[0-9A-Za-z][0-9A-Za-z._-]{0,15}$, KHÔNG trùng trong cùng buổi
@@ -149,6 +152,8 @@ export interface CheckpointSection {
   prompt?: string             // yêu cầu cụ thể: cần chứng minh điều gì
   required?: boolean          // mặc định true — đủ mọi checkpoint bắt buộc ĐẠT = xong buổi
   accepts?: CheckpointAccept[]
+  /** Tiêu chí chấm (đợt 3). Không có = Thầy chỉ nhận xét + Đạt/Làm lại như trước. Tổng điểm = tổng `diem` các tiêu chí. */
+  rubric?: RubricCriterion[]
   /** Bài trả TRẮC NGHIỆM tự chấm (accepts: ['quiz']) hoặc CÂU KIỂM TRA tự chấm một lượt (accepts: ['exam'] + exam) — docs/QUIZ-CHECKPOINT-V1.md, docs/THIET-KE-NOP-BAI-DUNG-CHUNG.md.
    *  CHỈ câu hỏi + lựa chọn + gợi ý. ĐÁP ÁN KHÔNG BAO GIỜ nằm ở đây (blocks công khai với học viên): đáp án ở server. */
   quiz?: CheckpointQuiz

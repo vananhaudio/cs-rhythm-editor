@@ -180,6 +180,8 @@ export type ThreadEvent = {
   tags: { id: number; name: string }[]
   isHidden: boolean
   createdAt: string
+  /** Tệp ảnh / âm thanh của lượt nộp (nạp riêng bằng fetchAttachments) */
+  attachments?: import('./mediaApi').AttachmentView[]
 }
 
 /** Ngữ cảnh bài trả checkpoint (server đóng dấu): chương trình · buổi · checkpoint · lớp lúc nộp. */
@@ -425,6 +427,17 @@ const LT_ERROR_TEXT: Record<string, string> = {
   LT_QUIZ_NOT_READY: 'Câu trắc nghiệm này chưa sẵn sàng chấm. Thầy sẽ cập nhật sớm.',
   LT_NOT_EXAM: 'Câu này không phải câu kiểm tra. Hãy tải lại trang.',
   LT_EMPTY: 'Hãy viết nội dung hoặc dán liên kết video.',
+  LT_MEDIA_COUNT: 'Mỗi lần nộp tối đa 5 ảnh và 1 bản ghi âm.',
+  LT_MEDIA_SIZE: 'Có tệp quá lớn (ảnh tối đa 10 MB, âm thanh tối đa 20 MB).',
+  LT_MEDIA_DURATION: 'Bản ghi âm dài quá 5 phút.',
+  LT_MEDIA_TYPE: 'Có tệp thuộc định dạng chưa hỗ trợ.',
+  LT_MEDIA_NOT_ACCEPTED: 'Bài trả này không nhận loại tệp bạn chọn.',
+  LT_MEDIA_MISSING: 'Có tệp chưa tải lên được. Hãy bấm Gửi lại.',
+  LT_MEDIA_MISMATCH: 'Tệp tải lên không khớp. Hãy bỏ tệp đó và chọn lại.',
+  LT_MEDIA_STRAY: 'Có tệp thừa chưa dọn. Hãy bấm Gửi lại.',
+  LT_MEDIA_PATH: 'Tệp không hợp lệ. Hãy chọn lại.',
+  LT_MEDIA_INVALID: 'Tệp không hợp lệ. Hãy chọn lại.',
+  LT_BAD_REQUEST: 'Lượt gửi chưa hợp lệ. Hãy tải lại trang.',
 }
 
 export function ltErrorText(err: { message?: string; code?: string; status?: number } | null | undefined, online = true): string {

@@ -7,12 +7,14 @@ import { ArrowLeft, ListChecks } from 'lucide-react'
 import './styles'
 import { fetchLessonStates, fetchThread, moderate, setVisibility } from './ltApi'
 import { submitCheckpoint } from '../classLearning/progressApi'
+import { submitWithMedia } from './mediaApi'
+import { mediaKindsOf } from './mediaModel'
 import { useMiraDraftFor } from '../mira-grading/draftContext'
 import { VISIBILITY_LABEL, canAsk, canSubmit, otherVisibility, visibilityChoices, type LessonThreadState, type StudentKind, type ThreadDetail, type ThreadEvent } from './ltModel'
 import ThreadView from './ThreadView'
 import StudentComposer from './StudentComposer'
 import TeacherComposer from './TeacherComposer'
-import CheckpointPromptCard from './CheckpointPromptCard'
+import CheckpointPromptCard, { useCheckpointDef } from './CheckpointPromptCard'
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; thread: ThreadDetail }
 
@@ -82,6 +84,8 @@ export default function ThreadPage({ threadId, isTeacher, onBack, onOpenQueue, o
   const kinds: StudentKind[] = lesson ? [...(canSubmit(lesson) ? ['submission' as const] : []), ...(canAsk(lesson) ? ['question' as const] : [])] : []
   // Bài trả checkpoint: Trả lại khi Thầy đã phản hồi / yêu cầu làm lại (server vẫn kiểm quyền + buổi đã mở).
   const cp = t.checkpoint
+  const def = useCheckpointDef(cp)
+  const cpMedia = (() => { const k = mediaKindsOf(def?.accepts); const text = !!def?.accepts.includes('text'); return { image: k.image && text, audio: k.audio && text } })()
   const cpCanResubmit = !!cp?.classId && (t.status === 'needs_retry' || t.status === 'teacher_responded')
 
   const run = async (f: () => Promise<{ ok: boolean; message?: string }>) => {
@@ -122,6 +126,8 @@ export default function ThreadPage({ threadId, isTeacher, onBack, onOpenQueue, o
       {t.isMine && !closed && cp?.classId && cpCanResubmit && (compose
         ? <StudentComposer key={compose} lessonId={`cp-${t.id}`} kinds={['submission']} initialKind="submission" isNewThread={false}
             visibilities={visibilityChoices(true)} title={`Trả lại bài ${cp.checkpointId}`}
+            media={cpMedia.image || cpMedia.audio ? cpMedia : undefined}
+            submitMedia={i => submitWithMedia({ classId: cp.classId!, sessionNo: cp.sessionNo, checkpointId: cp.checkpointId, ...i })}
             sendEvent={i => submitCheckpoint({ classId: cp.classId!, sessionNo: cp.sessionNo, checkpointId: cp.checkpointId, body: i.body, mediaUrl: i.mediaUrl })}
             onSent={() => { setCompose(null); reload() }} onCancel={() => setCompose(null)} />
         : <div className="lt-actions"><button type="button" className="lt-btn is-primary" onClick={() => setCompose('submission')}>Trả lại</button></div>)}

@@ -31,6 +31,8 @@ export default function DeleteAccountPage() {
     setDeleting(true)
     setError('')
     try {
+      // Dọn tệp bài nộp (ảnh/ghi âm) trong kho riêng tư trước — kho không tự xoá theo tài khoản. Lỗi không chặn việc xoá tài khoản.
+      try { const { purgeMySubmissionFiles } = await import('./learning-thread/mediaApi'); await purgeMySubmissionFiles() } catch { /* bỏ qua */ }
       const { error: rpcError } = await supabase.rpc('delete_my_account')
       if (rpcError) {
         console.error('Xóa tài khoản lỗi:', rpcError.message)

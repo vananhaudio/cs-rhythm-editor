@@ -26,6 +26,7 @@ import { clearContentCache, getContentCache } from '../../classLearning/contentC
 import { pad2, sessionPhase, type SessionState } from '../../classLearning/progress'
 import StudentComposer from '../../learning-thread/StudentComposer'
 import { answerCheckpoint, setSessionHold, submitCheckpoint } from '../../classLearning/progressApi'
+import { submitWithMedia } from '../../learning-thread/mediaApi'
 import { CheckpointStatusView, LockedNote, SessionStatusLine } from './LearnParts'
 import QuizCheckpoint from './QuizCheckpoint'
 import ExamQuestion from './ExamQuestion'
@@ -317,7 +318,9 @@ function SessionContent({ state, s, onReload, onOpenThread, focus, regionFocus, 
     const composer = composing === key ? (
       <StudentComposer lessonId={`cp-${state.classId}-${key}`} kinds={['submission']} initialKind="submission"
         isNewThread={!st?.thread} visibilities={['class', 'private']} title={cp.exam ? `Nộp bài kiểm tra · câu ${cp.exam.no}` : `Trả bài ${cp.id}`}
-        placeholder="Viết ngắn gọn bạn đã làm được gì, chỗ nào còn vướng." requireMedia={!modes.text} allowMedia={modes.video}
+        placeholder="Viết ngắn gọn bạn đã làm được gì, chỗ nào còn vướng." requireMedia={!modes.text && !modes.image && !modes.audio} allowMedia={modes.video}
+        media={modes.image || modes.audio ? { image: modes.image, audio: modes.audio } : undefined}
+        submitMedia={i => submitWithMedia({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, ...i })}
         sendEvent={i => submitCheckpoint({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, body: i.body, mediaUrl: i.mediaUrl, visibility: i.visibility })}
         onSent={() => { setComposing(null); onReload() }} onCancel={() => setComposing(null)} />
     ) : undefined

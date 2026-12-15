@@ -8,6 +8,7 @@ import {
   type LessonStateRow, type LessonThreadState, type MyThread, type MyThreadRow, type QueueItem, type QueueRow,
   type StudentKind, type TeacherKind, type ThreadDetail, type ThreadStatus, type Verdict, type Visibility,
 } from './ltModel'
+import { fetchAttachments } from './mediaApi'
 import { toJourneyItem, type JourneyItem, type JourneyRow } from './feedModel'
 
 export type Result<T> = { ok: true; value: T } | { ok: false; message: string }
@@ -83,6 +84,10 @@ export async function fetchThread(threadId: string): Promise<Result<ThreadDetail
     const { data, error, status } = await (await db()).rpc('lt_detail', { p_thread_id: threadId })
     if (error) return fail('detail', error, status)
     const t = toThreadDetail(data)
+    if (t && t.checkpoint && t.events.some(e => e.authorRole === 'student')) {
+      const att = await fetchAttachments(t.id)
+      if (att.length) t.events = t.events.map(e => ({ ...e, attachments: att.filter(a => a.eventId === e.id) }))
+    }
     return t ? { ok: true, value: t } : { ok: false, message: ltErrorText({ message: 'LT_NOT_FOUND' }) }
   } catch (e) {
     return fail('detail', e as Error)
