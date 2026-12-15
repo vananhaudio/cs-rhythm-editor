@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import YouTubeLesson, { getYouTubeId } from '../video/YouTubeLesson'
 
-const MAU = { bum: '#3979BD', chat: '#E9A023' }
+const MAU = { bum: '#3979BD', chat: '#E9A023', hihat: '#45977B' }
 const AN_TOAN = /^(https:\/\/|tai-nguyen\/)/
 
 /** **đậm** và *nghiêng* */
@@ -11,14 +11,14 @@ export function RichText({ text }: { text: string }) {
     : s.startsWith('**') ? <strong key={i}>{s.slice(2, -2)}</strong> : <em key={i}>{s.slice(1, -1)}</em>))}</>
 }
 
-export function DrumPhotos({ items, credit }: { items: { src: string; alt: string; dot: 'bum' | 'chat'; name: string }[]; credit?: string }) {
+export function DrumPhotos({ items, credit }: { items: { src: string; alt: string; dot: 'bum' | 'chat' | 'hihat'; name: string }[]; credit?: string }) {
   return (
     <figure className="lsn-drums">
       <div>
         {items.map((it) => (
           <div key={it.name} className="lsn-drum">
             {AN_TOAN.test(it.src) && <img src={it.src} alt={it.alt} />}
-            <span><i style={{ background: MAU[it.dot] }} />{it.name}</span>
+            <span>{it.dot === 'hihat' ? <b className="lsn-x" style={{ color: MAU.hihat }} aria-hidden="true">×</b> : <i style={{ background: MAU[it.dot] }} />}{it.name}</span>
           </div>
         ))}
       </div>
@@ -98,10 +98,13 @@ export const SACH_CSS = `
 .is-sach .lsn-tag{margin-top:8px;}
 .lsn-drums{margin:14px 0;text-align:center;}
 .lsn-drums>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px;margin:0 auto;}
+.lsn-drums>div:has(>.lsn-drum:only-child){grid-template-columns:minmax(0,460px);justify-content:center;}
+.lsn-drums>div:has(>.lsn-drum:only-child) img{max-width:460px;}
 .lsn-drum{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;}
 .lsn-drum img{width:100%;max-width:230px;aspect-ratio:1;object-fit:contain;}
 .lsn-drum span{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;}
 .lsn-drum i{width:18px;height:18px;border-radius:50%;display:inline-block;}
+.lsn-drum .lsn-x{width:18px;text-align:center;font-size:34px;line-height:18px;font-weight:700;display:inline-block;}
 .lsn-drums figcaption{font-size:11px;color:#8A859C;margin-top:6px;}
 .lsn-dots{margin:14px auto;max-width:520px;text-align:center;}
 .lsn-dots svg{width:100%;height:auto;display:block;}

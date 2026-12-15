@@ -184,7 +184,7 @@ export type StudyBlock =
   | { b: 'callout'; label: string; text: string }   // hộp nhấn (MỤC TIÊU, LỖI DỄ MẮC…)
   | { b: 'write'; label?: string; lines: number }   // chỗ trống để viết
   /** Ảnh nhạc cụ đặt cạnh nhau, dưới mỗi ảnh một chấm màu và tên. */
-  | { b: 'drums'; items: { src: string; alt: string; dot: 'bum' | 'chat'; name: string }[]; credit?: string }
+  | { b: 'drums'; items: { src: string; alt: string; dot: 'bum' | 'chat' | 'hihat'; name: string }[]; credit?: string }
   /** Một nút nghe đơn giản. */
   | { b: 'listen'; label: string; src: string }
   /** Chấm tròn trên trục phách: vị trí tính bằng phách (0 = đầu phách 1). Chát hàng trên, Bùm hàng dưới. */
