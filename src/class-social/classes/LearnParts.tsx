@@ -53,7 +53,9 @@ export function LockedNote({ sessions, s }: { sessions: SessionState[]; s: Sessi
 }
 
 /** Trạng thái + hành động tại checkpoint (người học). Composer do container cắm vào khi đang soạn. */
-export function CheckpointStatusView({ cp, supported, onSubmit, onView, composer }: {
+export function CheckpointStatusView({ cp, supported, onSubmit, onView, composer, exam }: {
+  /** câu của «Bài kiểm tra cuối buổi»: nút ghi «Nộp bài kiểm tra» */
+  exam?: boolean
   cp: CheckpointState | null
   /** loại nộp của checkpoint có chạy được ở V1 không (text / link video) */
   supported: boolean
@@ -70,7 +72,7 @@ export function CheckpointStatusView({ cp, supported, onSubmit, onView, composer
       {composer ?? (
         <div className="lt-actions">
           {ui.submit && (
-            <button type="button" className="lt-btn is-primary" onClick={onSubmit}>{ui.submit === 'first' ? 'TRẢ BÀI' : 'TRẢ LẠI'}</button>
+            <button type="button" className="lt-btn is-primary" onClick={onSubmit}>{ui.submit === 'first' ? (exam ? 'NỘP BÀI KIỂM TRA' : 'TRẢ BÀI') : (exam ? 'NỘP LẠI' : 'TRẢ LẠI')}</button>
           )}
           {ui.canView && cp.thread && (
             <button type="button" className={'lt-btn' + (ui.submit ? ' is-ghost' : '')} onClick={() => onView(cp.thread!.id)}>Xem cuộc trao đổi</button>

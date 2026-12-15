@@ -19,7 +19,8 @@ import '../../learning-thread/styles'
 import LessonDocument, { QuizOptionsStatic } from '../../lesson/LessonDocument'
 import { CheckpointSlot } from '../../lesson/checkpointSlot'
 import type { CheckpointSection, LessonDoc } from '../../lesson/lessonTypes'
-import { quizOf, submitModes, withTeacherPreview } from '../../lesson/checkpoint'
+import { ExamSummary } from './examScore'
+import { examOf, quizOf, submitModes, withTeacherPreview } from '../../lesson/checkpoint'
 import { fetchSessionContent } from '../../classLearning/api'
 import { clearContentCache, getContentCache } from '../../classLearning/contentCache'
 import { pad2, sessionPhase, type SessionState } from '../../classLearning/progress'
@@ -27,6 +28,9 @@ import StudentComposer from '../../learning-thread/StudentComposer'
 import { answerCheckpoint, setSessionHold, submitCheckpoint } from '../../classLearning/progressApi'
 import { CheckpointStatusView, LockedNote, SessionStatusLine } from './LearnParts'
 import QuizCheckpoint from './QuizCheckpoint'
+import ExamQuestion from './ExamQuestion'
+import ExamResults from './ExamResults'
+import { answerExam, fetchExamState, type ExamState } from '../../classLearning/examApi'
 import TeacherLockBar from './TeacherLockBar'
 import { takeCheckpointFocus, useClassLearning, type LearnReady } from './useClassLearning'
 
@@ -193,6 +197,13 @@ function SessionContent({ state, s, onReload, onOpenThread, focus, regionFocus, 
     onAskRegion: (parts, summary) => setAskRegion({ parts, summary }), regionFocus }), [focus, textFocus, textNote, regionFocus])
   const [load, setLoad] = useState<ContentLoad>({ status: 'loading' })
   const [rev, setRev] = useState(0)
+  // Điểm các câu kiểm tra tự chấm: LẤY TỪ MÁY CHỦ (theo tài khoản, đổi máy vẫn thấy). undefined = đang tải · null = chưa tải được
+  const [exam, setExam] = useState<ExamState | null | undefined>(undefined)
+  const loadExam = useCallback(async (): Promise<ExamState | null> => {
+    const r = await fetchExamState(state.classId, s.no)
+    setExam(r.ok ? r.value : null)
+    return r.ok ? r.value : null
+  }, [state.classId, s.no])
   const [composing, setComposing] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
@@ -244,20 +255,59 @@ function SessionContent({ state, s, onReload, onOpenThread, focus, regionFocus, 
     if (cp) requestAnimationFrame(() => document.getElementById(`bai-tra-${cp}`)?.scrollIntoView({ block: 'start' }))
   }, [load.status, state.classId, s.no])
 
+  const examCps = useMemo(() => (load.status === 'ready' ? load.doc.sections.filter((x): x is CheckpointSection => x.kind === 'checkpoint' && !!x.exam) : []), [load])
+  useEffect(() => { if (examCps.length > 0 && state.role === 'learner') void loadExam() }, [examCps.length, state.role, loadExam])
+
   const slot = useCallback((cp: CheckpointSection) => {
     if (cp.preview) return <PreviewSubmit />
     const quiz = quizOf(cp)
     if (state.role === 'teacher') {
-      return quiz
-        ? <><QuizOptionsStatic quiz={quiz} /><p className="lt-note">Trắc nghiệm tự chấm: học viên chọn và bấm Kiểm tra, máy chấm ngay — không vào Hàng đợi.</p></>
-        : <p className="lt-note">Học viên trả bài tại đây. Bài gửi về Hàng đợi Trả/Hỏi bài để chấm.</p>
+      return (
+        <>
+          {quiz
+            ? <><QuizOptionsStatic quiz={quiz} /><p className="lt-note">{cp.exam ? 'Câu kiểm tra tự chấm MỘT lượt: máy chấm và lưu điểm theo tài khoản — không vào Hàng đợi.' : 'Trắc nghiệm tự chấm: học viên chọn và bấm Kiểm tra, máy chấm ngay — không vào Hàng đợi.'}</p></>
+            : <p className="lt-note">Học viên trả bài tại đây. Bài gửi về Hàng đợi Trả/Hỏi bài để chấm.</p>}
+          {cp.exam && examCps[0]?.id === cp.id && (
+            <ExamResults classId={state.classId} sessionNo={s.no}
+              labelOf={Object.fromEntries(examCps.map(x => [x.id, `Câu ${x.exam!.no}`]))} />
+          )}
+        </>
+      )
     }
     const st = s.checkpoints.find(c => c.id === cp.id) ?? null
+    const ex = examOf(cp)
+    if (ex) {
+      if (exam === null) {
+        return (
+          <div className="lt-panel is-compact">
+            <p className="cs-form-error" role="alert">Chưa tải được kết quả của bạn. Lượt làm của bạn chưa bị tính.{' '}
+              <button type="button" className="lt-btn is-primary" onClick={() => void loadExam()}>Tải lại</button></p>
+          </div>
+        )
+      }
+      return (
+        <div className="lt-panel is-compact">
+          <ExamQuestion key={cp.id} cpId={`${state.classId}:${s.no}-${cp.id}`} quiz={ex.quiz} points={ex.points}
+            saved={exam === undefined ? undefined : exam.items.find(i => i.checkpointId === cp.id) ?? null}
+            onAnswer={async choices => {
+              const r = await answerExam({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, choices })
+              if (r.ok) void loadExam()
+              return r
+            }}
+            onReconcile={async () => {
+              const r = await fetchExamState(state.classId, s.no)
+              if (!r.ok) return undefined
+              setExam(r.value)
+              return r.value.items.find(i => i.checkpointId === cp.id) ?? null
+            }} />
+        </div>
+      )
+    }
     if (quiz) {
       // .lt-panel cấp biến màu --lt-p cho .lt-btn / .lt-chip (như nhánh Trả bài bên dưới); thiếu thì nút Kiểm tra trong suốt + chữ trắng = vô hình
       return (
         <div className="lt-panel is-compact">
-          <QuizCheckpoint cpId={`${s.no}-${cp.id}`} quiz={quiz} passedAt={st?.quizPassedAt ?? null} onPassed={onReload}
+          <QuizCheckpoint cpId={`${state.classId}:${s.no}-${cp.id}`} quiz={quiz} passedAt={st?.quizPassedAt ?? null} onPassed={onReload}
             onAnswer={choices => answerCheckpoint({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, choices })} />
         </div>
       )
@@ -266,18 +316,20 @@ function SessionContent({ state, s, onReload, onOpenThread, focus, regionFocus, 
     const key = `${s.no}:${cp.id}`
     const composer = composing === key ? (
       <StudentComposer lessonId={`cp-${state.classId}-${key}`} kinds={['submission']} initialKind="submission"
-        isNewThread={!st?.thread} visibilities={['class', 'private']} title={`Trả bài ${cp.id}`}
+        isNewThread={!st?.thread} visibilities={['class', 'private']} title={cp.exam ? `Nộp bài kiểm tra · câu ${cp.exam.no}` : `Trả bài ${cp.id}`}
         placeholder="Viết ngắn gọn bạn đã làm được gì, chỗ nào còn vướng." requireMedia={!modes.text} allowMedia={modes.video}
         sendEvent={i => submitCheckpoint({ classId: state.classId, sessionNo: s.no, checkpointId: cp.id, body: i.body, mediaUrl: i.mediaUrl, visibility: i.visibility })}
         onSent={() => { setComposing(null); onReload() }} onCancel={() => setComposing(null)} />
     ) : undefined
     return (
       <div className="lt-panel is-compact">
-        <CheckpointStatusView cp={st} supported={modes.supported} composer={composer}
+        {cp.exam && load.status === 'ready' && <ExamSummary toiDaThay={cp.exam.points} state={exam}
+          cau={examCps.flatMap(x => examOf(x) ? [{ id: x.id, so: x.exam!.no, points: x.exam!.points }] : [])} />}
+        <CheckpointStatusView exam={!!cp.exam} cp={st} supported={modes.supported} composer={composer}
           onSubmit={() => setComposing(key)} onView={onOpenThread} />
       </div>
     )
-  }, [state.role, state.classId, s.checkpoints, s.no, composing, onReload, onOpenThread])
+  }, [state.role, state.classId, s.checkpoints, s.no, composing, onReload, onOpenThread, load, exam, examCps, loadExam])
 
   if (load.status === 'loading') return <p className="cs-loading" role="status">Đang mở giáo trình…</p>
   if (load.status === 'error') {
