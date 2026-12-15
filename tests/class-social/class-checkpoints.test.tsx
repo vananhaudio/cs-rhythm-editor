@@ -146,8 +146,8 @@ test("kiểm giáo trình: id checkpoint hợp lệ + không trùng trong buổi
     { kind: "checkpoint", id: "4.4", title: "D", required: "yes" as never }, { kind: "checkpoint", id: "4.5", title: "E", accepts: ["fax" as never] },
   ]);
   assert.equal(bad.length, 5);
-  assert.deepEqual(submitModes({}), { text: true, video: true, supported: true });
-  assert.deepEqual(submitModes({ accepts: ["quiz"] }), { text: false, video: false, supported: false });
+  assert.deepEqual(submitModes({}), { text: true, video: true, image: false, audio: false, supported: true });
+  assert.deepEqual(submitModes({ accepts: ["quiz"] }), { text: false, video: false, image: false, audio: false, supported: false });
   assert.equal(checkpointAcceptsLabel(["audio", "image"]), "âm thanh, hình ảnh");
 });
 

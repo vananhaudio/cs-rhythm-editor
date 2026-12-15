@@ -50,7 +50,7 @@ test("khối trắc nghiệm công khai: câu hỏi · ≥ 2 lựa chọn · id 
   assert.equal(quizOf(Q({ accepts: ["quiz", "text"] })), null);
   // checkpoint 'quiz' chưa có câu hỏi: vẫn là "chưa hỗ trợ" như trước (không giả chức năng)
   assert.equal(quizOf({ accepts: ["quiz"] }), null);
-  assert.deepEqual(submitModes({ accepts: ["quiz"] }), { text: false, video: false, supported: false });
+  assert.deepEqual(submitModes({ accepts: ["quiz"] }), { text: false, video: false, image: false, audio: false, supported: false });
 });
 
 test("hiển thị TĨNH (trang công khai / in): câu hỏi + lựa chọn, không đánh dấu đúng/sai; /me: phần cắm thay lựa chọn", () => {
