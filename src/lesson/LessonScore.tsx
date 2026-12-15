@@ -73,6 +73,12 @@ const LYRIC_BAR = 395     // px/ô nhịp ở cỡ 1 cho ô 8 âm tiết — dư
     if (printingNow()) return { rows: barsPerRow, scale: 0.95 }
     // Chỉ ĐIỆN THOẠI (cạnh ngắn màn hình < 500px, dọc hoặc ngang). Máy tính bảng / desktop giữ cách cũ.
     const phone = Math.min(window.innerWidth, window.innerHeight) < 500
+    // Bài đệm có khuông slash: mỗi ô tới 8 tiếng kèm chữ Bùm / Chát → tối đa 2 ô mỗi dòng; bài dày nốt 1 ô.
+    if (tex.includes('\\staff{slash}')) {
+      const rows = w < 560 || tex.includes('\\track "Guitar dày"') ? 1 : 2
+      // Điện thoại: cỡ nhỏ hơn một chút để âm tiết trên liên ba, móc kép không dính nhau.
+      return { rows, scale: phone ? (w < 560 ? 0.8 : 0.95) : (w < 560 ? 0.95 : 1) }
+    }
     if (!phone) return w < 620 ? { rows: Math.min(2, barsPerRow), scale: 1 } : { rows: barsPerRow, scale: 0.95 }
     // Bản có LỜI: lời hát cỡ 12×scale px mà alphaTab xếp khoảng cách theo nốt, không theo bề rộng chữ —
     // âm tiết dài ("Đường" ~40px) cạnh nhau bị chồng. Đo trên Buổi 04: cỡ 1.1 chồng 11/83 cặp (dọc);
@@ -124,6 +130,19 @@ const LYRIC_BAR = 395     // px/ô nhịp ở cỡ 1 cho ô 8 âm tiết — dư
         const first = layoutFor(hostWidth())
         s.display.scale = first.scale
         s.display.barsPerRow = first.rows
+        // Ký âm bộ gõ (khuông 5 dòng, nhiều lớp Kick/Snare/Hi-hat): nhãn lớp cần thêm khoảng thở giữa các khuông,
+        // và hình một-vài ô được dàn đủ bề ngang. Chỉ tác động bản khai \instrument percussion — bản guitar giữ nguyên.
+        // Bài đệm (giai điệu + khuông tiết tấu slash): thêm khoảng thở giữa hai khuông, dàn đủ bề ngang.
+        if (tex.includes('\\staff{slash}')) { s.display.notationStaffPaddingTop = 8; s.display.justifyLastSystem = true }
+        // Điện thoại: chỉ LỜI của bài đệm thu nhỏ (hợp âm, nốt giữ nguyên) để âm tiết trên liên ba không dính nhau.
+        if (tex.includes('\\staff{slash}') && Math.min(window.innerWidth, window.innerHeight) < 500) {
+          s.display.resources.elementFonts.set(NotationElement.EffectLyrics, new at.model.Font('Times New Roman', 11.5, at.model.FontStyle.Italic))
+        }
+        if (tex.includes('\\instrument percussion')) {
+          s.display.notationStaffPaddingTop = 8
+          s.display.notationStaffPaddingBottom = 4
+          s.display.justifyLastSystem = true
+        }
         if (!applyExcerpt(s, first.rows)) { setState('error'); setErr('Đoạn nhạc không hợp lệ'); return }
         // alphaTab chừa mặc định 35px mỗi bên TRONG SVG ⇒ khuông hẹp hơn khung 70px. Điện thoại: lề trái/phải nhỏ lại
         // (khóa Sol/số nhịp vẫn có chỗ riêng bên trong khuông). Bản in/PDF và máy tính giữ nguyên.
