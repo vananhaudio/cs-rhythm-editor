@@ -21,7 +21,10 @@ const UA = {
   andZalo: 'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/AP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36 Zalo android/12100',
   desktop: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
 }
-const original = await (await fetch(URL_)).text()
+// Production đã BẬT L7 (cờ APP_PROMPT_*_RELEASED) nên HTML tải về đã có gợi ý: gỡ trước, để mỗi ca tự gắn đúng cấu hình cần thử.
+const original = (await (await fetch(URL_)).text())
+  .replace(/<script data-tva-app-prompt>[\s\S]*?<\/script>/g, '')
+  .replace(/<meta name="apple-itunes-app"[^>]*>/g, '')
 const browser = await puppeteer.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
