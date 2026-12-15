@@ -162,6 +162,8 @@ DECLARE
     'class_checkpoint_keys', 'learning_checkpoint_passes', 'learning_exam_attempts',
     -- Submission Media V1 (db/submission_media_v1_setup.sql): tệp nộp bài + sổ chống trùng — KHÔNG policy, chỉ qua RPC.
     'learning_attachments', 'learning_media_submissions', 'learning_media_release',
+    -- Submission Rubric V1 (db/submission_rubric_v1_setup.sql): kết quả chấm theo tiêu chí — KHÔNG policy, chỉ qua RPC.
+    'learning_grades',
     -- Class System Chat V1 (db/class_system_chat_v1_setup.sql): thông báo hệ thống — KHÔNG policy, chỉ qua RPC.
     -- Áp policy rộng = học sinh đọc thông báo của nhau và tự ghi thông báo "từ hệ thống".
     'class_system_notices', 'class_system_notice_reads',
