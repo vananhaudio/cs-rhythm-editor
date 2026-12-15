@@ -28,6 +28,14 @@ export function setCanonical(html: string, canonical: string): string {
   return html.replace(/<\/head>/i, () => `    ${tag}\n  </head>`)
 }
 
+/** Link chia sẻ riêng: robots noindex trong HTML (thay thẻ robots có sẵn, hoặc chèn trước </head>). */
+export function setNoindex(html: string): string {
+  const tag = '<meta name="robots" content="noindex, nofollow" />'
+  const re = /<meta\s+name="robots"[^>]*>/i
+  if (re.test(html)) return html.replace(re, () => tag)
+  return html.replace(/<\/head>/i, () => `    ${tag}\n  </head>`)
+}
+
 export function renderShareMeta(html: string, meta: ShareMeta | null, canonical: string): string {
   let out = setMeta(html, 'og:url', canonical)
   if (!meta || meta.visibility !== 'public') return out
@@ -40,6 +48,7 @@ export function renderShareMeta(html: string, meta: ShareMeta | null, canonical:
     // ảnh entity không chắc 1200x630 → bỏ kích thước cố định của ảnh mặc định
     out = out.replace(/<meta property="og:image:(width|height)"[^>]*>\s*/gi, '')
   }
+  if (meta.noindex) out = setNoindex(out)
   return out
 }
 
