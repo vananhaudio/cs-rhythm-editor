@@ -26,8 +26,7 @@ const EXAMPLES = [
   'Mở lớp DH1 khoá 16, thứ 3 19h, khai giảng 7/7',
 ]
 
-// Mật khẩu mặc định khi thầy không nói rõ — học sinh đổi sau trong app
-const DEFAULT_PW = '12345678'
+// Không có mật khẩu mặc định: thầy không nói rõ thì máy chủ tự sinh mật khẩu riêng cho từng người.
 
 // embedded: nhúng vào màn khác (ẩn header, nền phẳng) · onDone: gọi sau khi thầy DUYỆT thành công (để màn cha tải lại dữ liệu) · seedExamples: câu gợi ý theo ngữ cảnh
 export default function AiAssistant({ embedded = false, onDone, seedExamples }: { embedded?: boolean; onDone?: () => void; seedExamples?: string[] } = {}) {
@@ -73,10 +72,10 @@ export default function AiAssistant({ embedded = false, onDone, seedExamples }: 
     setBusy(true); setErr('')
     try {
       let body: any
-      if (proposal.type === 'students') body = { action: 'create', students: proposal.students.map(s => ({ ...s, password: (s.password || '').trim() || DEFAULT_PW })) }
+      if (proposal.type === 'students') body = { action: 'create', students: proposal.students.map(s => ({ ...s, password: (s.password || '').trim() })) }
       else if (proposal.type === 'group') body = { action: 'add_group', assignments: proposal.assignments }
       else if (proposal.type === 'group_remove') body = { action: 'remove_group', removals: proposal.removals }
-      else if (proposal.type === 'reset') body = { action: 'reset_password', resets: proposal.resets.map(r => ({ ...r, password: (r.password || '').trim() || DEFAULT_PW })) }
+      else if (proposal.type === 'reset') body = { action: 'reset_password', resets: proposal.resets.map(r => ({ ...r, password: (r.password || '').trim() })) }
       else body = { action: 'create_schedule', classes: proposal.classes }
       const { data, error } = await supabase.functions.invoke('admin-ai', { body })
       if (error) throw error
@@ -159,7 +158,7 @@ export default function AiAssistant({ embedded = false, onDone, seedExamples }: 
                   <div key={i} style={{ display: 'flex', gap: 12, padding: '8px 12px', fontSize: 13, borderTop: i ? `1px solid ${S.border}` : 'none' }}>
                     <span style={{ flex: 1, color: S.text1, fontWeight: 600 }}>{s.email}</span>
                     <span style={{ flex: 1, color: S.text2 }}>{s.full_name || <em style={{ color: S.text3 }}>tên từ email</em>}</span>
-                    <span style={{ color: S.text3 }}>mk: {s.password || DEFAULT_PW}{s.password ? '' : ' (mặc định)'}</span>
+                    <span style={{ color: S.text3 }}>mk: {s.password || 'tự sinh'}</span>
                   </div>
                 ))
                 : proposal.type === 'group'
@@ -182,7 +181,7 @@ export default function AiAssistant({ embedded = false, onDone, seedExamples }: 
                 ? proposal.resets.map((r, i) => (
                   <div key={i} style={{ display: 'flex', gap: 12, padding: '8px 12px', fontSize: 13, borderTop: i ? `1px solid ${S.border}` : 'none' }}>
                     <span style={{ flex: 1, color: S.text1, fontWeight: 600 }}>{r.studentEmail}</span>
-                    <span style={{ color: S.text3 }}>mk mới: {r.password || DEFAULT_PW}{r.password ? '' : ' (mặc định)'}</span>
+                    <span style={{ color: S.text3 }}>mk mới: {r.password || 'tự sinh'}</span>
                   </div>
                 ))
                 : proposal.classes.map((c, i) => (

@@ -94,7 +94,7 @@ const leadClassCode = (l: { class_name?: string | null }): string | null =>
   (l.class_name ?? '').match(/·\s*([A-Za-z0-9]+\.[A-Za-z0-9]+)\s*$/)?.[1]?.toUpperCase() ?? null
 
 // Mật khẩu mặc định khi tạo tài khoản từ duyệt đăng ký — học viên đổi sau trong app (đồng bộ AiAssistant)
-const DEFAULT_PW = '12345678'
+// Không có mật khẩu mặc định: để trống → admin-ai tự sinh mật khẩu riêng và trả về một lần.
 
 export default function LeadsManager() {
   const [leads, setLeads] = useState<Lead[]>([])
@@ -228,7 +228,7 @@ export default function LeadsManager() {
       let existed = false
       try {
         const { data: cr, error: crErr } = await supabase.functions.invoke('admin-ai',
-          { body: { action: 'create', students: [{ email, full_name: l.name, password: DEFAULT_PW }] } })
+          { body: { action: 'create', students: [{ email, full_name: l.name, password: '' }] } })
         if (crErr) throw crErr
         const r0 = cr?.results?.[0]
         if (r0?.ok) password = r0.password
@@ -246,7 +246,7 @@ export default function LeadsManager() {
         groupMsg = `\n• Vào lớp ${cls.code}` + (typeof g0.coursesGranted === 'number' ? ` — đã cấp khoá của lớp` : '') + (g0.warn ? `\n⚠ ${g0.warn}` : '')
       }
       setStatus(l.id, 'Đã duyệt')
-      alert(`✅ Duyệt xong cho ${l.name}:\n• Tài khoản: ${email}${existed ? ' (đã có từ trước — giữ nguyên mật khẩu cũ)' : ` · mật khẩu: ${password ?? DEFAULT_PW}`}${groupMsg}\n\nGửi thông tin đăng nhập cho học viên qua Zalo/điện thoại nhé.`)
+      alert(`✅ Duyệt xong cho ${l.name}:\n• Tài khoản: ${email}${existed ? ' (đã có từ trước — giữ nguyên mật khẩu cũ)' : ` · mật khẩu: ${password ?? '(không có — dùng “Quên mật khẩu”)'}`}${groupMsg}\n\nGửi thông tin đăng nhập cho học viên qua Zalo/điện thoại nhé.`)
     } catch (e) {
       alert('Duyệt lỗi: ' + ((e as Error)?.message || e))
     } finally { setApproving(null) }
@@ -261,7 +261,7 @@ export default function LeadsManager() {
     let existed = false
     try {
       const { data: cr, error: crErr } = await supabase.functions.invoke('admin-ai',
-        { body: { action: 'create', students: [{ email, full_name: l.name, password: DEFAULT_PW }] } })
+        { body: { action: 'create', students: [{ email, full_name: l.name, password: '' }] } })
       if (crErr) throw crErr
       const r0 = cr?.results?.[0]
       if (r0?.ok) password = r0.password

@@ -39,6 +39,35 @@ function trimExcerptBottom(api: any, host: HTMLElement | null) {
   host.style.overflow = 'hidden'
 }
 
+const MAU_LANG = '#77728A'
+/** Dấu lặng của khuông trống (nhận theo màu riêng): cỡ 72%, giữ nguyên tâm nên vị trí theo phách và dòng kẻ không đổi. */
+function thuNhoLang(host: HTMLElement | null) {
+  host?.querySelectorAll<SVGGraphicsElement>(`[fill="${MAU_LANG}"] text, text[fill="${MAU_LANG}"]`).forEach((t) => {
+    if (t.dataset.nho) return
+    t.dataset.nho = '1'
+    const b = t.getBBox()
+    if (!b.width) { delete t.dataset.nho; return }
+    const x = b.x + b.width / 2, y = Number(t.getAttribute('y') || 0)
+    t.setAttribute('transform', `translate(${x} ${y}) scale(0.72) translate(${-x} ${-y})`)
+  })
+}
+
+/** Drum Sheet dưới giai điệu: mọi chữ «Bùm» / «Chát» của một dòng nhạc về CÙNG MỘT hàng để đọc nhẩm liền mạch.
+ *  (alphaTab xếp chữ của hai bè thành hai hàng, thứ tự đổi theo từng ô; mỗi ô có thể nằm trong một mảnh SVG riêng.) */
+function motHangChu(host: HTMLElement | null) {
+  const chu = [...(host?.querySelectorAll<SVGTextElement>('.at-surface text') ?? [])]
+    .filter((t) => /^(Bùm|Chát)$/.test(t.textContent?.trim() ?? ''))
+    .map((t) => ({ t, y: t.getBoundingClientRect().top }))
+    .sort((a, b) => a.y - b.y)
+  for (let i = 0; i < chu.length;) {
+    let j = i + 1
+    while (j < chu.length && chu[j].y - chu[j - 1].y < 30) j++      // cùng một dòng nhạc
+    const day = chu[j - 1].y
+    for (const c of chu.slice(i, j)) if (day - c.y > 0.5) c.t.setAttribute('y', String(Number(c.t.getAttribute('y')) + day - c.y))
+    i = j
+  }
+}
+
 export default function LessonScore({ tex, barsPerRow = 4, zoomable = true, shareKey, excerpt, onExcerpt, excerptContext = 'full' }: Props) {
   const ctxModeRef = useRef(excerptContext); ctxModeRef.current = excerptContext   // eslint-disable-line react-hooks/refs -- chỉ đọc trong callback khắc
   const share = useContext(ScoreShareSlot)
@@ -71,8 +100,18 @@ const LYRIC_BAR = 395     // px/ô nhịp ở cỡ 1 cho ô 8 âm tiết — dư
   const printingNow = () => !!document.querySelector('.lsn-paper.is-printing')
   const layoutFor = (w: number) => {
     if (printingNow()) return { rows: barsPerRow, scale: 0.95 }
+    // Drum Sheet làm quen: một ô, khắc to hơn để người học lớn tuổi nhìn rõ đầu nốt
+    if (tex.startsWith('// mau-bum-chat')) return { rows: 1, scale: w < 560 ? 1.15 : 1.4 }
     // Chỉ ĐIỆN THOẠI (cạnh ngắn màn hình < 500px, dọc hoặc ngang). Máy tính bảng / desktop giữ cách cũ.
     const phone = Math.min(window.innerWidth, window.innerHeight) < 500
+    // Bài đệm có khuông slash: mỗi ô tới 8 tiếng kèm chữ Bùm / Chát → tối đa 2 ô mỗi dòng; bài dày nốt 1 ô.
+    if (laBaiDem) {
+      const rows = w < 560 || tex.includes('\\track "Guitar dày"') ? 1 : 2
+      // Điện thoại: cỡ nhỏ hơn một chút để âm tiết trên liên ba, móc kép không dính nhau.
+      // Hi-hat dày (chùm 3, 4: 12–16 tiếng một ô) dưới giai điệu ép các cột nốt sát nhau → lời hát chồng nhau; chỉ riêng khối này thu nhỏ thêm.
+      const dayHH = tex.includes('"Hi-Hat (closed)"')
+      return { rows, scale: phone ? (dayHH ? (w < 560 ? 0.66 : 0.8) : (w < 560 ? 0.8 : 0.95)) : (w < 560 ? 0.95 : 1) }
+    }
     if (!phone) return w < 620 ? { rows: Math.min(2, barsPerRow), scale: 1 } : { rows: barsPerRow, scale: 0.95 }
     // Bản có LỜI: lời hát cỡ 12×scale px mà alphaTab xếp khoảng cách theo nốt, không theo bề rộng chữ —
     // âm tiết dài ("Đường" ~40px) cạnh nhau bị chồng. Đo trên Buổi 04: cỡ 1.1 chồng 11/83 cặp (dọc);
@@ -84,6 +123,10 @@ const LYRIC_BAR = 395     // px/ô nhịp ở cỡ 1 cho ô 8 âm tiết — dư
     return { rows: Math.min(3, barsPerRow), scale: 1.1 }
   }
   const hasLyrics = tex.includes('\\lyrics')
+  // Bài đệm = giai điệu + một khuông tiết tấu bên dưới (gạch chéo, hoặc Drum Sheet «// trong-nhac»)
+  const laBaiDem = tex.includes('\\staff{slash}') || tex.startsWith('// trong-nhac')
+  // Drum Sheet tô màu (khuông mẫu «// mau-bum-chat» và khuông dưới giai điệu «// trong-nhac»)
+  const toMau = tex.startsWith('// mau-bum-chat') || tex.startsWith('// trong-nhac')
   // Trích đoạn: startBar/barCount (alphaTab 1.8.3, 1-based; số ô in ra và chỉ số boundsLookup giữ số gốc). Dải hỏng → false (không vẽ cả bản nhạc).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const applyExcerpt = (st: any, rows: number): boolean => {
@@ -124,6 +167,23 @@ const LYRIC_BAR = 395     // px/ô nhịp ở cỡ 1 cho ô 8 âm tiết — dư
         const first = layoutFor(hostWidth())
         s.display.scale = first.scale
         s.display.barsPerRow = first.rows
+        // Ký âm bộ gõ (khuông 5 dòng, nhiều lớp Kick/Snare/Hi-hat): nhãn lớp cần thêm khoảng thở giữa các khuông,
+        // và hình một-vài ô được dàn đủ bề ngang. Chỉ tác động bản khai \instrument percussion — bản guitar giữ nguyên.
+        // Bài đệm (giai điệu + khuông tiết tấu slash): thêm khoảng thở giữa hai khuông, dàn đủ bề ngang.
+        if (laBaiDem) { s.display.notationStaffPaddingTop = 8; s.display.justifyLastSystem = true }
+        // Điện thoại: chỉ LỜI của bài đệm thu nhỏ (hợp âm, nốt giữ nguyên) để âm tiết trên liên ba không dính nhau.
+        if (laBaiDem && Math.min(window.innerWidth, window.innerHeight) < 500) {
+          s.display.resources.elementFonts.set(NotationElement.EffectLyrics, new at.model.Font('Times New Roman', 11.5, at.model.FontStyle.Italic))
+        }
+        // Khuông mẫu Hi-hat có chữ đếm (1 i và a…): 16 tiếng trong một ô hẹp, chữ đếm cỡ mặc định dính nhau → thu nhỏ trên điện thoại.
+        else if (tex.startsWith('// mau-bum-chat') && tex.includes('lyrics') && Math.min(window.innerWidth, window.innerHeight) < 500) {
+          s.display.resources.elementFonts.set(NotationElement.EffectLyrics, new at.model.Font('Times New Roman', 11, at.model.FontStyle.Italic))
+        }
+        if (tex.includes('\\instrument percussion')) {
+          s.display.notationStaffPaddingTop = 8
+          s.display.notationStaffPaddingBottom = 4
+          s.display.justifyLastSystem = true
+        }
         if (!applyExcerpt(s, first.rows)) { setState('error'); setErr('Đoạn nhạc không hợp lệ'); return }
         // alphaTab chừa mặc định 35px mỗi bên TRONG SVG ⇒ khuông hẹp hơn khung 70px. Điện thoại: lề trái/phải nhỏ lại
         // (khóa Sol/số nhịp vẫn có chỗ riêng bên trong khuông). Bản in/PDF và máy tính giữ nguyên.
@@ -149,19 +209,38 @@ const LYRIC_BAR = 395     // px/ô nhịp ở cỡ 1 cho ô 8 âm tiết — dư
             if (t.textContent && t.textContent.includes('alphaTab')) t.style.display = 'none'
           })
         }
-        const mo = new MutationObserver(hideAttribution)
+        const mo = new MutationObserver(() => { hideAttribution(); if (toMau) thuNhoLang(hostRef.current); if (tex.startsWith('// trong-nhac')) motHangChu(hostRef.current) })
         mo.observe(hostRef.current, { childList: true, subtree: true })
         moRef.current = mo
 
         api.postRenderFinished.on(() => {
           if (dead) return
           hideAttribution()
+          if (toMau) thuNhoLang(hostRef.current)
+          if (tex.startsWith('// trong-nhac')) motHangChu(hostRef.current)
           // Trích đoạn nằm ngoài bản nhạc hiện tại → không có ô nào: báo lỗi nhẹ thay vì khung trống
           if (excerpt && !(api.renderer?.boundsLookup?.staffSystems?.length)) { setState('error'); setErr('Không có đoạn nhạc này'); return }
           if (excerpt) trimExcerptBottom(api, hostRef.current)
           setState('ready'); setTick(t => t + 1)
         })
         api.error.on((e: unknown) => { if (!dead) { setState('error'); setErr((e as Error)?.message ?? String(e)) } })
+        // Drum Sheet làm quen (chỉ bản khai «// mau-bum-chat»): tô ĐẦU NỐT Kick xanh, Snare vàng cam; còn lại trung tính.
+        if (toMau) api.scoreLoaded.on((score) => {
+          const mau: Record<number, string> = { 35: '#3979BD', 36: '#3979BD', 38: '#E9A023', 42: '#45977B' }
+          for (const track of score.tracks) for (const staff of track.staves) if (staff.isPercussion) for (const bar of staff.bars)
+            for (const voice of bar.voices) for (const beat of voice.beats) {
+            if (beat.isRest) {   // dấu lặng nhạt và (khi vẽ xong) nhỏ lại, để nốt Bùm – Chát nổi lên
+              beat.style = new at.model.BeatStyle()
+              beat.style.colors.set(at.model.BeatSubElement.StandardNotationRests, at.model.Color.fromJson(MAU_LANG))
+            }
+            for (const note of beat.notes) {
+              const c = mau[track.percussionArticulations[note.percussionArticulation]?.outputMidiNumber ?? note.percussionArticulation]
+              if (!c) continue
+              note.style = new at.model.NoteStyle()
+              note.style.colors.set(at.model.NoteSubElement.StandardNotationNoteHead, at.model.Color.fromJson(c))
+            }
+            }
+        })
         api.tex(tex)
       } catch (e) {
         if (!dead) { setState('error'); setErr((e as Error).message ?? String(e)) }

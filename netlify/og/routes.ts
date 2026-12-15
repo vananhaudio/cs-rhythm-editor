@@ -41,7 +41,7 @@ export const ROUTE_CLASSES: readonly RouteClass[] = [
   ...pages('private', true,
     '/me/stories', '/me/bands', '/me/broadcast', '/me/chat', '/me/friends', '/me/mira-owner', '/me/notices', '/me/queue', '/me/t', '/me/tools',
     '/admin', '/course', '/course-editor', '/editor', '/editorial', '/gp-editor', '/import', '/flow-migrate',
-    '/students', '/student', '/delete-account',
+    '/students', '/student', '/delete-account', '/dat-mat-khau',
     // Trang thử Rhythm Scroll — chỉ có ở `npm run dev` (import.meta.env.DEV), không vào bundle production.
     '/dev/rhythm-scroll', '/dev/rhythm-scroll-v1'),
 

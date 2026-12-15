@@ -159,7 +159,7 @@ DECLARE
     'learning_session_progress',
     -- Quiz Checkpoint V1 (db/quiz_checkpoint_v1_setup.sql): ĐÁP ÁN trắc nghiệm + kết quả ĐẠT — KHÔNG policy, chỉ server/RPC.
     -- Áp policy rộng = học sinh đọc được đáp án và tự ghi ĐẠT.
-    'class_checkpoint_keys', 'learning_checkpoint_passes',
+    'class_checkpoint_keys', 'learning_checkpoint_passes', 'learning_exam_attempts',
     -- Class System Chat V1 (db/class_system_chat_v1_setup.sql): thông báo hệ thống — KHÔNG policy, chỉ qua RPC.
     -- Áp policy rộng = học sinh đọc thông báo của nhau và tự ghi thông báo "từ hệ thống".
     'class_system_notices', 'class_system_notice_reads',

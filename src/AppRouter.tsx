@@ -66,6 +66,7 @@ export const NHIPPHACH_PATHS: readonly string[] = ['/nhipphach', '/musicxml-beat
 const NhipPhachGate = lazy(() => import('./nhipphach/NhipPhachGate'))
 // Class Social (cửa chính /me trên class.*) — chunk riêng, không nặng thêm bundle App học
 const ClassSocialPage = lazy(() => import('./class-social/ClassSocialPage'))
+const PasswordResetPage = lazy(() => import('./account/PasswordResetPage'))
 // Class Mobile V1 — khung ứng dụng 5 tab (chunk riêng): /classapp trên web; app native (bản build mới) mở khung này khi bật cờ (class-mobile/config.ts)
 const ClassMobilePage = lazy(() => import('./class-mobile/ClassMobilePage'))
 // Band — trang tuyển thành viên công khai /band/<slug> (một component cho mọi Band, dữ liệu từ server)
@@ -195,6 +196,9 @@ function AppRouterContent() {
   }
 
   const isTeacher = appUser?.role === 'teacher' || appUser?.role === 'admin'
+
+  // Tự đặt lại mật khẩu (khách chưa đăng nhập cũng vào được).
+  if (path === '/dat-mat-khau') return <Suspense fallback={null}><PasswordResetPage /></Suspense>
 
   if (path === '/thuvien' || path === '/thuvien/') {
     if (loading) return null

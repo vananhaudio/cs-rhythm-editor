@@ -232,10 +232,12 @@ export default function StudentOnboarding({ embed, onDeepChange }: { embed?: 'ho
   }
 
   const handleForgotPassword = async () => {
+    // Một đường duy nhất: trang đặt lại (link trong mail mở được ở mọi trình duyệt).
+    if (!IS_NATIVE_CAPACITOR) { window.location.assign('/dat-mat-khau'); return }
     if (!email) { setLoginError('Nhập email trước rồi bấm quên mật khẩu.'); return }
     setResetLoading(true)
     setLoginError('')
-    await supabase.auth.resetPasswordForEmail(email, { redirectTo: 'https://timming.vananhaudio.com' })
+    await supabase.auth.resetPasswordForEmail(email, { redirectTo: 'https://class.vananhaudio.com/dat-mat-khau' })
     setResetSent(true)
     setResetLoading(false)
   }

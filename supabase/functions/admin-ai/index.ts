@@ -169,6 +169,9 @@ async function requireTeacher(req: Request) {
   return { user, admin }
 }
 
+const WEAK = new Set(['123456', '1234567', '12345678', '123456789', '1234567890', '111111', '000000', '123123', 'password', 'matkhau', 'abc123'])
+const isWeakPassword = (pw: string) => pw.length < 8 || WEAK.has(pw.toLowerCase()) || /^(.)\1+$/.test(pw)
+
 function genPassword() {
   const chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   const arr = new Uint32Array(10); crypto.getRandomValues(arr)
@@ -252,6 +255,7 @@ async function createStudents(admin: ReturnType<typeof createClient>, students: 
     const emailFix = emailTypoFix(email)
     if (emailFix) { results.push({ email, ok: false, error: `email có vẻ gõ nhầm — ý thầy là ${emailFix}?` }); continue }
     const password = (s.password || '').trim() || genPassword()
+    if (isWeakPassword(password)) { results.push({ email, ok: false, error: 'mật khẩu quá dễ đoán — để trống để hệ thống tự sinh' }); continue }
     const full_name = (s.full_name || '').trim() || email.split('@')[0]
     try {
       const { data: created, error: cErr } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
@@ -355,6 +359,7 @@ async function resetPasswords(admin: ReturnType<typeof createClient>, resets: an
     try {
       if (!email) throw new Error('thiếu email')
       const password = (r.password || '').trim() || genPassword()
+      if (isWeakPassword(password)) throw new Error('mật khẩu quá dễ đoán — để trống để hệ thống tự sinh')
       const { data: stuRows } = await admin.from('edu_students').select('user_id,full_name').eq('email', email).limit(1)
       const stu = stuRows?.[0]
       if (!stu?.user_id) throw new Error('không tìm thấy học sinh với email này')

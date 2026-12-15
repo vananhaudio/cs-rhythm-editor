@@ -31,7 +31,7 @@ BEGIN
   END IF;
 
   UPDATE auth.users
-  SET encrypted_password = crypt('123456', gen_salt('bf'))
+  SET encrypted_password = crypt(encode(gen_random_bytes(24), 'base64'), gen_salt('bf'))  -- không có mật khẩu mặc định
   WHERE id = target_user_id;
 
   UPDATE app_users

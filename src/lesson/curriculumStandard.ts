@@ -21,7 +21,9 @@ export const SOLO01_TAIL: LessonSection['kind'][] = ['assignment', 'checklist', 
 export const SOLO01_MAX_VIDEO_CHECKPOINTS = 1
 
 /** Kiểm một buổi theo chuẩn SOLO01. sessionNo = số buổi thật (để kiểm id bài trả "N.x"). Trả danh sách vấn đề (rỗng = đạt). */
-export function solo01Problems(sections: LessonSection[], sessionNo: number): string[] {
+export function solo01Problems(allSections: LessonSection[], sessionNo: number): string[] {
+  // Phụ lục (appendix) nằm sau đuôi buổi, không tính vào khuôn và hoàn thành buổi.
+  const sections = allSections.filter(x => !x.appendix)
   const out: string[] = []
   sections.forEach((s, i) => {
     if (!KNOWN_SECTION_KINDS.includes(s.kind)) out.push(`Phần #${i + 1}: loại "${String(s.kind)}" không có trong khuôn — dùng loại sẵn có`)
@@ -30,7 +32,8 @@ export function solo01Problems(sections: LessonSection[], sessionNo: number): st
   })
   const body = sections.filter(s => !isCheckpoint(s)).map(s => s.kind)
   const head = body.slice(0, 3)
-  if (!head.includes('objectives')) out.push('Thiếu "objectives" (Sau buổi này học viên làm được) ở đầu buổi')
+  // bài trình bày như trang sách (`sach`) nói mục tiêu ngay trong lời mở đầu, không cần khối objectives riêng
+  if (!head.includes('objectives') && !sections[0]?.sach) out.push('Thiếu "objectives" (Sau buổi này học viên làm được) ở đầu buổi')
   const tail = body.slice(-SOLO01_TAIL.length)
   if (tail.join('>') !== SOLO01_TAIL.join('>')) out.push(`Đuôi buổi phải là ${SOLO01_TAIL.join(' → ')} (đang là ${tail.join(' → ') || 'trống'})`)
   out.push(...checkpointProblems(sections))

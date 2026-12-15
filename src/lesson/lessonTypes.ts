@@ -44,7 +44,12 @@ export interface StrumBar {
   beats: { frac: number; label?: string; act?: StrokeAct; dir?: Stroke; accent?: boolean }[][]
 }
 
-export type LessonSection =
+/** PHỤ LỤC: phần chuyên sâu của buổi. `appendix: true` ở MỌI loại phần; các phần phụ lục liền nhau nằm sau đuôi buổi,
+ *  được gom vào một khung mặc định THU GỌN, không tính vào hoàn thành buổi. Máy chưa cập nhật bỏ qua cờ và hiện như thường. */
+export type LessonSection = LessonSectionBody & { appendix?: boolean
+  /** Trình bày liền mạch như trang sách: các phần `sach` đứng cạnh nhau không viền, không cách; tiêu đề rỗng thì không in. */
+  sach?: boolean }
+export type LessonSectionBody =
   | { kind: 'objectives'; title?: string; items: string[] }
   /** Ôn lại: buổi trước đã có gì, buổi này chồng thêm gì */
   | {
@@ -135,7 +140,7 @@ export type LessonSection =
   | CheckpointSection
 
 /** Cách học viên chứng minh đã đạt. V1 chạy được: text, video_link. Các loại còn lại để dành (chưa có hạ tầng). */
-export type CheckpointAccept = 'text' | 'video_link' | 'image' | 'audio' | 'quiz' | 'interaction'
+export type CheckpointAccept = 'text' | 'video_link' | 'image' | 'audio' | 'quiz' | 'exam' | 'interaction'
 
 export interface CheckpointSection {
   kind: 'checkpoint'
@@ -144,9 +149,13 @@ export interface CheckpointSection {
   prompt?: string             // yêu cầu cụ thể: cần chứng minh điều gì
   required?: boolean          // mặc định true — đủ mọi checkpoint bắt buộc ĐẠT = xong buổi
   accepts?: CheckpointAccept[]
-  /** Bài trả TRẮC NGHIỆM tự chấm (accepts: ['quiz']) — Quiz Checkpoint V1 (docs/QUIZ-CHECKPOINT-V1.md).
+  /** Bài trả TRẮC NGHIỆM tự chấm (accepts: ['quiz']) hoặc CÂU KIỂM TRA tự chấm một lượt (accepts: ['exam'] + exam) — docs/QUIZ-CHECKPOINT-V1.md, docs/THIET-KE-NOP-BAI-DUNG-CHUNG.md.
    *  CHỈ câu hỏi + lựa chọn + gợi ý. ĐÁP ÁN KHÔNG BAO GIỜ nằm ở đây (blocks công khai với học viên): đáp án ở server. */
   quiz?: CheckpointQuiz
+  /** Câu của «Bài kiểm tra cuối buổi»: số câu và điểm tối đa. Câu trắc nghiệm của bài kiểm tra chỉ tính điểm lần xác nhận đầu. */
+  exam?: { no: number; points: number }
+  /** Đề thực hành nằm TRONG cùng khối bài kiểm tra: lời đề, bản nhạc, dòng hợp âm, bảng tiêu chí (một khối duy nhất cho câu). */
+  de?: { noiDung: string; tex: string; dong?: string; bang?: string[][] }
   /** CHỈ RUNTIME — khung XEM TRƯỚC giao diện Trả bài cho giáo viên khi buổi chưa có bài trả thật.
    *  KHÔNG bao giờ lưu trong class_lesson_content; không nộp được; không in. */
   preview?: boolean
@@ -159,6 +168,10 @@ export interface CheckpointQuiz {
   options: { id: string; text: string }[]
   /** hiện khi trả lời chưa đúng (không phải đáp án) */
   hint?: string
+  /** tiếng của đề (nút nghe) */
+  audio?: string
+  /** phương án bằng hình chấm Bùm / Chát, theo id lựa chọn */
+  figures?: Record<string, { kick: number[]; snare: number[] }>
 }
 
 /** Khối nội dung trong section 'study'. Ô '___' trong bảng = chỗ học viên tự điền. */
@@ -170,9 +183,17 @@ export type StudyBlock =
   | { b: 'table'; rows: string[][] }                 // hàng đầu = tiêu đề cột
   | { b: 'callout'; label: string; text: string }   // hộp nhấn (MỤC TIÊU, LỖI DỄ MẮC…)
   | { b: 'write'; label?: string; lines: number }   // chỗ trống để viết
+  /** Ảnh nhạc cụ đặt cạnh nhau, dưới mỗi ảnh một chấm màu và tên. */
+  | { b: 'drums'; items: { src: string; alt: string; dot: 'bum' | 'chat' | 'hihat'; name: string }[]; credit?: string }
+  /** Một nút nghe đơn giản. */
+  | { b: 'listen'; label: string; src: string }
+  /** Chấm tròn trên trục phách: vị trí tính bằng phách (0 = đầu phách 1). Chát hàng trên, Bùm hàng dưới. */
+  | { b: 'dots'; alt: string; kick: number[]; snare: number[]; say?: string }
   | { b: 'download'; title: string; note?: string; label: string; href: string  // tệp PDF tải về (href tuyệt đối https)
       /** PHIẾU THỰC HÀNH của buổi (Lesson để học · Worksheet để thực hành): bài có khối này thì KHÔNG hiện nút "Lưu PDF" cả bài. */
-      worksheet?: true }
+      worksheet?: true
+      /** href là video YouTube: bấm nghe mở trình phát NGAY TẠI CHỖ, không mở tab mới. Bản cũ bỏ qua cờ và hiện liên kết như thường. */
+      player?: true }
 
 export interface LessonDoc {
   meta: LessonMeta
