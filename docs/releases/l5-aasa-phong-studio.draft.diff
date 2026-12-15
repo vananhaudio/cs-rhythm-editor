@@ -1,0 +1,81 @@
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index 9ff1ab06..18a1f5aa 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -42,6 +42,7 @@
+                 <category android:name="android.intent.category.DEFAULT" />
+                 <category android:name="android.intent.category.BROWSABLE" />
+                 <data android:scheme="https" android:host="class.vananhaudio.com" android:pathPrefix="/teamlab/song/" />
++                <data android:scheme="https" android:host="class.vananhaudio.com" android:pathPattern="/teamlab/band/.*/room/studio/.*" />
+             </intent-filter>
+         </activity>
+ 
+diff --git a/public/.well-known/apple-app-site-association b/public/.well-known/apple-app-site-association
+index 29e5cf13..8a44b1fc 100644
+--- a/public/.well-known/apple-app-site-association
++++ b/public/.well-known/apple-app-site-association
+@@ -6,7 +6,9 @@
+         "components": [
+           { "/": "/teamlab/song/*", "?": { "embed": "?*" }, "exclude": true, "comment": "Trình phát nhúng không bao giờ mở app" },
+           { "/": "/teamlab/song/?*/?*", "exclude": true, "comment": "Đường dẫn con. KHÔNG viết */* : iOS loại luôn cả link bài hát" },
+-          { "/": "/teamlab/song/?*", "comment": "Bài hát TeamLab đã xuất bản" }
++          { "/": "/teamlab/song/?*", "comment": "Bài hát TeamLab đã xuất bản" },
++          { "/": "/teamlab/band/*", "?": { "embed": "?*" }, "exclude": true, "comment": "Trình phát nhúng không bao giờ mở app" },
++          { "/": "/teamlab/band/?*/room/studio/?*", "comment": "Phòng tập Studio (cần đăng nhập — app giữ đích qua đăng nhập). Trang Band công khai /teamlab/band/<slug> KHÔNG khớp" }
+         ]
+       }
+     ]
+diff --git a/src/deeplink/rules/deeplink-rules.json b/src/deeplink/rules/deeplink-rules.json
+index 04ac1659..729cf0e4 100644
+--- a/src/deeplink/rules/deeplink-rules.json
++++ b/src/deeplink/rules/deeplink-rules.json
+@@ -12,6 +12,6 @@
+   },
+   "routes": [
+     { "id": "publicSong", "since": "1.8.0", "pathPrefix": "/teamlab/song/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*", "paramMaxLength": 60 },
+-    { "id": "studioRoom", "since": "1.8.1", "pathPrefix": "/teamlab/band/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*/room/studio/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "paramMaxLength": 120, "associated": false }
++    { "id": "studioRoom", "since": "1.8.1", "pathPrefix": "/teamlab/band/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*/room/studio/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "paramMaxLength": 120, "associated": true, "aasaComponent": "/teamlab/band/?*/room/studio/?*", "androidPathPattern": "/teamlab/band/.*/room/studio/.*" }
+   ]
+ }
+diff --git a/tests/deeplink/native-config.test.ts b/tests/deeplink/native-config.test.ts
+index b3d6b194..6b9ccd05 100644
+--- a/tests/deeplink/native-config.test.ts
++++ b/tests/deeplink/native-config.test.ts
+@@ -6,8 +6,13 @@ import { APP_SCHEME, LINK_HOST } from '../../src/deeplink/resolveDeepLink.ts'
+ import { LINK_RULES } from '../../src/deeplink/classifyLink.ts'
+ 
+ const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+-// route có "associated": false = app MỞ được qua scheme riêng (tvaguitar://, nút trên web) nhưng CHƯA khai trong AASA/manifest (L5 — chỉ bật khi bản app đã công khai)
+-const prefixes = LINK_RULES.routes.filter(r => (r as { associated?: boolean }).associated !== false).map(r => r.pathPrefix).sort()
++// route có "associated": false (hiện không còn) = app MỞ được qua scheme riêng (tvaguitar://, nút trên web) nhưng CHƯA khai trong AASA/manifest (L5 — chỉ bật khi bản app đã công khai)
++type RouteX = { pathPrefix: string; associated?: boolean; aasaComponent?: string; androidPathPattern?: string }
++const assoc = (LINK_RULES.routes as RouteX[]).filter(r => r.associated !== false)
++// route khai mẫu riêng (aasaComponent/androidPathPattern) = chỉ một PHẦN của tiền tố (vd. phòng Studio trong /teamlab/band/) → không khai cả tiền tố
++const prefixes = assoc.filter(r => !r.androidPathPattern).map(r => r.pathPrefix).sort()
++const patterns = assoc.filter(r => r.androidPathPattern).map(r => r.androidPathPattern as string).sort()
++const aasaPatterns = assoc.filter(r => r.aasaComponent).map(r => r.aasaComponent as string).sort()
+ const manifest = () => read('android/app/src/main/AndroidManifest.xml').replace(/<!--[\s\S]*?-->/g, '')
+ const activity = (name: string) => [...manifest().matchAll(/<activity\b[\s\S]*?<\/activity>/g)].map(a => a[0]).find(a => a.includes(`android:name="${name}"`)) ?? ''
+ const GATE = '.deeplink.LinkGateActivity'
+@@ -20,7 +25,9 @@ test('Android: intent-filter autoVerify đúng host, đúng các tiền tố c
+   assert.equal(verified.length, 1)
+   const data = [...verified[0][2].matchAll(/<data ([^/]*(?:\/(?!>)[^/]*)*)\/>/g)].map(d => d[1])
+   assert.ok(data.every(d => d.includes('android:scheme="https"') && d.includes(`android:host="${LINK_HOST}"`)))
+-  assert.deepEqual(data.map(d => /android:pathPrefix="([^"]+)"/.exec(d)?.[1]).sort(), prefixes)
++  assert.deepEqual(data.map(d => /android:pathPrefix="([^"]+)"/.exec(d)?.[1]).filter(Boolean).sort(), prefixes)
++  assert.deepEqual(data.map(d => /android:pathPattern="([^"]+)"/.exec(d)?.[1]).filter(Boolean).sort(), patterns)
++  assert.equal(data.length, prefixes.length + patterns.length)
+   assert.match(m, new RegExp(`android:scheme="${APP_SCHEME}" android:host="open"`))
+   assert.match(activity('.MainActivity'), /android:launchMode="singleTask"/)
+ })
+@@ -54,7 +61,9 @@ test('cổng chỉ gọi trình duyệt ĐÍCH DANH (không thể tự gọi l
+ 
+ test('AASA nhận đúng các tiền tố của bảng đích', () => {
+   const c = JSON.parse(read('public/.well-known/apple-app-site-association')).applinks.details[0].components as { '/': string; exclude?: boolean }[]
+-  assert.deepEqual(c.filter(x => !x.exclude).map(x => x['/'].replace(/\?\*$/, '')).sort(), prefixes)
++  const inc = c.filter(x => !x.exclude).map(x => x['/'])
++  assert.deepEqual(inc.filter(x => !aasaPatterns.includes(x)).map(x => x.replace(/\?\*$/, '')).sort(), prefixes)
++  assert.deepEqual(inc.filter(x => aasaPatterns.includes(x)).sort(), aasaPatterns)
+ })
+ 
+ test('iOS: entitlement applinks đúng host, gắn cho cả Debug và Release; scheme riêng; chuyển link cho Capacitor', () => {
