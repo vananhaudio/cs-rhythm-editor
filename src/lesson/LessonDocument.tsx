@@ -17,6 +17,8 @@ import FretboardMap from './FretboardMap'
 import { findVisual } from './regionVisual'
 import ZoomFrame from './ZoomFrame'
 import LessonScore from './LessonScore'
+import { NEED_UPDATE_TEXT } from './rendererLevel'
+import { DotBar, DrumPhotos, ListenButton, RichText, SongPlayer, SACH_CSS } from './SachBlocks'
 import YouTubeLesson from '../video/YouTubeLesson'
 import { StrumSectionBlock, FlowSectionBlock } from './StrumSections'
 const LessonBeatScore = lazy(() => import('./LessonBeatScore'))
@@ -27,13 +29,13 @@ const P = {
   line: '#E4E0F0', honey: '#A85F0E', honeyTint: '#FBF3E6',
 }
 
-function Block({ label, title, children, sub }:
-  { label?: string; title: string; sub?: string; children: React.ReactNode }) {
+function Block({ label, title, children, sub, sach }:
+  { label?: string; title: string; sub?: string; children: React.ReactNode; sach?: boolean }) {
   return (
-    <section className="lsn-block">
+    <section className={sach ? 'lsn-block is-sach' : 'lsn-block'}>
       <header className="lsn-block-h">
         {label && <span className="lsn-tag">{label}</span>}
-        <h2>{title}</h2>
+        {title && <h2>{title}</h2>}
         {sub && <p className="lsn-sub">{sub}</p>}
       </header>
       {children}
@@ -152,13 +154,13 @@ function renderSection(s: LessonSection, i: number, ctx?: ContextRender) {
 
     case 'score':
       return (
-        <Block key={i} label={s.subtitle} title={s.title} sub={s.lead}>
+        <Block key={i} label={s.subtitle} title={s.title} sub={s.lead} sach={s.sach}>
           {s.tempo && <div className="lsn-tempo">{s.tempo}</div>}
           {ctx ? ctx.node : s.beatXml
             ? <Suspense fallback={<div className="lsn-score-msg">Đang dựng bản nhạc…</div>}>
                 <LessonBeatScore xml={s.beatXml} label={`${s.title} — có số phách`} fallback={<LessonScore tex={s.tex} shareKey={{ section: i, path: ['tex'] }} />} />
               </Suspense>
-            : <LessonScore tex={s.tex} shareKey={{ section: i, path: ['tex'] }} />}
+            : <LessonScore tex={s.tex} zoomable={!s.tex.startsWith('// mau-bum-chat')} shareKey={{ section: i, path: ['tex'] }} />}
           {showMore(ctx) && s.marks && s.marks.length > 0 && (
             <div className="lsn-marks">
               {s.marks.map((m, k) => (
@@ -264,11 +266,11 @@ function renderSection(s: LessonSection, i: number, ctx?: ContextRender) {
 
     case 'study':
       return (
-        <section key={i} className="lsn-block lsn-study">
-          <div className="lsn-block-h">
+        <section key={i} className={s.sach ? 'lsn-block lsn-study is-sach' : 'lsn-block lsn-study'}>
+          {(s.tag || s.title) && <div className="lsn-block-h">
             {s.tag && <span className="lsn-tag">{s.tag}</span>}
-            <h2>{s.title}</h2>
-          </div>
+            {s.title && <h2>{s.title}</h2>}
+          </div>}
           {(() => {
             const at = ctx?.text && ctx.text.section === i && ctx.text.path[0] === 'blocks' ? Number(ctx.text.path[1]) : null
             const ats = ctx?.blocksAt?.length ? ctx.blocksAt : at !== null && Number.isInteger(at) ? [at] : null     // V3.1: nhiều khối study được khoanh ⇒ hợp các cửa sổ
@@ -301,16 +303,32 @@ function CheckpointBlock({ s }: { s: CheckpointSection }) {
     <section className={'lsn-block lsn-cp' + (s.preview ? ' is-preview no-print' : '')} id={`bai-tra-${s.id}`}>
       <header className="lsn-block-h">
         {/* Trắc nghiệm KHÔNG bắt buộc chỉ để tự kiểm tra: không gọi là "Bài trả" để khỏi lẫn với bài trả thật */}
-        <span className="lsn-tag">{s.preview ? 'Trả bài · Xem trước' : quiz && !required ? 'Tự kiểm · không bắt buộc' : `Bài trả ${s.id}`}</span>
+        <span className="lsn-tag">{s.preview ? 'Trả bài · Xem trước' : s.exam ? `Bài kiểm tra · ${s.exam.points} điểm` : quiz && !required ? 'Tự kiểm · không bắt buộc' : `Bài trả ${s.id}`}</span>
         {s.title && <h2>{s.title}</h2>}
       </header>
+      {s.de && (
+        <>
+          <p className="lsn-cp-q">{s.de.noiDung}</p>
+          <LessonScore tex={s.de.tex} zoomable={false} />
+          {s.de.dong && <p className="lsn-cp-prompt"><RichText text={s.de.dong} /></p>}
+          {s.de.bang && (
+            <div className="lsn-st-tablewrap">
+              <table className="lsn-st-table">
+                <thead><tr>{s.de.bang[0].map((c, k) => <th key={k}>{c}</th>)}</tr></thead>
+                <tbody>{s.de.bang.slice(1).map((r, ri) => <tr key={ri}>{r.map((c, k) => <td key={k}>{c}</td>)}</tr>)}</tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
       {s.prompt && <p className="lsn-cp-prompt">{s.prompt}</p>}
       {quiz && <p className="lsn-cp-q">{quiz.question}</p>}
+      {quiz?.audio && <ListenButton label="Nghe tiết tấu" src={quiz.audio} />}
       {/* Không có phần tương tác (trang công khai / in / Admin) → lựa chọn hiện TĨNH; trong /me phần cắm lo lựa chọn */}
       {quiz && !slot && <QuizOptionsStatic quiz={quiz} />}
-      {!s.preview && (
+      {!s.preview && !(s.exam && quiz) && (
         <p className="lsn-cp-meta">
-          {required ? 'Bắt buộc để hoàn thành buổi' : 'Không bắt buộc'} · Trả bằng: {checkpointAcceptsLabel(s.accepts)}
+          {required ? 'Bắt buộc để hoàn thành buổi' : 'Không bắt buộc'} · {s.exam ? 'Gửi link video hoặc bản ghi âm' : `Trả bằng: ${checkpointAcceptsLabel(s.accepts)}`}
         </p>
       )}
       {slot && <div className="lsn-cp-slot no-print">{slot(s)}</div>}
@@ -323,7 +341,8 @@ export function QuizOptionsStatic({ quiz }: { quiz: CheckpointQuiz }) {
   return (
     <>
       <ul className={'lsn-quiz-opts is-' + quiz.mode}>
-        {quiz.options.map(o => <li key={o.id}><span className="lsn-quiz-box" aria-hidden="true" />{o.text}</li>)}
+        {quiz.options.map(o => <li key={o.id}><span className="lsn-quiz-box" aria-hidden="true" />{o.text}
+          {quiz.figures?.[o.id] && <DotBar alt={o.text} {...quiz.figures[o.id]} />}</li>)}
       </ul>
       {quiz.mode === 'multiple' && <p className="lsn-cp-meta">Chọn tất cả đáp án đúng.</p>}
     </>
@@ -333,7 +352,7 @@ export function QuizOptionsStatic({ quiz }: { quiz: CheckpointQuiz }) {
 function UnsupportedSection() {
   return (
     <section className="lsn-block">
-      <p className="lsn-sub">Phần này cần phiên bản app mới hơn để hiển thị. Hãy cập nhật app để xem đầy đủ.</p>
+      <p className="lsn-sub">{NEED_UPDATE_TEXT}</p>
     </section>
   )
 }
@@ -352,7 +371,10 @@ const isBlank = (c: string) => /^_{2,}$/.test(c.trim())
 function renderStudyBlock(bl: StudyBlock, j: number, si: number) {
   switch (bl.b) {
     case 'h': return <h3 key={j} className="lsn-st-h"><T si={si} path={['blocks', j, 'text']} text={bl.text} /></h3>
-    case 'p': return <p key={j} className="lsn-st-p"><T si={si} path={['blocks', j, 'text']} text={bl.text} /></p>
+    case 'p': return <p key={j} className="lsn-st-p">{/\*[^*\s][^*]*\*/.test(bl.text) ? <RichText text={bl.text} /> : <T si={si} path={['blocks', j, 'text']} text={bl.text} />}</p>
+    case 'drums': return <DrumPhotos key={j} items={bl.items} credit={bl.credit} />
+    case 'listen': return <ListenButton key={j} label={bl.label} src={bl.src} />
+    case 'dots': return <DotBar key={j} alt={bl.alt} kick={bl.kick} snare={bl.snare} say={bl.say} />
     case 'ul': return <ul key={j} className="lsn-st-list">{bl.items.map((t, k) => <li key={k}><T si={si} path={['blocks', j, 'items', k]} text={t} /></li>)}</ul>
     case 'ol': return <ol key={j} className="lsn-st-list">{bl.items.map((t, k) => <li key={k}><T si={si} path={['blocks', j, 'items', k]} text={t} /></li>)}</ol>
     case 'callout':
@@ -362,7 +384,8 @@ function renderStudyBlock(bl: StudyBlock, j: number, si: number) {
         <div key={j} className="lsn-st-download">
           <strong>{bl.title}</strong>
           {bl.note && <p>{bl.note}</p>}
-          {/^https:\/\//.test(bl.href) && <a className="lsn-st-dlbtn" href={bl.href} target="_blank" rel="noopener noreferrer" download>{bl.label}</a>}
+          {bl.player ? <SongPlayer url={bl.href} title={bl.title} label={bl.label} />
+            : /^(https:\/\/|tai-nguyen\/)/.test(bl.href) && <a className="lsn-st-dlbtn" href={bl.href} target="_blank" rel="noopener noreferrer" download>{bl.label}</a>}
         </div>
       )
     case 'write':
@@ -385,6 +408,9 @@ function renderStudyBlock(bl: StudyBlock, j: number, si: number) {
           </table>
         </div>
       )
+    default:
+      // Khối study do giáo trình mới hơn app: báo thấy được, không bỏ lặng (rendererLevel.ts).
+      return <p key={j} className="lsn-st-p lsn-st-update">{NEED_UPDATE_TEXT}</p>
   }
 }
 
@@ -418,7 +444,7 @@ export default function LessonDocument({ doc, onBack, embedded = false }: { doc:
 
   return (
     <div className={'lsn' + (embedded ? ' is-embedded' : '')}>
-      <style>{CSS}</style>
+      <style>{CSS + SACH_CSS}</style>
 
       <div className="lsn-bar no-print">
         {embedded ? <span /> : onBack
@@ -447,6 +473,14 @@ export default function LessonDocument({ doc, onBack, embedded = false }: { doc:
             const one = (s: LessonSection, i: number) => share?.onAskRegion ? <div key={i} data-sec={i}>{safeRenderSection(s, i)}</div> : safeRenderSection(s, i)
             const out: ReactNode[] = []
             for (let i = 0; i < doc.sections.length;) {
+              if (!doc.sections[i].appendix && doc.sections[i].sach) {
+                // các phần «sách» liền nhau nằm chung MỘT trang giấy
+                let j = i
+                while (j < doc.sections.length && doc.sections[j].sach && !doc.sections[j].appendix) j++
+                const dau = i
+                out.push(<div key={`sach-${dau}`} className="lsn-sach">{doc.sections.slice(dau, j).map((s, k) => one(s, dau + k))}</div>)
+                i = j; continue
+              }
               if (!doc.sections[i].appendix) { out.push(one(doc.sections[i], i)); i++; continue }
               let j = i
               while (j < doc.sections.length && doc.sections[j].appendix) j++
@@ -607,6 +641,7 @@ const CSS = `
 
 /* ── Tài liệu dạng văn bản (section 'study') ── */
 .lsn-st-h{margin:18px 0 8px;font-size:16px;font-weight:700;color:${P.ink};}
+.lsn-st-update{border:1.5px dashed #b8860b;border-radius:10px;padding:10px 12px;background:#fff8e1;color:#7a5a00;font-weight:600;}
 .lsn-st-p{margin:0 0 10px;font-size:15px;color:${P.inkSoft};white-space:pre-line;}
 .lsn-st-list{margin:0 0 12px;padding-left:22px;font-size:15px;color:${P.inkSoft};}
 .lsn-st-list li{margin:3px 0;}
