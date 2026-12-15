@@ -57,6 +57,9 @@ export default function ThreadPage({ threadId, isTeacher, onBack, onOpenQueue, o
     if (load.status === 'ready') document.title = `${load.thread.identity.lesson.title} · ${load.thread.learner.name} · Thầy Văn Anh Guitar`
   }, [load])
 
+  // Hook phải đứng TRƯỚC mọi return sớm (thứ tự hook không đổi giữa các lần render)
+  const def = useCheckpointDef(load.status === 'ready' ? load.thread.checkpoint : null)
+
   const back = (
     <div className="lt-actions">
       <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm cs-back-btn" onClick={onBack}><ArrowLeft size={16} /> Quay lại</button>
@@ -84,7 +87,6 @@ export default function ThreadPage({ threadId, isTeacher, onBack, onOpenQueue, o
   const kinds: StudentKind[] = lesson ? [...(canSubmit(lesson) ? ['submission' as const] : []), ...(canAsk(lesson) ? ['question' as const] : [])] : []
   // Bài trả checkpoint: Trả lại khi Thầy đã phản hồi / yêu cầu làm lại (server vẫn kiểm quyền + buổi đã mở).
   const cp = t.checkpoint
-  const def = useCheckpointDef(cp)
   const cpMedia = (() => { const k = mediaKindsOf(def?.accepts); const text = !!def?.accepts.includes('text'); return { image: k.image && text, audio: k.audio && text } })()
   const cpCanResubmit = !!cp?.classId && (t.status === 'needs_retry' || t.status === 'teacher_responded')
 
