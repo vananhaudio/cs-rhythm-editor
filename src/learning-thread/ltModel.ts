@@ -423,6 +423,7 @@ const LT_ERROR_TEXT: Record<string, string> = {
   LT_BAD_ANSWER: 'Hãy chọn đáp án hợp lệ rồi bấm Kiểm tra.',
   LT_NOT_QUIZ: 'Bài trả này không phải trắc nghiệm. Hãy tải lại trang.',
   LT_QUIZ_NOT_READY: 'Câu trắc nghiệm này chưa sẵn sàng chấm. Thầy sẽ cập nhật sớm.',
+  LT_NOT_EXAM: 'Câu này không phải câu kiểm tra. Hãy tải lại trang.',
   LT_EMPTY: 'Hãy viết nội dung hoặc dán liên kết video.',
 }
 

@@ -2,7 +2,9 @@
 // Câu hỏi do LessonDocument in sẵn; ở đây chỉ lựa chọn + Kiểm tra. SERVER chấm (lt_answer_checkpoint) theo đáp án riêng —
 // client không biết đáp án, chỉ nhận ĐÚNG/SAI. Sai → "Chưa đúng — thử lại" + gợi ý, làm lại không giới hạn.
 // Đúng → ✓ Đạt ngay (tải lại vẫn giữ: quiz_passed_at từ class_learning_state). Không Learning Thread / Feed / Hàng đợi Thầy.
+// CÂU KIỂM TRA (chấm MỘT lượt, có điểm, lưu ở máy chủ) là ExamQuestion.tsx — không dùng chung đường này.
 import { useState } from 'react'
+import { DotBar } from '../../lesson/SachBlocks'
 import { CircleCheck } from 'lucide-react'
 import type { CheckpointQuiz } from '../../lesson/lessonTypes'
 
@@ -20,8 +22,8 @@ export default function QuizCheckpoint({ cpId, quiz, passedAt, onAnswer, onPasse
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<null | 'wrong' | 'right'>(null)
   const [error, setError] = useState<string | null>(null)
-  const passed = !!passedAt || result === 'right'
   const name = `quiz-${cpId}`
+  const passed = !!passedAt || result === 'right'
 
   if (passed) {
     return (
@@ -55,7 +57,8 @@ export default function QuizCheckpoint({ cpId, quiz, passedAt, onAnswer, onPasse
           <label key={o.id} className={'cs-quiz-opt' + (picked.includes(o.id) ? ' is-picked' : '')}>
             <input type={quiz.mode === 'single' ? 'radio' : 'checkbox'} name={name} value={o.id}
               checked={picked.includes(o.id)} onChange={() => toggle(o.id)} />
-            <span>{o.text}</span>
+            <span className="cs-quiz-text">{o.text}
+              {quiz.figures?.[o.id] && <DotBar alt={o.text} {...quiz.figures[o.id]} />}</span>
           </label>
         ))}
       </fieldset>

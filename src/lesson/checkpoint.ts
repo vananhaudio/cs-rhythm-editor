@@ -11,7 +11,7 @@ export const QUIZ_OPTION_ID_RE = /^[0-9A-Za-z][0-9A-Za-z_-]{0,15}$/
 const QUIZ_FORBIDDEN_KEYS = ['correct', 'answer', 'answers', 'key', 'isCorrect', 'is_correct', 'right']
 
 const ACCEPT_LABEL: Record<CheckpointAccept, string> = {
-  text: 'văn bản', video_link: 'link video', image: 'hình ảnh', audio: 'âm thanh', quiz: 'trắc nghiệm', interaction: 'thao tác trong giáo trình',
+  text: 'văn bản', video_link: 'link video', image: 'hình ảnh', audio: 'âm thanh', quiz: 'trắc nghiệm', exam: 'câu kiểm tra', interaction: 'thao tác trong giáo trình',
 }
 
 export function checkpointAccepts(cp: Pick<CheckpointSection, 'accepts'>): CheckpointAccept[] {
@@ -44,9 +44,12 @@ export function checkpointProblems(sections: LessonSection[]): string[] {
     if (typeof cp.title !== 'string' || !cp.title.trim()) out.push(`${where}: thiếu tiêu đề`)
     if (cp.required !== undefined && typeof cp.required !== 'boolean') out.push(`${where}: required phải là true/false`)
     if (cp.accepts !== undefined && (!Array.isArray(cp.accepts) || cp.accepts.some(a => !known.has(a)))) out.push(`${where}: accepts có loại lạ`)
-    const isQuiz = Array.isArray(cp.accepts) && cp.accepts.includes('quiz')
-    if (isQuiz && cp.accepts!.length !== 1) out.push(`${where}: trắc nghiệm không trộn với loại nộp khác (accepts phải đúng ['quiz'])`)
+    const isExam = Array.isArray(cp.accepts) && cp.accepts.includes('exam')
+    const isQuiz = (Array.isArray(cp.accepts) && cp.accepts.includes('quiz')) || isExam
+    if (isQuiz && cp.accepts!.length !== 1) out.push(`${where}: trắc nghiệm không trộn với loại nộp khác (accepts phải đúng ['quiz'] hoặc ['exam'])`)
     if (cp.quiz !== undefined && !isQuiz) out.push(`${where}: có câu trắc nghiệm nhưng accepts thiếu 'quiz'`)
+    if (isExam && !(typeof cp.exam?.points === 'number' && cp.exam.points > 0 && cp.exam.points <= 999)) out.push(`${where}: câu kiểm tra thiếu exam.points (điểm tối đa > 0)`)
+    if (cp.exam !== undefined && cp.quiz !== undefined && !isExam) out.push(`${where}: câu có điểm (exam) mà accepts thiếu 'exam' — app cũ sẽ cho làm nhiều lần`)
     if (isQuiz || cp.quiz !== undefined) out.push(...quizProblems(cp.quiz).map(p => `${where}: ${p}`))
   })
   return out
@@ -103,8 +106,15 @@ export function quizProblems(q: unknown): string[] {
 
 /** Câu trắc nghiệm DÙNG ĐƯỢC của checkpoint (accepts đúng ['quiz'] + câu hợp lệ), ngược lại null → hiện như chưa hỗ trợ. */
 export function quizOf(cp: Pick<CheckpointSection, 'accepts' | 'quiz'>): CheckpointQuiz | null {
-  if (!Array.isArray(cp.accepts) || cp.accepts.length !== 1 || cp.accepts[0] !== 'quiz') return null
+  if (!Array.isArray(cp.accepts) || cp.accepts.length !== 1 || (cp.accepts[0] !== 'quiz' && cp.accepts[0] !== 'exam')) return null
   return quizProblems(cp.quiz).length ? null : cp.quiz!
+}
+
+/** Câu KIỂM TRA tự chấm MỘT lượt (accepts đúng ['exam'] + câu hợp lệ + exam.points). App cũ không biết loại này nên không cho bấm → không mất lượt oan. */
+export function examOf(cp: Pick<CheckpointSection, 'accepts' | 'quiz' | 'exam'>): { quiz: CheckpointQuiz; no: number; points: number } | null {
+  if (!Array.isArray(cp.accepts) || cp.accepts.length !== 1 || cp.accepts[0] !== 'exam') return null
+  const quiz = quizOf(cp)
+  return quiz && cp.exam && cp.exam.points > 0 ? { quiz, no: cp.exam.no, points: cp.exam.points } : null
 }
 
 // ── KHUNG XEM TRƯỚC "TRẢ BÀI" (CHỈ giáo viên/admin, CHỈ khi buổi chưa có bài trả thật) ──

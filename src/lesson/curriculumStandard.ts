@@ -32,7 +32,8 @@ export function solo01Problems(allSections: LessonSection[], sessionNo: number):
   })
   const body = sections.filter(s => !isCheckpoint(s)).map(s => s.kind)
   const head = body.slice(0, 3)
-  if (!head.includes('objectives')) out.push('Thiếu "objectives" (Sau buổi này học viên làm được) ở đầu buổi')
+  // bài trình bày như trang sách (`sach`) nói mục tiêu ngay trong lời mở đầu, không cần khối objectives riêng
+  if (!head.includes('objectives') && !sections[0]?.sach) out.push('Thiếu "objectives" (Sau buổi này học viên làm được) ở đầu buổi')
   const tail = body.slice(-SOLO01_TAIL.length)
   if (tail.join('>') !== SOLO01_TAIL.join('>')) out.push(`Đuôi buổi phải là ${SOLO01_TAIL.join(' → ')} (đang là ${tail.join(' → ') || 'trống'})`)
   out.push(...checkpointProblems(sections))
