@@ -13,7 +13,7 @@ import type { PublicProductKey } from '../class-content'
 // Một lớp đang tuyển, đã được trang cha dựng sẵn từ class_schedule + class_stages.
 //   title: tên hiển thị (lớp cửa vào = tên sản phẩm; lớp chính = tên chặng đang học, vd "Solo Guitar 1")
 //   when: 'Thứ 3 · 19:00–20:30' · startLabel: 'Khai giảng 06/10/2026' | 'Đang học · Đang nhận học viên'
-export type OpenClass = { code: string; product: PublicProductKey; kind: 'entry' | 'main'; title: string; desc: string; when: string; startLabel: string }
+export type OpenClass = { code: string; product: PublicProductKey; kind: 'entry' | 'main' | 'course'; title: string; desc: string; when: string; startLabel: string; fee?: string; feeVnd?: number }
 export type PlanKey = 'monthly' | 'six_month'
 export type PublicPlan = { key: PlanKey; label: string; priceVnd: number; totalVnd: number | null; benefits: { key: string; label: string }[] }
 
@@ -31,7 +31,7 @@ type Props = {
   onMira: () => void
   zaloUrl: string
   plans: PublicPlan[] | null     // null = đang tải; [] = chưa tải được
-  onSubmit: (p: { code: string; plan: PlanKey; name: string; email: string }) => Promise<void>
+  onSubmit: (p: { code: string; plan: PlanKey | null; name: string; email: string }) => Promise<void>
 }
 
 const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(n) + 'đ'
@@ -45,7 +45,8 @@ export default function ClassPublicTracks({ classes, selected, onSelect, onMira,
 
   const submit = async () => {
     if (!selected) return
-    if (!plan) { setErr('Chọn một cách đồng hành phía trên.'); return }
+    const course = classes?.find(c => c.code === selected)?.kind === 'course'
+    if (!course && !plan) { setErr('Chọn một cách đồng hành phía trên.'); return }
     const n = name.trim(), e = email.trim()
     if (!n) { setErr('Nhập họ tên của bạn.'); return }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { setErr('Email chưa đúng.'); return }
@@ -64,6 +65,7 @@ export default function ClassPublicTracks({ classes, selected, onSelect, onMira,
             <div className="cpt-form-t">{sel.title}</div>
             {selCohort.when && <div className="cpt-form-s">{selCohort.when}</div>}
             <div className="cpt-form-s cpt-form-s2">{selCohort.startLabel}</div>
+            {sel.kind === 'course' ? <div className="cpt-plan-shared">Học phí: {sel.fee ?? 'Thầy sẽ báo qua Zalo'}</div> : <>
             <div className="cpt-plan-lead">Cùng một lớp học. Bạn chỉ chọn cách đồng hành.</div>
             <div className="cpt-plan-shared">✓ Cả hai lựa chọn đều học cùng Thầy hàng tuần.</div>
             {plans === null && <div className="cpt-note">Đang tải học phí…</div>}
@@ -82,6 +84,7 @@ export default function ClassPublicTracks({ classes, selected, onSelect, onMira,
                 </button>
               ))}
             </div>
+            </>}
             <label>Họ tên<input value={name} onChange={e => setName(e.target.value)} placeholder="Nguyễn Văn A" autoComplete="name" /></label>
             <label>Email<input value={email} onChange={e => setEmail(e.target.value)} placeholder="email@example.com" type="email" autoComplete="email"
               onKeyDown={e => { if (e.key === 'Enter') void submit() }} /></label>
@@ -92,6 +95,7 @@ export default function ClassPublicTracks({ classes, selected, onSelect, onMira,
 
   const entry = (classes ?? []).filter(c => c.kind === 'entry')
   const main = (classes ?? []).filter(c => c.kind === 'main')
+  const courses = (classes ?? []).filter(c => c.kind === 'course')
 
   const card = (c: OpenClass) => [
     <div className={'cpt-step' + (selected === c.code ? ' on' : '')} id={'sp-' + c.code} key={c.code}>
@@ -100,6 +104,7 @@ export default function ClassPublicTracks({ classes, selected, onSelect, onMira,
       <div className="cpt-sched">
         {c.when && <b>{c.when}</b>}
         <span>{c.startLabel}</span>
+        {c.fee && <span>{c.fee}</span>}
       </div>
       <div className="cpt-acts">
         <button className="btn btn-primary" onClick={() => onSelect(c.code)}>Đăng ký lớp →</button>
@@ -135,6 +140,15 @@ export default function ClassPublicTracks({ classes, selected, onSelect, onMira,
             <h2>Các lớp đang nhận học viên</h2>
             <p className="lead">Dành cho bạn đã có nền tảng. Chưa chắc lớp nào hợp với mình? Hỏi Mira hoặc nhắn Thầy.</p>
             <div className="cpt-grid">{main.map(card)}</div>
+          </div>
+        </section>
+      )}
+
+      {courses.length > 0 && (
+        <section id="khoa-ngan-han" className="band cpt">
+          <div className="wrap">
+            <h2>Khoá ngắn</h2>
+            <div className="cpt-grid">{courses.map(card)}</div>
           </div>
         </section>
       )}
