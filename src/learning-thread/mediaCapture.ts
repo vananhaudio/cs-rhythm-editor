@@ -61,7 +61,8 @@ export async function toDraft(file: File | Blob, name: string, have: DraftFile[]
 }
 
 // ── Ghi âm ──
-const REC_TYPES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
+// AAC trong MP4 trước (m4a: phát được ở mọi nơi). Chrome cũng ghi được AAC; chỉ khi không có mới dùng WebM/Opus (rồi đổi sang WAV).
+const REC_TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
 export const canRecord = (): boolean => typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
 export const pickRecorderType = (): string | undefined => REC_TYPES.find(t => (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(t)))
 
@@ -73,25 +74,116 @@ export function micErrorText(e: unknown): string {
   return 'Chưa ghi âm được. Bạn có thể chọn một tệp âm thanh có sẵn.'
 }
 
-export type RecorderHandle = { stop: () => void; cancel: () => void; done: Promise<{ blob: Blob; durationMs: number; mime: string } | null> }
+/** Mức tín hiệu (RMS, 0..1) dưới ngưỡng này ≈ -46 dBFS coi là KHÔNG có tiếng (micro tắt / sai thiết bị / chưa cắm). */
+export const SILENT_RMS = 0.005
+export const rmsOf = (buf: Float32Array): number => { let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; return Math.sqrt(s / (buf.length || 1)) }
+/** RMS → thanh đo 0..1 (thang dB: -60 dB = 0, -10 dB = 1) để thấy rõ cả tiếng nhỏ. */
+export const levelOfRms = (rms: number): number => Math.max(0, Math.min(1, (20 * Math.log10(Math.max(rms, 1e-6)) + 60) / 50))
 
-/** Bắt đầu ghi (gọi TRONG thao tác chạm của học sinh). Tự dừng ở 5 phút. onTick báo số ms đã ghi. */
-export async function startRecording(onTick: (ms: number) => void): Promise<RecorderHandle> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+/** PCM 16-bit mono → tệp WAV (phát được trên mọi trình duyệt: Chrome, Safari, iPhone, Android). */
+export function encodeWav(samples: Float32Array, rate: number): ArrayBuffer {
+  const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf)
+  const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true)
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true) }
+  return buf
+}
+export const WAV_RATE = 22050
+/**
+ * Bản ghi của Chrome/Android là WebM/Opus — iPhone/Safari cũ KHÔNG phát được, Thầy dùng iPhone sẽ không nghe. Vì vậy mọi bản ghi không phải MP4/AAC
+ * được giải mã rồi đổi sang WAV 22,05 kHz mono (5 phút ≈ 13 MB, dưới trần 20 MB) — phát được ở mọi nơi. Không đổi được → giữ nguyên bản gốc.
+ * Trả thêm mức RMS lớn nhất đo trên DỮ LIỆU ĐÃ GHI (không phải trên mic), để kết luận «có tiếng» đúng sự thật.
+ */
+export async function toUniversalAudio(blob: Blob, mime: string, fullType = mime): Promise<{ blob: Blob; mime: string; dataRms: number | null }> {
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    const OAC = window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext
+    if (!AC || !OAC) return { blob, mime, dataRms: null }
+    const ctx = new AC()
+    const decoded = await ctx.decodeAudioData(await blob.arrayBuffer()); void ctx.close?.()
+    const off = new OAC(1, Math.max(1, Math.ceil(decoded.duration * WAV_RATE)), WAV_RATE)
+    const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start()
+    const mono = (await off.startRendering()).getChannelData(0)
+    let peak = 0; const win = 2205                      // cửa sổ 0,1 s
+    for (let i = 0; i < mono.length; i += win) peak = Math.max(peak, rmsOf(mono.subarray(i, Math.min(mono.length, i + win))))
+    // giữ nguyên chỉ khi là MP4/AAC thật (Opus-trong-MP4 của một số bản Chrome thì Safari cũ không phát được → vẫn đổi sang WAV)
+    if ((mime === 'audio/mp4' || mime === 'audio/x-m4a') && !/opus/i.test(fullType)) return { blob, mime, dataRms: peak }
+    return { blob: new Blob([encodeWav(mono, WAV_RATE)], { type: 'audio/wav' }), mime: 'audio/wav', dataRms: peak }
+  } catch { return { blob, mime, dataRms: null } }
+}
+
+export type MicInfo = { deviceId: string; label: string }
+/** Danh sách micro (nhãn chỉ có sau khi đã cấp quyền). */
+export async function listMics(): Promise<MicInfo[]> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) return []
+  const all = await navigator.mediaDevices.enumerateDevices()
+  return all.filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'communications' && d.deviceId !== 'default').map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Micro ${i + 1}` }))
+}
+
+export type RecorderResult = { blob: Blob; durationMs: number; mime: string; /** RMS lớn nhất đo được trong lúc ghi */ peakRms: number; silent: boolean }
+export type RecorderHandle = { stop: () => void; cancel: () => void; micLabel: string; done: Promise<RecorderResult | null> }
+
+/**
+ * Bắt đầu ghi (gọi TRONG thao tác chạm của học sinh). Tự dừng ở 5 phút. onTick = ms đã ghi; onLevel = mức tín hiệu 0..1 (đo THẬT từ micro).
+ * Kết quả có peakRms/silent: bản ghi không có tiếng thì giao diện báo cho học sinh biết, không để nộp bài im lặng mà không hay.
+ */
+export async function startRecording(onTick: (ms: number) => void, opts: { deviceId?: string; onLevel?: (level: number, rms: number) => void } = {}): Promise<RecorderHandle> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: opts.deviceId ? { deviceId: { exact: opts.deviceId } } : true })
   const type = pickRecorderType()
   const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined)
-  const chunks: Blob[] = []; const t0 = Date.now(); let cancelled = false
+  const chunks: Blob[] = []; const t0 = Date.now(); let cancelled = false; let peakRms = 0
+  const micLabel = stream.getAudioTracks()[0]?.label || 'Micro'
+  // đo mức tín hiệu thật bằng AnalyserNode (không nối ra loa → không hú)
+  let ctx: AudioContext | null = null; let meter: ReturnType<typeof setInterval> | null = null
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (AC) {
+      ctx = new AC(); void ctx.resume?.()
+      const an = ctx.createAnalyser(); an.fftSize = 1024
+      ctx.createMediaStreamSource(stream).connect(an)
+      const buf = new Float32Array(an.fftSize)
+      meter = setInterval(() => { an.getFloatTimeDomainData(buf); const r = rmsOf(buf); if (r > peakRms) peakRms = r; opts.onLevel?.(levelOfRms(r), r) }, 80)
+    }
+  } catch { /* không đo được mức: vẫn ghi bình thường (silent sẽ không được kết luận) */ }
+  const metered = !!meter
+  const cleanup = () => { clearInterval(tick); if (meter) clearInterval(meter); stream.getTracks().forEach(t => t.stop()); void ctx?.close?.() }
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data) }
   const tick = setInterval(() => { const ms = Date.now() - t0; onTick(ms); if (ms >= MAX_AUDIO_MS && rec.state === 'recording') rec.stop() }, 200)
-  const done = new Promise<{ blob: Blob; durationMs: number; mime: string } | null>(resolve => {
-    rec.onstop = () => {
-      clearInterval(tick); stream.getTracks().forEach(t => t.stop())
+  const done = new Promise<RecorderResult | null>(resolve => {
+    rec.onstop = async () => {
+      cleanup()
       if (cancelled || !chunks.length) return resolve(null)
       const mime = normalizeMime(rec.mimeType || type || '', '') || 'audio/webm'
-      resolve({ blob: new Blob(chunks, { type: mime }), durationMs: Math.min(Date.now() - t0, MAX_AUDIO_MS), mime })
+      const raw = new Blob(chunks, { type: mime })
+      const u = await toUniversalAudio(raw, mime, rec.mimeType || type || '')
+      const peak = u.dataRms ?? peakRms                  // ưu tiên mức đo trên dữ liệu đã ghi
+      resolve({ blob: u.blob, durationMs: Math.min(Date.now() - t0, MAX_AUDIO_MS), mime: u.mime, peakRms: peak, silent: (metered || u.dataRms !== null) && peak < SILENT_RMS })
     }
-    rec.onerror = () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); resolve(null) }
+    rec.onerror = () => { cleanup(); resolve(null) }
   })
   rec.start(1000)
-  return { stop: () => { if (rec.state === 'recording') rec.stop() }, cancel: () => { cancelled = true; if (rec.state === 'recording') rec.stop() }, done }
+  return { micLabel, stop: () => { if (rec.state === 'recording') rec.stop() }, cancel: () => { cancelled = true; if (rec.state === 'recording') rec.stop() }, done }
+}
+
+// ── Camera thật (xem trước + chụp) ──
+export const canCamera = (): boolean => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+export function camErrorText(e: unknown): string {
+  const n = (e as { name?: string } | null)?.name
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'Chưa có quyền dùng camera. Hãy cho phép camera cho trang/ứng dụng này trong cài đặt, rồi thử lại. Bạn vẫn có thể bấm «Chọn ảnh» để lấy ảnh có sẵn.'
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'Thiết bị này không có camera. Bạn có thể bấm «Chọn ảnh» để lấy ảnh có sẵn.'
+  if (n === 'NotReadableError') return 'Camera đang được ứng dụng khác dùng. Hãy tắt ứng dụng đó rồi thử lại.'
+  return 'Chưa mở được camera. Bạn có thể bấm «Chọn ảnh» để lấy ảnh có sẵn.'
+}
+export function openCamera(): Promise<MediaStream> {
+  return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+}
+/** Chụp khung hình hiện tại của <video> thành tệp JPEG (kích thước thật của camera; toDraft sẽ thu nhỏ ≤ 2000 px). */
+export async function snapFrame(video: HTMLVideoElement): Promise<File | null> {
+  const w = video.videoWidth, h = video.videoHeight
+  if (!w || !h) return null
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  c.getContext('2d')?.drawImage(video, 0, 0, w, h)
+  const blob = await new Promise<Blob | null>(res => c.toBlob(res, 'image/jpeg', 0.92))
+  return blob ? new File([blob], `chup-${Date.now()}.jpg`, { type: 'image/jpeg' }) : null
 }

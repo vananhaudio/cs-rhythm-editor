@@ -2,7 +2,8 @@
 // Mọi tệp đều NGHE LẠI / XEM LẠI được, thay thế hoặc xoá trước khi nộp. Lỗi quyền camera/micro → lời hướng dẫn, không bí đường:
 // luôn còn nút chọn tệp có sẵn.
 import { useEffect, useRef, useState } from 'react'
-import { canRecord, micErrorText, startRecording, toDraft, type RecorderHandle } from './mediaCapture'
+import { SILENT_RMS, canCamera, canRecord, listMics, micErrorText, startRecording, toDraft, type MicInfo, type RecorderHandle } from './mediaCapture'
+import CameraCapture from './CameraCapture'
 import { MAX_AUDIO_MS, MAX_IMAGES, fmtDuration, fmtSize, type DraftFile } from './mediaModel'
 
 export default function MediaPicker({ allow, files, usedSlots, disabled, onAdd, onRemove }: {
@@ -17,12 +18,22 @@ export default function MediaPicker({ allow, files, usedSlots, disabled, onAdd, 
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [rec, setRec] = useState<{ ms: number } | null>(null)
+  const [level, setLevel] = useState(0)
+  const [quiet, setQuiet] = useState(false)          // đang ghi mà chưa có tiếng
+  const [micLabel, setMicLabel] = useState('')
+  const [mics, setMics] = useState<MicInfo[]>([])
+  const [micId, setMicId] = useState('')
+  const [camOpen, setCamOpen] = useState(false)
+  const [silentNote, setSilentNote] = useState<string | null>(null)
+  const heard = useRef(false)
   const handle = useRef<RecorderHandle | null>(null)
   const images = files.filter(f => f.kind === 'image'), audio = files.find(f => f.kind === 'audio')
   const recordable = allow.audio && canRecord()
+  const cameraOk = allow.image && canCamera()
+  useEffect(() => { if (recordable) void listMics().then(setMics) }, [recordable])
   useEffect(() => () => { handle.current?.cancel() }, [])
 
-  async function add(list: FileList | null, replace?: DraftFile) {
+  async function add(list: FileList | File[] | null, replace?: DraftFile) {
     if (!list || !list.length) return
     setError(null); setBusy(true)
     let have = replace ? files.filter(f => f.id !== replace.id) : files
@@ -39,13 +50,20 @@ export default function MediaPicker({ allow, files, usedSlots, disabled, onAdd, 
   }
 
   async function startRec() {
-    setError(null)
+    setError(null); setSilentNote(null); setLevel(0); setQuiet(false); heard.current = false
     try {
-      handle.current = await startRecording(ms => setRec({ ms }))
+      handle.current = await startRecording(ms => { setRec({ ms }); if (ms > 2000 && !heard.current) setQuiet(true) }, {
+        deviceId: micId || undefined,
+        onLevel: (lv, rms) => { setLevel(lv); if (rms >= SILENT_RMS) { heard.current = true; setQuiet(false) } },
+      })
+      const usedMic = handle.current.micLabel
+      setMicLabel(usedMic)
+      void listMics().then(setMics)     // sau khi cấp quyền mới có tên micro
       setRec({ ms: 0 })
       const out = await handle.current.done
-      handle.current = null; setRec(null)
+      handle.current = null; setRec(null); setQuiet(false)
       if (!out) return
+      if (out.silent) setSilentNote(`Bản ghi gần như KHÔNG có tiếng (micro: ${usedMic}). Hãy kiểm tra micro đã bật/cắm đúng chưa${mics.length > 1 ? ', hoặc chọn micro khác' : ''}, rồi bấm «Ghi âm lại». Bạn vẫn có thể gửi nếu đúng là muốn vậy.`)
       setBusy(true)
       const have = files.filter(f => f.kind !== 'audio')
       const old = files.find(f => f.kind === 'audio')
@@ -63,11 +81,16 @@ export default function MediaPicker({ allow, files, usedSlots, disabled, onAdd, 
       {(allow.image || allow.audio) && (
         <div className="lt-media-actions" role="group" aria-label="Thêm tệp">
           {allow.image && <>
-            <label className={'lt-btn' + (off || images.length >= MAX_IMAGES ? ' is-disabled' : '')}>
-              <span aria-hidden="true">📷</span> Chụp ảnh
-              <input type="file" accept="image/*" capture="environment" hidden disabled={off || images.length >= MAX_IMAGES} data-testid="lt-cam"
-                onChange={e => { void add(e.target.files); e.target.value = '' }} />
-            </label>
+            {cameraOk
+              ? <button type="button" className="lt-btn" disabled={off || images.length >= MAX_IMAGES} onClick={() => setCamOpen(true)} data-testid="lt-cam"><span aria-hidden="true">📷</span> Chụp ảnh</button>
+              : (
+                /* thiết bị không mở được camera bằng trình duyệt: dùng camera hệ thống qua ô chọn tệp (điện thoại); máy tính không có camera → báo rõ */
+                <label className={'lt-btn' + (off || images.length >= MAX_IMAGES ? ' is-disabled' : '')}>
+                  <span aria-hidden="true">📷</span> Chụp ảnh
+                  <input type="file" accept="image/*" capture="environment" hidden disabled={off || images.length >= MAX_IMAGES} data-testid="lt-cam"
+                    onChange={e => { void add(e.target.files); e.target.value = '' }} />
+                </label>
+              )}
             <label className={'lt-btn' + (off || images.length >= MAX_IMAGES ? ' is-disabled' : '')}>
               <span aria-hidden="true">🖼</span> Chọn ảnh
               <input type="file" accept="image/*" multiple hidden disabled={off || images.length >= MAX_IMAGES} data-testid="lt-pick-img"
@@ -75,6 +98,12 @@ export default function MediaPicker({ allow, files, usedSlots, disabled, onAdd, 
             </label>
           </>}
           {allow.audio && <>
+            {recordable && !rec && mics.length > 1 && (
+              <select className="lt-mic" value={micId} onChange={e => setMicId(e.target.value)} disabled={off} aria-label="Chọn micro" data-testid="lt-mic">
+                <option value="">Micro mặc định</option>
+                {mics.map(m => <option key={m.deviceId} value={m.deviceId}>{m.label}</option>)}
+              </select>
+            )}
             {recordable && !rec && <button type="button" className="lt-btn" disabled={off} onClick={() => void startRec()} data-testid="lt-rec"><span aria-hidden="true">🎙</span> {audio ? 'Ghi âm lại' : 'Ghi âm'}</button>}
             <label className={'lt-btn' + (off ? ' is-disabled' : '')}>
               <span aria-hidden="true">🎵</span> {audio ? 'Đổi tệp âm thanh' : 'Chọn tệp âm thanh'}
@@ -90,10 +119,17 @@ export default function MediaPicker({ allow, files, usedSlots, disabled, onAdd, 
       {rec && (
         <div className="lt-rec" role="status" aria-live="polite">
           <span className="lt-rec-dot" aria-hidden="true" /> Đang ghi âm {fmtDuration(rec.ms)} / {fmtDuration(MAX_AUDIO_MS)}
+          <span className="lt-meter" role="meter" aria-label="Mức âm thanh từ micro" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)} data-testid="lt-meter" data-level={level.toFixed(2)}>
+            <span className="lt-meter-fill" style={{ width: `${Math.round(level * 100)}%` }} />
+          </span>
+          <span className="lt-rec-mic">Micro: {micLabel || '…'}</span>
+          {quiet && <span className="lt-rec-warn" role="alert" data-testid="lt-quiet">Chưa nghe thấy tiếng — hãy nói/đàn thử, hoặc kiểm tra micro.</span>}
           <button type="button" className="lt-btn is-primary" onClick={() => handle.current?.stop()} data-testid="lt-rec-stop">Dừng</button>
           <button type="button" className="lt-btn is-ghost" onClick={() => handle.current?.cancel()}>Bỏ</button>
         </div>
       )}
+      {silentNote && <p className="lt-error" role="alert" data-testid="lt-silent">{silentNote}</p>}
+      {camOpen && <CameraCapture onClose={() => setCamOpen(false)} onUse={f => { setCamOpen(false); void add([f]) }} />}
       {busy && <p className="lt-note" role="status">Đang xử lý tệp…</p>}
       {error && <p className="lt-error" role="alert">{error}</p>}
       {files.length > 0 && (

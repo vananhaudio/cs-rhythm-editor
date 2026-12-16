@@ -4,7 +4,9 @@ Trạng thái: **code xong, kiểm trên DB tạm + Chrome thật với máy ch�
 Nhánh: `feat/nop-bai-dot2` (đẩy lên `wipremote`). Nền: main 98e5ad87 (đã có đợt 1).
 
 ## Học sinh làm được gì
-- Bài trả khai báo `accepts:['text','image','audio']` → khung nộp hiện 4 lối: **Chụp ảnh** (camera, `capture=environment`), **Chọn ảnh**, **Ghi âm** (micro, tối đa 5 phút, tự dừng), **Chọn tệp âm thanh**.
+- Bài trả khai báo `accepts:['text','image','audio']` → khung nộp hiện 4 lối: **Chụp ảnh** (mở CAMERA THẬT: màn xem trước trực tiếp → Chụp → Chụp lại / Dùng ảnh này; không có camera hoặc chưa cấp quyền → báo rõ và chỉ sang «Chọn ảnh»), **Chọn ảnh** (ô chọn tệp), **Ghi âm** (micro, tối đa 5 phút, tự dừng; có **thanh đo mức âm thanh** + tên micro đang dùng + ô chọn micro khi máy có nhiều micro), **Chọn tệp âm thanh**.
+- Ghi âm im lặng được phát hiện: đang ghi 2 giây mà chưa có tiếng → cảnh báo ngay; ghi xong mà gần như không có tiếng → báo «Bản ghi gần như KHÔNG có tiếng (micro: …)» (vẫn cho gửi nếu học sinh chủ ý).
+- Định dạng âm thanh: ghi bằng **AAC trong MP4 (m4a)** (Chrome, Safari, iPhone, Android đều phát); nếu thiết bị chỉ ghi được WebM/Opus thì **tự đổi sang WAV 22,05 kHz mono** (5 phút ≈ 13 MB < 20 MB) trước khi nộp.
 - Tối đa **5 ảnh** (≤10 MB mỗi ảnh; ảnh tự thu nhỏ cạnh dài 2000 px, JPEG) và **1 âm thanh** (≤5 phút, ≤20 MB). HEIC của iPhone tự đổi sang JPEG.
 - Xem lại ảnh, nghe lại ghi âm, **Thay / Xoá** trước khi gửi. Ảnh thừa bị từ chối bằng thông báo tiếng Việt.
 - Nút Gửi ghi rõ «Gửi bài (4 ảnh và 1 bản ghi âm)». Có thể gửi không kèm chữ (máy chủ tự ghi «Đã gửi N ảnh…»).
@@ -25,7 +27,8 @@ SQL: `db/submission_media_v1_{setup,preflight,postflight,rollback}.sql`, test `d
 Client: `src/learning-thread/{mediaModel,mediaApi,mediaCapture}.ts`, `MediaPicker.tsx`, sửa `StudentComposer`, `ThreadView` (Attachments), `ThreadPage`, `ClassSessionPage`, `checkpoint.ts`, `DeleteAccountPage`, `MobileStudentPortal`.
 
 ## Giới hạn đã biết
-- Chưa thử trên **iPhone/Android thật** và **tài khoản thật** (chỉ Chrome desktop + micro/camera giả). Safari iOS ghi âm ra `audio/mp4`; Android/Chrome ra `webm` — iPhone phát webm có thể không được (cần thử máy thật; học sinh iPhone tự ghi ra m4a nên ít gặp).
+- Đã kiểm camera + micro THẬT của Mac mini trên Chrome (`scripts/nop-bai/kiem-thiet-bi-that.mjs`). Chưa thử trên **iPhone/Android thật** và **tài khoản thật**; Safari/iPhone chưa chạy thật (m4a/WAV là định dạng chuẩn của Safari).
+- Nguyên nhân lỗi «ghi âm xong nghe không có tiếng» trên Mac mini 16/12: micro MẶC ĐỊNH của hệ thống là PreSonus AudioBox (không cắm mic, đo ≈ -59 dB = im lặng) nên bản ghi trống thật. Sửa: thanh đo mức, cảnh báo im lặng, chọn micro khác (camera USB có tiếng). Nếu muốn dùng micro mặc định: Cài đặt hệ thống → Âm thanh → Đầu vào.
 - Tệp mồ côi (tải lên nhưng không nộp) chỉ dọn được bằng service role; hiện giới hạn 30 tệp chưa đính kèm/người giữ mức chặn.
 - Video: **không** tải trực tiếp (giữ link video như đợt 1).
 - App native (iOS/Android) cần bản build mới mới có tính năng; Info.plist đã có mô tả micro + camera, Android đã có RECORD_AUDIO (camera qua chọn tệp hệ thống nên không cần quyền CAMERA).
