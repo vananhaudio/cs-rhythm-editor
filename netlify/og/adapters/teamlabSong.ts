@@ -1,5 +1,6 @@
 // TeamLab Public Song — /teamlab/song/<public_slug>. Nguồn: RPC công khai teamlab_public_song (chỉ bài ĐÃ XUẤT BẢN;
 // slug sai / chưa xuất bản / đã gỡ → NULL → thẻ mặc định, KHÔNG có chữ nào của bài).
+// Bài CHIA SẺ RIÊNG (visibility='shared', chưa xuất bản): vẫn có thẻ xem trước cho người nhận link, nhưng gắn robots noindex.
 // Ảnh: cover Team → ảnh đại diện Team → ảnh mặc định TeamLab (đều là ảnh có sẵn, không tạo ảnh mới).
 // Chỉ chạy cho crawler: edge function og-teamlab.ts cổng bằng crawler.ts.
 import { defineAdapter, SLUG_RE } from '../adapter.ts'
@@ -25,7 +26,7 @@ export const teamlabSongAdapter = defineAdapter<string>({
   },
   async load(slug, ctx) {
     const d = await ctx.rpc('teamlab_public_song', { p_slug: slug }) as {
-      slug?: unknown; title?: unknown; band?: { name?: unknown } | null; project?: { name?: unknown; cover_path?: unknown; avatar_path?: unknown } | null
+      slug?: unknown; title?: unknown; visibility?: unknown; band?: { name?: unknown } | null; project?: { name?: unknown; cover_path?: unknown; avatar_path?: unknown } | null
     } | null
     const title = str(d?.title)
     if (!d || !title || d.slug !== slug) return null
@@ -36,6 +37,7 @@ export const teamlabSongAdapter = defineAdapter<string>({
       description: team ? `Nghe bản thu của ${team} trên TeamLab.` : 'Nghe bản thu trên TeamLab.',
       image: teamImage(d.project?.cover_path, COVER_PATH) ?? teamImage(d.project?.avatar_path, AVATAR_PATH) ?? `${ctx.origin}/teamlab/og-image.png`,
       canonicalUrl: canonicalUrl(ctx.origin, `/teamlab/song/${slug}`),
+      noindex: d.visibility === 'shared',
     })
   },
 })
