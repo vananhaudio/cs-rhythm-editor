@@ -3576,6 +3576,7 @@ export default function MobileStudentPortal({ student, onLogout, preview = false
               setDeletingAccount(true)
               setDeleteError('')
               try {
+                try { const { purgeMySubmissionFiles } = await import('./learning-thread/mediaApi'); await purgeMySubmissionFiles() } catch { /* bỏ qua: không chặn xoá tài khoản */ }
                 const { error } = await supabase.rpc('delete_my_account')
                 if (error) {
                   console.error('Xóa tài khoản lỗi:', error.message)

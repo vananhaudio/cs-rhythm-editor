@@ -10,12 +10,14 @@
 // ─── SẢN PHẨM (lớp) — key khớp CHECK class_schedule.public_product (db/class_model_t3_t4.sql).
 // Lớp nào hiện trên landing do DỮ LIỆU quyết (class_schedule.public_enroll=true), không do danh sách này.
 //   kind 'entry' = LỚP CỬA VÀO (chạy vòng ngắn, không phải curriculum dài hạn) → khu "Bắt đầu học Guitar"
+//   kind 'course' = KHOÁ NGẮN thu học phí trọn khoá (class_schedule.price), không chọn gói đồng hành
 //   kind 'main'  = LỚP CHÍNH (dài hạn theo slot; tên hiển thị = chặng đang học, class_stages) → khu "Các lớp đang nhận học viên"
 // legacy: key của các phương án trước (còn trong CHECK để dữ liệu cũ hợp lệ) — không dùng cho lớp mới.
 export type PublicProductKey =
   | 'guitar_can_ban_1' | 'guitar_can_ban_2' | 'solo_guitar' | 'dem_hat_nang_cao'
   | 'dem_hat_can_ban' | 'guitar_can_ban' | 'dem_hat_trung_cap' | 'guitar_trung_cap'
-export type PublicProduct = { key: PublicProductKey; title: string; desc: string; path: string; kind: 'entry' | 'main'; legacy?: boolean }
+  | 'trong_dien_tu_ao'
+export type PublicProduct = { key: PublicProductKey; title: string; desc: string; path: string; kind: 'entry' | 'main' | 'course'; legacy?: boolean }
 export const PRODUCTS: Record<PublicProductKey, PublicProduct> = {
   guitar_can_ban_1: { key: 'guitar_can_ban_1', title: 'Guitar căn bản 1', kind: 'entry', path: 'guitar',
     desc: 'Bạn chưa biết gì về Guitar? Bắt đầu từ đây.' },
@@ -25,13 +27,15 @@ export const PRODUCTS: Record<PublicProductKey, PublicProduct> = {
     desc: 'Tự chơi trọn một bài hát bằng tiếng đàn: giai điệu, bass và hoà âm cùng lúc.' },
   dem_hat_nang_cao: { key: 'dem_hat_nang_cao', title: 'Đệm hát nâng cao', kind: 'main', path: 'dem_hat',
     desc: 'Đệm hát chắc nhịp, đa dạng điệu và xử lý bài hát trọn vẹn, có màu sắc riêng.' },
+  trong_dien_tu_ao: { key: 'trong_dien_tu_ao', title: 'Trống điện tử ảo', kind: 'course', path: 'trong',
+    desc: 'Khoá ngắn làm quen chơi trống trên bộ trống điện tử ảo.' },
   dem_hat_can_ban: { key: 'dem_hat_can_ban', title: 'Đệm hát căn bản', kind: 'entry', path: 'dem_hat', legacy: true, desc: '' },
   guitar_can_ban: { key: 'guitar_can_ban', title: 'Guitar căn bản', kind: 'entry', path: 'tia_not', legacy: true, desc: '' },
   dem_hat_trung_cap: { key: 'dem_hat_trung_cap', title: 'Đệm hát trung cấp', kind: 'entry', path: 'dem_hat', legacy: true, desc: '' },
   guitar_trung_cap: { key: 'guitar_trung_cap', title: 'Guitar trung cấp', kind: 'entry', path: 'tia_not', legacy: true, desc: '' },
 }
 // Thứ tự hiện trong mỗi khu
-export const PUBLIC_ORDER: PublicProductKey[] = ['guitar_can_ban_1', 'guitar_can_ban_2', 'solo_guitar', 'dem_hat_nang_cao']
+export const PUBLIC_ORDER: PublicProductKey[] = ['guitar_can_ban_1', 'guitar_can_ban_2', 'solo_guitar', 'dem_hat_nang_cao', 'trong_dien_tu_ao']
 // Lớp cửa vào Mira giới thiệu cho người mới. Lớp chính Mira tra dữ liệu thật (public_enroll + chặng).
 export const MIRA_CLASSES: PublicProductKey[] = ['guitar_can_ban_1', 'guitar_can_ban_2']
 
