@@ -63,9 +63,9 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>TVA Guitar dùng microphone để nhận diện cao độ khi lên dây đàn và ghi lại tiếng đàn khi bạn luyện tập (bản thu luyện tập chỉ lưu tạm trên thiết bị). Khi bạn nói yêu cầu bài tập cho Piano Journey, đoạn ghi âm ngắn đó được gửi đi để chuyển thành chữ, rồi xoá ngay sau khi xử lý. Trong Studio Ban Nhạc, khi bạn dừng thu, bản thu sẽ tự động được tải lên dự án Band để các thành viên có quyền truy cập nghe lại.</string>
+	<string>TVA Guitar dùng microphone để nhận diện cao độ khi lên dây đàn và ghi lại tiếng đàn khi bạn luyện tập (bản thu luyện tập chỉ lưu tạm trên thiết bị). Khi bạn ghi âm để nộp bài, bản ghi chỉ được tải lên cho Thầy sau khi bạn bấm Nộp. Khi bạn nói yêu cầu bài tập cho Piano Journey, đoạn ghi âm ngắn đó được gửi đi để chuyển thành chữ, rồi xoá ngay sau khi xử lý. Trong Studio Ban Nhạc, khi bạn dừng thu, bản thu sẽ tự động được tải lên dự án Band để các thành viên có quyền truy cập nghe lại.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>TVA Guitar có thể dùng camera để quay video luyện tập và nộp bài.</string>
+	<string>TVA Guitar dùng camera khi bạn chụp ảnh bài làm để nộp cho Thầy, hoặc quay video luyện tập.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>TVA Guitar dùng nhận diện giọng nói để bạn kể câu chuyện của mình bằng lời thay vì gõ chữ, trong dự án 1001 Câu chuyện cùng Guitar. Lời bạn nói được chuyển thành chữ và hiện ngay trên màn hình để bạn đọc lại, sửa và tự quyết định có gửi đi hay không.</string>
 </dict>

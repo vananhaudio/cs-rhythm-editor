@@ -71,4 +71,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Micro là TUỲ CHỌN → không loại máy thiếu micro (app vẫn học được phần không cần mic) -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Camera: «Chụp ảnh» khi nộp bài (getUserMedia trong WebView). Thiếu dòng này thì WebView bị từ chối và người dùng không có cách cấp. TUỲ CHỌN. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>
