@@ -17,6 +17,8 @@ export type ShareMeta = {
   visibility: Visibility
   /** og:type — bỏ trống = giữ 'website' của index.html */
   type?: 'website' | 'article'
+  /** true = thêm <meta name="robots" content="noindex, nofollow"> (link chia sẻ riêng: có thẻ xem trước nhưng không được lập chỉ mục) */
+  noindex?: boolean
 }
 
 export const TITLE_MAX = 200
@@ -67,7 +69,7 @@ export function hidden(visibility: Exclude<Visibility, 'public'>, canonicalUrl: 
 }
 
 /** Metadata công khai đã chuẩn hoá: cắt độ dài, ảnh chỉ https. Tiêu đề trống → not_found. */
-export function publicMeta(m: { title: string; description: string; image: unknown; canonicalUrl: string; type?: ShareMeta['type'] }): ShareMeta {
+export function publicMeta(m: { title: string; description: string; image: unknown; canonicalUrl: string; type?: ShareMeta['type']; noindex?: boolean }): ShareMeta {
   const title = summarize(m.title, TITLE_MAX)
   if (!title) return hidden('not_found', m.canonicalUrl)
   return {
@@ -77,5 +79,6 @@ export function publicMeta(m: { title: string; description: string; image: unkno
     canonicalUrl: m.canonicalUrl,
     visibility: 'public',
     ...(m.type ? { type: m.type } : {}),
+    ...(m.noindex ? { noindex: true } : {}),
   }
 }
