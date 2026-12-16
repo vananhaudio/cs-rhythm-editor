@@ -23,11 +23,32 @@ export function checkpointAcceptsLabel(accepts: CheckpointSection['accepts']): s
 }
 
 /** Học viên nộp được bằng gì ở V1: chữ (ghi chú/bài viết) và/hoặc link video. */
-export function submitModes(cp: Pick<CheckpointSection, 'accepts'>): { text: boolean; video: boolean; supported: boolean } {
+export function submitModes(cp: Pick<CheckpointSection, 'accepts'>): { text: boolean; video: boolean; image: boolean; audio: boolean; supported: boolean } {
   const a = checkpointAccepts(cp)
   const text = a.includes('text'), video = a.includes('video_link')
-  return { text, video, supported: text || video }
+  // Ảnh/âm thanh chỉ chạy khi bài vẫn nhận chữ (giai đoạn chuyển: server dùng lại lt_submit_checkpoint; app cũ vẫn nộp được chữ).
+  const image = text && a.includes('image'), audio = text && a.includes('audio')
+  return { text, video, image, audio, supported: text || video }
 }
+
+export const RUBRIC_ID_RE = /^[0-9A-Za-z][0-9A-Za-z_-]{0,15}$/
+export const RUBRIC_MAX_CRITERIA = 10
+/** Kiểm tiêu chí chấm: 1–10 tiêu chí, id hợp lệ không trùng, tên 1–80 ký tự, điểm nguyên 1–100. */
+export function rubricProblems(r: unknown): string[] {
+  if (!Array.isArray(r) || r.length < 1 || r.length > RUBRIC_MAX_CRITERIA) return [`tiêu chí chấm (rubric) phải là danh sách 1–${RUBRIC_MAX_CRITERIA} tiêu chí`]
+  const out: string[] = [], seen = new Set<string>()
+  r.forEach((c, i) => {
+    const o = (c && typeof c === 'object' ? c : {}) as Record<string, unknown>
+    if (typeof o.id !== 'string' || !RUBRIC_ID_RE.test(o.id)) out.push(`tiêu chí #${i + 1}: id không hợp lệ`)
+    else if (seen.has(o.id)) out.push(`tiêu chí #${i + 1}: id "${o.id}" bị trùng`)
+    else seen.add(o.id)
+    if (typeof o.ten !== 'string' || !o.ten.trim() || o.ten.length > 80) out.push(`tiêu chí #${i + 1}: thiếu tên (tối đa 80 ký tự)`)
+    if (typeof o.diem !== 'number' || !Number.isInteger(o.diem) || o.diem < 1 || o.diem > 100) out.push(`tiêu chí #${i + 1}: điểm tối đa phải là số nguyên 1–100`)
+    if (o.goiY !== undefined && (typeof o.goiY !== 'string' || o.goiY.length > 200)) out.push(`tiêu chí #${i + 1}: gợi ý tối đa 200 ký tự`)
+  })
+  return out
+}
+export const rubricTotal = (r: { diem: number }[] | undefined): number => (r ?? []).reduce((t, c) => t + c.diem, 0)
 
 export const isCheckpoint = (s: LessonSection): s is CheckpointSection => s.kind === 'checkpoint'
 
@@ -46,6 +67,11 @@ export function checkpointProblems(sections: LessonSection[]): string[] {
     if (cp.accepts !== undefined && (!Array.isArray(cp.accepts) || cp.accepts.some(a => !known.has(a)))) out.push(`${where}: accepts có loại lạ`)
     const isExam = Array.isArray(cp.accepts) && cp.accepts.includes('exam')
     const isQuiz = (Array.isArray(cp.accepts) && cp.accepts.includes('quiz')) || isExam
+    if (Array.isArray(cp.accepts) && (cp.accepts.includes('image') || cp.accepts.includes('audio')) && !cp.accepts.includes('text')) {
+      out.push(`${where}: nhận ảnh/âm thanh thì accepts PHẢI có cả 'text' (giai đoạn chuyển: app cũ và máy chủ nộp chữ qua đường cũ)`)
+    }
+    if (cp.rubric !== undefined && isQuiz) out.push(`${where}: trắc nghiệm/câu kiểm tra tự chấm, không dùng rubric`)
+    if (cp.rubric !== undefined) out.push(...rubricProblems(cp.rubric).map(p => `${where}: ${p}`))
     if (isQuiz && cp.accepts!.length !== 1) out.push(`${where}: trắc nghiệm không trộn với loại nộp khác (accepts phải đúng ['quiz'] hoặc ['exam'])`)
     if (cp.quiz !== undefined && !isQuiz) out.push(`${where}: có câu trắc nghiệm nhưng accepts thiếu 'quiz'`)
     if (isExam && !(typeof cp.exam?.points === 'number' && cp.exam.points > 0 && cp.exam.points <= 999)) out.push(`${where}: câu kiểm tra thiếu exam.points (điểm tối đa > 0)`)

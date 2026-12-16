@@ -3,7 +3,10 @@
 // Thân: dòng thời gian mọi lượt Trả bài / Hỏi bài / Thầy phản hồi theo đúng thứ tự.
 // Nội dung là plain text (React escape); video chỉ qua ExternalMediaView (tự dựng embed từ ID đã kiểm).
 // CSS nạp ở container (./styles) — file này không import CSS để test render được bằng Node.
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { AttachmentView } from './mediaApi'
+import { fmtDuration } from './mediaModel'
+import { fmtScore, type GradeView } from './gradeModel'
 import ExternalMediaView from '../class-social/media/ExternalMediaView'
 import LinkedText from './LinkedText'
 import { parseExternalMedia } from '../class-social/media/parseExternalMedia'
@@ -62,6 +65,45 @@ export function ThreadHeader({ thread, onOpenProfile, showIdentity = false }: { 
   )
 }
 
+/** Ảnh + bản ghi âm của một lượt nộp. Ảnh bấm để phóng to; âm thanh nghe ngay tại chỗ (đường dẫn ký có hạn, kho riêng tư). */
+export function Attachments({ items }: { items: AttachmentView[] }) {
+  const [zoom, setZoom] = useState<AttachmentView | null>(null)
+  if (!items.length) return null
+  const images = items.filter(a => a.kind === 'image'), audios = items.filter(a => a.kind === 'audio')
+  return (
+    <div className="lt-att" aria-label="Tệp đính kèm">
+      {images.map((a, i) => a.url
+        ? <button key={a.id} type="button" className="lt-att-img" onClick={() => setZoom(a)} aria-label={`Xem ảnh ${i + 1} to hơn`}><img src={a.url} alt={`Ảnh bài nộp ${i + 1}`} loading="lazy" /></button>
+        : <span key={a.id} className="lt-att-miss">Ảnh {i + 1}: chưa tải được</span>)}
+      {audios.map(a => a.url
+        ? <audio key={a.id} controls preload="metadata" src={a.url} aria-label={`Nghe bản ghi âm${a.durationMs ? ' ' + fmtDuration(a.durationMs) : ''}`} />
+        : <span key={a.id} className="lt-att-miss">Bản ghi âm: chưa tải được</span>)}
+      {zoom?.url && (
+        <div className="lt-zoom" role="dialog" aria-modal="true" aria-label="Xem ảnh" onClick={() => setZoom(null)}>
+          <img src={zoom.url} alt="Ảnh bài nộp" />
+          <button type="button" className="lt-btn" onClick={() => setZoom(null)}>Đóng</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Điểm từng tiêu chí + tổng của MỘT lần chấm (bản chụp tiêu chí lúc chấm). */
+export function GradeCard({ g }: { g: GradeView }) {
+  return (
+    <div className="lt-grade" role="group" aria-label={`Kết quả chấm ${fmtScore(g.total)} trên ${fmtScore(g.maxTotal)}`}>
+      <table>
+        <tbody>
+          {g.rubric.map(c => (
+            <tr key={c.id}><th scope="row">{c.ten}</th><td>{fmtScore(g.scores[c.id] ?? 0)}<small>/{fmtScore(c.diem)}</small></td></tr>
+          ))}
+        </tbody>
+        <tfoot><tr><th scope="row">Tổng điểm</th><td><b>{fmtScore(g.total)}</b><small>/{fmtScore(g.maxTotal)}</small></td></tr></tfoot>
+      </table>
+    </div>
+  )
+}
+
 function EventItem({ e, label, now, canModerate, canReport, onModerate, onOpenProfile }: {
   e: ThreadEvent
   label: string
@@ -93,6 +135,8 @@ function EventItem({ e, label, now, canModerate, canReport, onModerate, onOpenPr
             {e.createdAt && <time className="lt-ev-time" dateTime={e.createdAt} title={fullTime(e.createdAt)}>{relativeTime(e.createdAt, now)}</time>}
           </div>
           {e.body && <p className="lt-ev-body"><LinkedText text={e.body} /></p>}
+          {e.attachments && e.attachments.length > 0 && <Attachments items={e.attachments} />}
+          {e.grade && <GradeCard g={e.grade} />}
           {parsed?.ok && <ExternalMediaView media={parsed.media} title={`Video · ${label} · ${e.author.name}`} />}
           {e.tags.length > 0 && (
             <ul className="cs-tags" aria-label="Thẻ kiến thức">{e.tags.map(t => <li key={t.id} className="cs-tag">#{t.name}</li>)}</ul>

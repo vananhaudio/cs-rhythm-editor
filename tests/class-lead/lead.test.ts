@@ -1,3 +1,4 @@
+import { courseFee } from '../../src/lib/courseFee.ts'
 // Guard sau lỗi Phase 1: UI báo đăng ký thành công ⇒ lead ĐÃ được lưu.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,3 +34,11 @@ test("landing: lỗi lưu lead chặn thanh toán (throw trước setShowPay), f
   const form = readFileSync(new URL("../../src/components/ClassPublicTracks.tsx", import.meta.url), "utf8");
   assert.match(form, /catch \(x\) \{ setErr\(/, "form phải hiện lỗi khi onSubmit throw");
 });
+
+test('khoá ngắn: lead không mang tag gói, học phí đọc từ class_schedule.price', () => {
+  const lead = buildClassLead({ name: 'A', email: 'a@b.vn', className: 'Trống điện tử ảo · TRONG.T6', path: 'trong', product: 'trong_dien_tu_ao', plan: null })
+  assert.equal(lead.note, '[public-product:trong_dien_tu_ao]')
+  assert.deepEqual(courseFee('396.000đ', 4), { fee: '4 buổi · 396.000đ/khoá', feeVnd: 396000 })
+  assert.deepEqual(courseFee('Combo', 4), {})
+  assert.deepEqual(courseFee(null, 4), {})
+})

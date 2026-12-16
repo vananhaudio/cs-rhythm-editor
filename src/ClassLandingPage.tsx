@@ -13,6 +13,7 @@ import ClassWeekJourney from './components/ClassWeekJourney'
 import ClassAfterSignup from './components/ClassAfterSignup'
 import ClassPublicTracks, { type OpenClass, type PublicPlan, type PlanKey } from './components/ClassPublicTracks'
 
+import { courseFee } from './lib/courseFee'
 import { DOORS, MODALS, PRODUCTS, PUBLIC_ORDER, type PublicProductKey } from './class-content'
 import { buildClassLead, saveClassLead } from './lib/classLead'
 import { isIosNativeStorefront } from './iosPaymentPolicy'
@@ -196,10 +197,10 @@ function ClassLandingPageWeb() {
     const HIDDEN = ['draft', 'cancelled', 'merged', 'completed', 'paused']
     const dmy = (s: string) => { const [y, m, d] = s.split('-'); return `${d}/${m}/${y}` }
     const todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)   // ngày theo giờ VN
-    type Row = { id: string; code: string | null; name: string | null; schedule: string | null; start_date: string | null; end_date: string | null; status: string | null; public_product: string; weekday: number | null; start_time: string | null; duration_minutes: number | null }
+    type Row = { id: string; code: string | null; name: string | null; schedule: string | null; start_date: string | null; end_date: string | null; status: string | null; public_product: string; weekday: number | null; start_time: string | null; duration_minutes: number | null; total_sessions: number | null; price: string | null }
     type Stage = { class_id: string; stage_no: number; public_title: string; starts_on: string | null; ends_on: string | null }
     supabase.from('class_schedule')
-      .select('id,code,name,schedule,start_date,end_date,status,public_product,weekday,start_time,duration_minutes')
+      .select('id,code,name,schedule,start_date,end_date,status,public_product,weekday,start_time,duration_minutes,total_sessions,price')
       .eq('is_active', true).eq('public_enroll', true).not('public_product', 'is', null)
       .then(async ({ data, error }) => {
         if (error) { console.error('Lịch tuyển sinh lỗi:', error); setClasses([]); return }
@@ -228,13 +229,16 @@ function ClassLandingPageWeb() {
             // Lớp cửa vào chạy vòng: báo ngày vòng kế tiếp bắt đầu
             const next = ss.find(x => x.starts_on && x.starts_on >= todayIso)?.starts_on ?? (r.start_date && r.start_date >= todayIso ? r.start_date : null)
             startLabel = next ? `Khai giảng ${dmy(next)}` : 'Đang nhận học viên'
+          } else if (p.kind === 'course') {
+            title = r.name || p.title
+            startLabel = r.start_date && r.start_date > todayIso ? `Sắp khai giảng ${dmy(r.start_date)}` : 'Đang nhận học viên'
           } else {
-            // Lớp chính: tên = chặng đang học (chặng đầu tiên chưa kết thúc)
+            // Lớp chính: tên = chặng đang học (chặng đầu tiên chưa kết thúc); lớp chưa chia chặng = tên lớp
             const cur = ss.find(x => !x.ends_on || x.ends_on >= todayIso) ?? ss[ss.length - 1]
-            if (cur?.public_title) title = cur.public_title
+            title = cur?.public_title || r.name || p.title
             startLabel = r.start_date && r.start_date > todayIso ? `Khai giảng ${dmy(r.start_date)}` : 'Đang học · Đang nhận học viên'
           }
-          return { code: r.code ?? '', product: r.public_product as PublicProductKey, kind: p.kind, title, desc: p.desc, when, startLabel }
+          return { code: r.code ?? '', product: r.public_product as PublicProductKey, kind: p.kind, title, desc: p.desc, when, startLabel, ...(p.kind === 'course' ? courseFee(r.price, r.total_sessions) : {}) }
         }).filter(c => c.code)
         const order = (c: OpenClass) => { const i = PUBLIC_ORDER.indexOf(c.product); return i < 0 ? 99 : i }
         const w = (c: OpenClass) => c.when
@@ -372,13 +376,14 @@ function ClassLandingPageWeb() {
   // note mang tag [public-product][plan] để Admin kích hoạt đúng gói (activate_class_membership).
   // Số tiền: theo tháng = price_vnd; 6 tháng = total_vnd (đều từ DB).
   // PREVIEW: import.meta.env.DEV = không insert production.
-  const submitRegistration = async ({ code, plan, name, email }: { code: string; plan: PlanKey; name: string; email: string }) => {
+  const submitRegistration = async ({ code, plan, name, email }: { code: string; plan: PlanKey | null; name: string; email: string }) => {
     const c = classes?.find(x => x.code === code)
     if (!c) throw new Error('Lớp này vừa thay đổi — vui lòng tải lại trang.')
     const p = PRODUCTS[c.product]
-    const pl = plans?.find(x => x.key === plan) ?? null
+    const course = p.kind === 'course'
+    const pl = course ? null : plans?.find(x => x.key === plan) ?? null
     const className = `${c.title} · ${c.code}`
-    const payload = buildClassLead({ name, email, className, path: p.path, product: c.product, plan })
+    const payload = buildClassLead({ name, email, className, path: p.path, product: c.product, plan: course ? null : plan })
     if (import.meta.env.DEV) console.info('[preview-reg] lead payload (mock, không insert):', payload)
     else {
       // Không lưu được → KHÔNG sang thanh toán; lỗi hiện ngay trong form (ClassPublicTracks).
@@ -386,9 +391,10 @@ function ClassLandingPageWeb() {
       if (err) throw new Error(err)
     }
     setRegDone({ name, className })
-    const amount = pl ? (plan === 'six_month' ? (pl.totalVnd ?? pl.priceVnd * 6) : pl.priceVnd) : null
+    const amount = pl ? (plan === 'six_month' ? (pl.totalVnd ?? pl.priceVnd * 6) : pl.priceVnd) : course ? c.feeVnd ?? null : null
     // Tóm tắt theo thứ bậc: lớp → giờ học → ngày khai giảng → cách đồng hành (không ghép câu dài)
     const lines = [c.title, c.when, c.startLabel].filter(Boolean)
+    if (c.fee) lines.push(c.fee)
     if (pl) lines.push(pl.label)   // chỉ tên gói — số tiền hiện đúng một lần ở khối 'Số tiền cần chuyển'
     setPaySummary({ lines, amount })
     setOkBox(false)

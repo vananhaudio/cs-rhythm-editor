@@ -9,14 +9,20 @@ import TagPicker from '../class-social/sections/comments/TagPicker'
 import KhoResourcePicker from '../class-social/sections/comments/KhoResourcePicker'
 import { MEDIA_ERROR_TEXT, parseExternalMedia } from '../class-social/media/parseExternalMedia'
 import { respondAsTeacher } from './ltApi'
+import { gradeAsTeacher } from './gradeApi'
+import { checkScores, fmtScore } from './gradeModel'
+import type { RubricCriterion } from '../lesson/lessonTypes'
 import { MAX_EVENT_BODY, checkBody, teacherKind, type ThreadEvent, type Verdict } from './ltModel'
 
-export default function TeacherComposer({ threadId, events, allowKho, onSent, respond = respondAsTeacher, isCheckpoint = false, miraDraft = null, onMiraDraft }: {
+export default function TeacherComposer({ threadId, events, allowKho, onSent, respond = respondAsTeacher, isCheckpoint = false, miraDraft = null, onMiraDraft, rubric = null, grade = gradeAsTeacher }: {
   threadId: string
   events: Pick<ThreadEvent, 'authorRole' | 'kind'>[]
   allowKho: boolean
   onSent: () => void
   respond?: typeof respondAsTeacher
+  /** Tiêu chí chấm của bài trả (nếu có): Thầy nhập điểm từng tiêu chí; gửi qua lt_grade. Bỏ trống mọi ô = nhận xét + Đạt/Làm lại như cũ. */
+  rubric?: RubricCriterion[] | null
+  grade?: typeof gradeAsTeacher
   /** bài trả checkpoint trong giáo trình lớp: Đạt đủ bài bắt buộc → server hoàn thành buổi + mở buổi kế */
   isCheckpoint?: boolean
   /** Nháp từ Mira (đã kiểm ở khung Mira). CHỈ điền vào ô soạn; không tự gửi. n đổi = có nháp mới. */
@@ -32,6 +38,8 @@ export default function TeacherComposer({ threadId, events, allowKho, onSent, re
   const [sending, setSending] = useState<Verdict | 'none' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const inFlight = useRef(false)
+  const [pts, setPts] = useState<Record<string, string>>({})
+  const sc = rubric ? checkScores(rubric, pts) : ({ state: 'none' } as const)
   // Nháp Mira: ô trống → điền ngay; ô đã có chữ → hỏi xác nhận (Giữ nguyên / Thay). Không bao giờ gọi respond().
   const [pending, setPending] = useState<{ n: number; text: string } | null>(null)
   const pendingRef = useRef<{ n: number; text: string } | null>(null)
@@ -63,15 +71,18 @@ export default function TeacherComposer({ threadId, events, allowKho, onSent, re
     if (inFlight.current) return
     const parsed = url.trim() ? parseExternalMedia(url) : null
     if (parsed && !parsed.ok) { setError(MEDIA_ERROR_TEXT[parsed.error]); return }
-    const chk = checkBody(body, !!parsed)
+    if (sc.state === 'invalid') { setError(sc.message); return }
+    if (sc.state === 'incomplete') { setError(`Còn thiếu điểm: ${sc.missing.join(', ')}. Chấm đủ các tiêu chí, hoặc xoá hết điểm để chỉ nhận xét.`); return }
+    // chấm theo tiêu chí: có điểm thì KHÔNG bắt buộc gõ nhận xét (máy chủ ghi «Đã chấm: x/y điểm»)
+    const chk = sc.state === 'ok' ? { ok: true as const, body: body.trim() } : checkBody(body, !!parsed)
     if (!chk.ok) { setError(chk.error); return }
     inFlight.current = true; setSending(verdict ?? 'none'); setError(null)
-    const r = await respond({
-      threadId, kind: teacherKind(verdict, events), body: chk.body, verdict, mediaUrl: url,
-      tagIds: tags.map(t => t.id), resources,
-    })
+    const r = sc.state === 'ok'
+      ? await grade({ threadId, scores: sc.scores, body: chk.body, verdict, mediaUrl: url, tagIds: tags.map(t => t.id), resources })
+      : await respond({ threadId, kind: teacherKind(verdict, events), body: chk.body, verdict, mediaUrl: url, tagIds: tags.map(t => t.id), resources })
     inFlight.current = false; setSending(null)
     if (!r.ok) { setError(r.message); return }
+    setPts({})
     setBody(''); setUrl(''); setTags([]); setResources([]); setPicker(null); setFromMira(false)
     if (pendingRef.current) { onMiraDraft?.(pendingRef.current.n, 'declined'); setPending(null) }   // đã gửi bản của Thầy: nháp đang chờ không còn áp dụng
     onSent()
@@ -81,6 +92,26 @@ export default function TeacherComposer({ threadId, events, allowKho, onSent, re
   return (
     <div className="lt-compose" aria-label="Thầy phản hồi" ref={boxRef}>
       <h3>Thầy phản hồi</h3>
+      {rubric && rubric.length > 0 && (
+        <fieldset className="lt-rubric" disabled={busy}>
+          <legend>Chấm theo tiêu chí</legend>
+          {rubric.map(c => (
+            <div key={c.id} className="lt-rubric-row">
+              <label htmlFor={`lt-pt-${c.id}`}>{c.ten}{c.goiY && <small>{c.goiY}</small>}</label>
+              <input id={`lt-pt-${c.id}`} data-testid={`lt-pt-${c.id}`} inputMode="decimal" autoComplete="off" placeholder={`/${c.diem}`} aria-label={`Điểm ${c.ten}, tối đa ${c.diem}`}
+                value={pts[c.id] ?? ''} onChange={e => { setPts(p => ({ ...p, [c.id]: e.target.value })); if (error) setError(null) }} />
+            </div>
+          ))}
+          <div className="lt-rubric-total">
+            <span>Tổng: <b data-testid="lt-total">{sc.state === 'ok' ? fmtScore(sc.total) : Object.values(pts).some(v => v.trim()) ? '…' : '—'}</b> / {fmtScore(rubric.reduce((a, c) => a + c.diem, 0))}</span>
+            <span>
+              <button type="button" className="lt-link-btn" onClick={() => setPts(Object.fromEntries(rubric.map(c => [c.id, String(c.diem)])))}>Cho đủ điểm</button>
+              {' · '}
+              <button type="button" className="lt-link-btn" onClick={() => setPts({})}>Xoá điểm</button>
+            </span>
+          </div>
+        </fieldset>
+      )}
       <label className="lt-field">
         <span>Nhận xét / trả lời</span>
         <textarea ref={taRef} className="lt-input" rows={4} maxLength={MAX_EVENT_BODY} value={body} disabled={busy}
@@ -133,13 +164,13 @@ export default function TeacherComposer({ threadId, events, allowKho, onSent, re
       )}
       {error && <p className="lt-error" role="alert">{error}</p>}
       <div className="lt-compose-foot">
-        <button type="button" className="lt-btn is-primary" disabled={busy || !body.trim()} onClick={() => void send(null)}>
+        <button type="button" className="lt-btn is-primary" disabled={busy || (!body.trim() && sc.state !== 'ok')} onClick={() => void send(null)}>
           {sending === 'none' ? 'Đang gửi…' : 'Gửi phản hồi'}
         </button>
-        <button type="button" className="lt-btn is-warn-soft" disabled={busy || !body.trim()} onClick={() => void send('retry')}>
+        <button type="button" className="lt-btn is-warn-soft" disabled={busy || (!body.trim() && sc.state !== 'ok')} onClick={() => void send('retry')}>
           {sending === 'retry' ? 'Đang gửi…' : 'Cần làm lại'}
         </button>
-        <button type="button" className="lt-btn is-ok-soft" disabled={busy || !body.trim()} onClick={() => void send('pass')}>
+        <button type="button" className="lt-btn is-ok-soft" disabled={busy || (!body.trim() && sc.state !== 'ok')} onClick={() => void send('pass')}>
           {sending === 'pass' ? 'Đang gửi…' : 'Đạt'}
         </button>
       </div>

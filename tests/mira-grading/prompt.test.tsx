@@ -24,7 +24,7 @@ const PUB = { status: 'published', sections } as never
 const DRAFT = { status: 'draft', sections } as never
 
 test('pickCheckpointPrompt: đúng id → tiêu đề + đề (cắt khoảng trắng đầu/cuối, giữ xuống dòng)', () => {
-  assert.deepEqual(pickCheckpointPrompt(sections, '4.1'), { id: '4.1', title: 'Đệm hát điệu Bolero', prompt: 'Quay video đệm 8 ô nhịp.\nNêu rõ tốc độ.' })
+  assert.deepEqual(pickCheckpointPrompt(sections, '4.1'), { id: '4.1', title: 'Đệm hát điệu Bolero', prompt: 'Quay video đệm 8 ô nhịp.\nNêu rõ tốc độ.', accepts: ['text', 'video_link'], rubric: null })
 })
 test('pickCheckpointPrompt: không có yêu cầu / yêu cầu trống → prompt null; id lạ hoặc khối không phải bài trả → null', () => {
   assert.equal(pickCheckpointPrompt(sections, '4.2')?.prompt, null)
