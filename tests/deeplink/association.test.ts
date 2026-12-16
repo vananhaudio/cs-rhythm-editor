@@ -30,8 +30,8 @@ test('AASA: đúng một app, đúng Team ID + bundle id', () => {
   assert.deepEqual(j.applinks.details[0].appIDs, ['S6ASX8GP62.com.vananhaudio.guitar'])
 })
 
-test('[mô phỏng] AASA: chỉ link bài hát mở app (kể cả khi Zalo/Facebook thêm tham số)', () => {
-  for (const p of ['/teamlab/song/mua-thu-cho-em-1a093', '/teamlab/song/abc?fbclid=xyz', '/teamlab/song/abc?zarsrc=30']) {
+test('[mô phỏng] AASA: chỉ link bài hát và link phòng Studio mở app (kể cả khi Zalo/Facebook thêm tham số)', () => {
+  for (const p of ['/teamlab/song/mua-thu-cho-em-1a093', '/teamlab/song/abc?fbclid=xyz', '/teamlab/song/abc?zarsrc=30', '/teamlab/band/x/room/studio/00000000-0000-0000-0000-000000000000']) {
     assert.equal(opensApp(ORIGIN + p), true, p)
   }
 })
@@ -39,7 +39,7 @@ test('[mô phỏng] AASA: chỉ link bài hát mở app (kể cả khi Zalo/Face
 test('[mô phỏng] AASA: trình phát nhúng và mọi khu vực khác KHÔNG mở app', () => {
   for (const p of [
     '/teamlab/song/abc?embed=1', '/teamlab/song/abc?x=1&embed=1', '/teamlab/song/', '/teamlab/song', '/teamlab/song/abc/extra',
-    '/teamlab/', '/teamlab/band/la-mua-thu-87e06', '/teamlab/band/x/room/studio/00000000-0000-0000-0000-000000000000',
+    '/teamlab/', '/teamlab/band/la-mua-thu-87e06', '/teamlab/band/x/room',
     '/', '/me', '/me/chat', '/start', '/admin', '/solo01',
   ]) assert.equal(opensApp(ORIGIN + p), false, p)
 })
@@ -53,6 +53,8 @@ test('AASA: đúng bộ luật đã thử trên iOS', () => {
     ['/teamlab/song/*', { embed: '?*' }, true],
     ['/teamlab/song/?*/?*', null, true],
     ['/teamlab/song/?*', null, false],
+    ['/teamlab/band/*', { embed: '?*' }, true],
+    ['/teamlab/band/?*/room/studio/?*', null, false],
   ])
 })
 

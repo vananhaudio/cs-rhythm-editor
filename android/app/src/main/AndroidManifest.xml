@@ -42,6 +42,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="class.vananhaudio.com" android:pathPrefix="/teamlab/song/" />
+                <data android:scheme="https" android:host="class.vananhaudio.com" android:pathPattern="/teamlab/band/.*/room/studio/.*" />
             </intent-filter>
         </activity>
 
