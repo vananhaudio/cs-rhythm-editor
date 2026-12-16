@@ -1,6 +1,6 @@
 # Nộp bài dùng chung — Đợt 2 + 3: kết quả kiểm, kế hoạch phát hành, rollback, bàn giao
 
-Nhánh `feat/nop-bai-dot2` (remote `wipremote`), từ main 98e5ad87. **Chưa migration production · chưa gộp main · chưa phát hành web/app.**
+Nhánh `feat/nop-bai-dot2` (remote `wipremote`), từ main 98e5ad87. **ĐÃ phát hành WEB + DB production 16/12/2026 (Owner duyệt). Chưa phát hành app iPhone/Android (phiên riêng, gộp đợt 1–3). Chưa bật nội dung cho bài trả nào (xem mục 8).**
 
 ## 1. Bản thử cho Owner (Chrome trên Mac mini)
 `~/Projects/nop-bai-dot23-work/MO-XEM-TRUOC.command` — bấm đúp: mở Chrome tại `http://127.0.0.1:5308/` (chỉ máy này truy cập được). Dựng lại: `sh scripts/nop-bai/xem-truoc/dung.sh`.
@@ -48,3 +48,13 @@ Thứ tự ngược: (1) Admin gỡ `image`/`audio`/`rubric` khỏi bài trả (
 
 ## 7. Bản đồ tệp
 SQL `db/submission_media_v1_*`, `db/submission_rubric_v1_*`, `db/tests/{submission_media_v1,submission_rubric_v1,nop_bai_tich_hop}_test.sql`, `db/tests/local/storage_stub.sql`; script `scripts/test-{submission-media,submission-rubric,nop-bai-tich-hop}-db.sh`; bản thử `scripts/nop-bai/`; client `src/learning-thread/*`, `src/lesson/checkpoint.ts`; tài liệu `docs/NOP-BAI-DOT-2.md`, `NOP-BAI-DOT-3.md`.
+
+## 8. Nhật ký phát hành production 16/12/2026
+Owner nghiệm thu đợt 2–3 đạt và duyệt phát hành web theo một lần duyệt tổng thể. Mốc trước/sau: `~/VisualGuard-Evidence/20261216/nop-bai-dot23-phat-hanh/` (hết hạn 30/12).
+1. **Storage**: bucket `lessons` đang giới hạn 50 MB/tệp, đã có tệp 37 MB, bucket `sao-luu-visionguard` có tệp 48 MB ⇒ giới hạn toàn dự án ≥ 48 MB, đủ cho 20 MB/tệp.
+2. **Mốc trước**: md5 `prosrc` 7 hàm đợt 1/Learning Thread; hàng `learning_threads` 553, `learning_thread_events` 1393, `class_lesson_content` 52; 15 bucket, 2861 đối tượng.
+3. **DB**: `submission_media_v1_preflight` GATE=PASS → dryrun → migrate (sha256 0b110889…) → postflight GATE=PASS. `submission_rubric_v1` preflight PASS → dryrun → migrate (sha256 6ba24532…) → postflight GATE=PASS. Cả hai chỉ THÊM đối tượng mới.
+4. **Sau DB**: md5 7 hàm cũ KHÔNG đổi; số hàng và số bucket/đối tượng như cũ (chỉ thêm bucket `submissions` rỗng và bảng mới).
+5. **Gộp main**: fast-forward `98e5ad87 → 950269c9` (main không đổi trong lúc làm). Netlify phục vụ chunk `index-BvBMRFFy.js` có `lt_submit_media`; `/`, `/me/queue`, `/admin` trả 200.
+6. **Chưa làm**: bước 4 (bật `image`/`audio`/`rubric` cho từng bài) — các bài trả hiện có đều `video_link`/`text` do phiên giáo trình quản lý, cần Owner/Thầy chọn bài và soạn tiêu chí; bước 5 kiểm bằng tài khoản thật và thiết bị thật; app native.
+7. **Rollback**: như mục 5 (bài chưa bật nội dung ⇒ chỉ cần revert web hoặc chạy hai tệp rollback; chưa có dữ liệu học sinh).
