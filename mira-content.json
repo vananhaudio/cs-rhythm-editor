@@ -5,6 +5,7 @@
     "guitar_can_ban_2": "Guitar căn bản 2",
     "solo_guitar": "Solo Guitar",
     "dem_hat_nang_cao": "Đệm hát nâng cao",
+    "trong_dien_tu_ao": "Trống điện tử ảo",
     "dem_hat_can_ban": "Đệm hát căn bản",
     "guitar_can_ban": "Guitar căn bản",
     "dem_hat_trung_cap": "Đệm hát trung cấp",
@@ -15,6 +16,7 @@
     "guitar_can_ban_2": "entry",
     "solo_guitar": "main",
     "dem_hat_nang_cao": "main",
+    "trong_dien_tu_ao": "course",
     "dem_hat_can_ban": "entry",
     "guitar_can_ban": "entry",
     "dem_hat_trung_cap": "entry",
@@ -191,7 +193,7 @@
             "Ép ngón tay phải & Bass đầu tiên",
             "Melody + Bass và kỹ thuật Slide",
             "Xếp ngón giai điệu & nốt ngoài âm giai",
-            "Bass theo hợp âm & Pull-off",
+            "Bass theo hợp âm & Luyến (hammer-on / pull-off)",
             "Melody + Bass cùng lúc",
             "Bản đồ G–Em",
             "Hoàn thiện đoạn Solo Guitar đầu tiên"
@@ -203,14 +205,14 @@
           "title": "PHÁT TRIỂN SOLO GUITAR & BOLERO",
           "goal": "Từ Melody + Bass phát triển thành một bản Solo Guitar đầy đặn và có phong cách.",
           "lessons": [
-            "Bass Bolero căn bản.",
-            "Từ hợp âm đến đường Bass.",
-            "Melody trong thế hợp âm.",
-            "Làm đầy khoảng trống giữa các câu.",
-            "Trang trí Melody",
-            "Melody + Bass + Hòa âm.",
-            "Intro – Fill – chuyển đoạn – Ending.",
-            "Hoàn thiện một bản Bolero Solo Guitar."
+            "Melody & Kỹ thuật diễn tấu",
+            "Bass",
+            "Xếp ngón (Fingering)",
+            "Hợp âm bấm tắt",
+            "Chèn hợp âm theo công thức Bolero",
+            "Ghép Bass và hợp âm cho điệp khúc",
+            "Tự dựng bài Solo Bolero",
+            "Tổng kết – Ôn tập – Biểu diễn"
           ],
           "results": []
         },
