@@ -18,7 +18,7 @@ import { findVisual } from './regionVisual'
 import ZoomFrame from './ZoomFrame'
 import LessonScore from './LessonScore'
 import { NEED_UPDATE_TEXT } from './rendererLevel'
-import { DotBar, DrumPhotos, ListenButton, RichText, SongPlayer, SACH_CSS } from './SachBlocks'
+import { ChordSheet, DotBar, DrumPhotos, ListenButton, RichText, SongPlayer, SACH_CSS } from './SachBlocks'
 import YouTubeLesson from '../video/YouTubeLesson'
 import { StrumSectionBlock, FlowSectionBlock } from './StrumSections'
 const LessonBeatScore = lazy(() => import('./LessonBeatScore'))
@@ -309,7 +309,7 @@ function CheckpointBlock({ s }: { s: CheckpointSection }) {
       {s.de && (
         <>
           <p className="lsn-cp-q">{s.de.noiDung}</p>
-          <LessonScore tex={s.de.tex} zoomable={false} />
+          {s.de.tex && <LessonScore tex={s.de.tex} zoomable={false} />}
           {s.de.dong && <p className="lsn-cp-prompt"><RichText text={s.de.dong} /></p>}
           {s.de.bang && (
             <div className="lsn-st-tablewrap">
@@ -374,6 +374,7 @@ function renderStudyBlock(bl: StudyBlock, j: number, si: number) {
     case 'p': return <p key={j} className="lsn-st-p">{/\*[^*\s][^*]*\*/.test(bl.text) ? <RichText text={bl.text} /> : <T si={si} path={['blocks', j, 'text']} text={bl.text} />}</p>
     case 'drums': return <DrumPhotos key={j} items={bl.items} credit={bl.credit} />
     case 'listen': return <ListenButton key={j} label={bl.label} src={bl.src} />
+    case 'chords': return <ChordSheet key={j} title={bl.title} note={bl.note} an={bl.an} parts={bl.parts} listen={bl.listen} />
     case 'dots': return <DotBar key={j} alt={bl.alt} kick={bl.kick} snare={bl.snare} say={bl.say} />
     case 'ul': return <ul key={j} className="lsn-st-list">{bl.items.map((t, k) => <li key={k}><T si={si} path={['blocks', j, 'items', k]} text={t} /></li>)}</ul>
     case 'ol': return <ol key={j} className="lsn-st-list">{bl.items.map((t, k) => <li key={k}><T si={si} path={['blocks', j, 'items', k]} text={t} /></li>)}</ol>

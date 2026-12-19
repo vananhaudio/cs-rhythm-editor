@@ -226,7 +226,7 @@ const LYRIC_BAR = 395     // px/ô nhịp ở cỡ 1 cho ô 8 âm tiết — dư
         api.error.on((e: unknown) => { if (!dead) { setState('error'); setErr((e as Error)?.message ?? String(e)) } })
         // Drum Sheet làm quen (chỉ bản khai «// mau-bum-chat»): tô ĐẦU NỐT Kick xanh, Snare vàng cam; còn lại trung tính.
         if (toMau) api.scoreLoaded.on((score) => {
-          const mau: Record<number, string> = { 35: '#3979BD', 36: '#3979BD', 38: '#E9A023', 42: '#45977B' }
+          const mau: Record<number, string> = { 35: '#3979BD', 36: '#3979BD', 37: '#E9A023', 38: '#E9A023', 42: '#45977B', 51: '#45977B' }
           for (const track of score.tracks) for (const staff of track.staves) if (staff.isPercussion) for (const bar of staff.bars)
             for (const voice of bar.voices) for (const beat of voice.beats) {
             if (beat.isRest) {   // dấu lặng nhạt và (khi vẽ xong) nhỏ lại, để nốt Bùm – Chát nổi lên

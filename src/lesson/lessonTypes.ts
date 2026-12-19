@@ -160,7 +160,7 @@ export interface CheckpointSection {
   /** Câu của «Bài kiểm tra cuối buổi»: số câu và điểm tối đa. Câu trắc nghiệm của bài kiểm tra chỉ tính điểm lần xác nhận đầu. */
   exam?: { no: number; points: number }
   /** Đề thực hành nằm TRONG cùng khối bài kiểm tra: lời đề, bản nhạc, dòng hợp âm, bảng tiêu chí (một khối duy nhất cho câu). */
-  de?: { noiDung: string; tex: string; dong?: string; bang?: string[][] }
+  de?: { noiDung: string; tex?: string; dong?: string; bang?: string[][] }
   /** CHỈ RUNTIME — khung XEM TRƯỚC giao diện Trả bài cho giáo viên khi buổi chưa có bài trả thật.
    *  KHÔNG bao giờ lưu trong class_lesson_content; không nộp được; không in. */
   preview?: boolean
@@ -194,6 +194,10 @@ export type StudyBlock =
   | { b: 'listen'; label: string; src: string }
   /** Chấm tròn trên trục phách: vị trí tính bằng phách (0 = đầu phách 1). Chát hàng trên, Bùm hàng dưới. */
   | { b: 'dots'; alt: string; kick: number[]; snare: number[]; say?: string }
+  /** Bản lời + hợp âm (kiểu trang hợp âm): mỗi phần có ký hiệu A/B/A′, tên, màu nhẹ, dòng `[Am]lời` và nút nghe riêng. Không khuông nhạc. `an` = ẩn ký hiệu (bài kiểm tra). */
+  | { b: 'chords'; title?: string; note?: string; an?: boolean
+      parts: { tag: string; name: string; tone: 0 | 1 | 2 | 3; lines: string[]; listen?: string }[]
+      listen?: { label: string; src: string } }
   | { b: 'download'; title: string; note?: string; label: string; href: string  // tệp PDF tải về (href tuyệt đối https)
       /** PHIẾU THỰC HÀNH của buổi (Lesson để học · Worksheet để thực hành): bài có khối này thì KHÔNG hiện nút "Lưu PDF" cả bài. */
       worksheet?: true

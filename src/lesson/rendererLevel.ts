@@ -11,13 +11,15 @@
 import type { LessonSection, StudyBlock } from './lessonTypes'
 
 /** Mức của trình hiển thị trong bản build này. Mức 1 = trước ngày 15/12/2026 (app 1.8.1 và cũ hơn, không có chuẩn này).
- *  Mức 2 = thêm khối ảnh trống, nút nghe, thanh chấm, trình phát YouTube trong bài, câu kiểm tra loại exam. */
-export const RENDERER_LEVEL = 2
+ *  Mức 2 = thêm khối ảnh trống, nút nghe, thanh chấm, trình phát YouTube trong bài, câu kiểm tra loại exam.
+ *  Mức 3 = thêm khối bản lời + hợp âm (`chords`, Đệm hát 2 Buổi 4–5). */
+export const RENDERER_LEVEL = 3
 
 /** Mức tối thiểu của từng loại khối study. Thêm loại mới mà quên khai → test:lesson-compat đỏ. */
 export const STUDY_BLOCK_LEVEL: Record<StudyBlock['b'], number> = {
   h: 1, p: 1, ul: 1, ol: 1, table: 1, callout: 1, write: 1, download: 1,
   drums: 2, listen: 2, dots: 2,
+  chords: 3,
 }
 
 /** Mức của MỘT khối study (kể cả điều kiện riêng: tải về dạng trình phát trong bài). */
