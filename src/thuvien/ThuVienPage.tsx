@@ -8,7 +8,11 @@ import type { ThuVienAccess } from './masterLibrary.ts'
 import { ADD_DENIED_MESSAGE, canAddToLibrary, canManageItem, importMusicXml, listLibrary, matchesQuery, prepareMusicXml } from './masterLibrary.ts'
 import type { LibraryItem } from './masterLibrary.ts'
 import { scoreIdFromSearch } from './viewScore.ts'
-import { NEW_CHORD_SHEET, activeNavItem, sectionFromSearch, sectionUrl, uploadFromSearch, uploadUrl } from './sections.ts'
+import { NEW_CHORD_SHEET, activeNavItem, chordViewUrl, musicXmlUrl, sectionFromSearch, sectionUrl, uploadFromSearch, uploadUrl, workIdFromSearch, worksFromSearch, worksUrl } from './sections.ts'
+import { loadBandNames, loadProductNames, loadWorksFlag, worksRpc } from './worksSource.ts'
+import { getChordLibrary } from './chordLibrary.ts'
+import { linkProduct } from './worksAdmin.ts'
+import { loadWritableBands as loadWorkBands } from './libraryBands.ts'
 import type { NavId } from './sections.ts'
 import type { ChordLibrary } from './chordLibrary.ts'
 import { productionMeasureAnalyzer } from './measureAnalysis.ts'
@@ -27,6 +31,7 @@ import './RhythmScroll.css'
 // Verovio (wasm) chỉ tải khi mở một bản nhạc, không làm chậm danh sách.
 const ScoreViewer = lazy(() => import('./ScoreViewer.tsx'))
 const ChordLibraryPage = lazy(() => import('./ChordLibraryPage.tsx'))
+const WorksPage = lazy(() => import('./WorksSection.tsx'))
 
 type Prepared = ReturnType<typeof prepareMusicXml>
 
@@ -54,13 +59,15 @@ const PRODUCTION_EXTRACTOR = extractorUrls && import.meta.env.VITE_CHORD_LIBRARY
 
 type PageProps = { chordLibrary?: ChordLibrary; measureAnalyzer?: MeasureAnalyzer; contentExtractor?: ContentExtractor; access?: ThuVienAccess | 'admin'
   /** Các Band được lưu bài vào (test truyền sẵn; mặc định tải từ máy chủ). */
-  loadBands?: () => Promise<BandChoices> }
+  loadBands?: () => Promise<BandChoices>
+  /** Cờ "Tác phẩm" (test truyền sẵn; mặc định đọc từ máy chủ). */
+  loadWorks?: () => Promise<boolean> }
 
 /**
  * Trang /thuvien: nằm trong KHUNG CỦA CLASS (ThuVienShell) — top bar, sidebar/menu sheet, tài khoản dùng chung với Class.
  * `ThuVienPageView` nhận phiên từ ngoài (trang thử / test truyền sẵn); mặc định xuất ra bản dùng phiên Class thật.
  */
-export function ThuVienPageView({ chordLibrary, measureAnalyzer = PRODUCTION_ANALYZER, contentExtractor = PRODUCTION_EXTRACTOR, session, access = 'admin', loadBands }: PageProps & { session: ClassSession }) {
+export function ThuVienPageView({ chordLibrary, measureAnalyzer = PRODUCTION_ANALYZER, contentExtractor = PRODUCTION_EXTRACTOR, session, access = 'admin', loadBands, loadWorks = loadWorksFlag }: PageProps & { session: ClassSession }) {
   const [search, setSearch] = useState(() => window.location.search)
   // access: 'admin' (như cũ) · 'editor' (Biên tập: đăng/sửa/gỡ bài của mình) · 'viewer' (chỉ xem/tìm/dùng; hiện chưa vai nào dùng — Trưởng Band = 'editor').
   const section = sectionFromSearch(search)
@@ -82,10 +89,31 @@ export function ThuVienPageView({ chordLibrary, measureAnalyzer = PRODUCTION_ANA
     return () => window.removeEventListener('popstate', sync)
   }, [])
 
+  // Cờ "Tác phẩm": null = đang đọc. Tắt → trang giữ nguyên hành vi cũ.
+  const [works, setWorks] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!uid) return
+    let alive = true
+    void loadWorks().then(on => { if (alive) setWorks(on) }).catch(() => { if (alive) setWorks(false) })
+    return () => { alive = false }
+  }, [uid, loadWorks])
+  const inWorks = works !== false && worksFromSearch(search)
+  const [linked, setLinked] = useState<{ workId: string; ok: boolean } | null>(null)
+  const attachSheet = (sheetId: string, workId: string) => void linkProduct(worksRpc, workId, { kind: 'chord_sheet', id: sheetId })
+    .then(() => setLinked({ workId, ok: true })).catch(() => setLinked({ workId, ok: false }))
+
+  function go(target: string, state: Record<string, boolean> | null = null) {
+    window.history.pushState(state, '', target)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    window.scrollTo(0, 0)
+  }
+
   /** Menu điều hướng bằng địa chỉ; báo `popstate` để trang đích (đang mở sẵn) đọc lại địa chỉ. */
   function navigate(item: NavId) {
     const href = window.location.href
-    const target = item === 'chords' ? sectionUrl(href, 'chords')
+    const target = item === 'works' ? worksUrl(href)
+      : item === 'musicxml' && works ? musicXmlUrl(href)
+      : item === 'chords' ? sectionUrl(href, 'chords')
       : item === 'new-chords' ? sectionUrl(href, 'chords', NEW_CHORD_SHEET)
       : item === 'upload-musicxml' ? uploadUrl(href)
       : sectionUrl(href, 'musicxml')
@@ -94,10 +122,25 @@ export function ThuVienPageView({ chordLibrary, measureAnalyzer = PRODUCTION_ANA
     window.scrollTo(0, 0)
   }
 
-  const content = section === 'chords'
-    ? <Suspense fallback={<main className="tv-chords"><p className="cl-empty">Đang mở Hợp âm chuẩn hóa…</p></main>}><ChordLibraryPage library={chordLibrary} analyzer={measureAnalyzer} extractor={contentExtractor} canEdit={access !== 'viewer'} access={access} loadBands={loadBands} /></Suspense>
+  const content = inWorks && works === null
+    ? <main className="thu-vien px-4 py-8"><p aria-live="polite">Đang mở thư viện…</p></main>
+    : inWorks
+    ? <Suspense fallback={<main className="thu-vien px-4 py-8"><p>Đang mở thư viện…</p></main>}><WorksPage rpc={worksRpc} chordLibrary={chordLibrary ?? getChordLibrary()} loadBandNames={loadBandNames} loadProductNames={loadProductNames} workId={workIdFromSearch(search)}
+        onOpenWork={id => go(worksUrl(window.location.href, id), { tvWork: true })}
+        onBack={() => ((window.history.state as { tvWork?: boolean } | null)?.tvWork ? window.history.back() : go(worksUrl(window.location.href)))}
+        onOpenScore={id => go(musicXmlUrl(window.location.href, id), { thuvienViewer: true })}
+        onOpenChord={id => go(chordViewUrl(window.location.href, id), { tvFromWork: true })}
+        loadBands={loadBands ?? loadWorkBands}
+        onNewChord={id => { setLinked(null); go(`${sectionUrl(window.location.href, 'chords', NEW_CHORD_SHEET)}&cho=${id}`, { thuvienChord: true }) }}
+        onEditChord={id => go(sectionUrl(window.location.href, 'chords', id), { thuvienChord: true })} /></Suspense>
+    : section === 'chords'
+    ? <Suspense fallback={<main className="tv-chords"><p className="cl-empty">Đang mở Hợp âm chuẩn hóa…</p></main>}><ChordLibraryPage onCreatedForWork={attachSheet} library={chordLibrary} analyzer={measureAnalyzer} extractor={contentExtractor} canEdit={access !== 'viewer'} access={access} loadBands={loadBands} /></Suspense>
     : <MusicXmlLibrary canUpload={canUpload} uid={uid} teacher={teacher} loadBands={loadBands} />
-  return <ThuVienShell active={activeNavItem(search)} onNavigate={navigate} session={session} canUploadMusicXml={canUpload !== false} limited={access !== 'admin'} canCreateChords={access !== 'viewer'}>{content}</ThuVienShell>
+  return <ThuVienShell showWorks={works === true} active={inWorks ? 'works' : activeNavItem(search)} onNavigate={navigate} session={session} canUploadMusicXml={canUpload !== false} limited={access !== 'admin'} canCreateChords={access !== 'viewer'}>
+    {linked && section === 'chords' && !inWorks && <p className="tv-linked" role="status">
+      {linked.ok ? 'Đã thêm bài hợp âm vào tác phẩm.' : 'Bài đã lưu nhưng chưa gắn được — xem “Chưa xếp vào tác phẩm”.'}{' '}
+      <button type="button" onClick={() => { setLinked(null); go(worksUrl(window.location.href, linked.workId)) }}>Về tác phẩm</button></p>}
+    {content}</ThuVienShell>
 }
 
 export default function ThuVienPage(props: PageProps = {}) {

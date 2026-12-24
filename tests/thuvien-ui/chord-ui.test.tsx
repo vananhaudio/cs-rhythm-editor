@@ -936,7 +936,7 @@ test('mục MusicXML: vẫn là mặc định, vẫn gọi đúng các hàm cũ;
     assert.ok(page.includes(piece), piece)
   assert.match(page, /<main className="thu-vien[^"]*">\s*<div className="mx-auto max-w-4xl">/)
   assert.match(page, /<MusicXmlLibrary canUpload=\{canUpload\} uid=\{uid\} teacher=\{teacher\} loadBands=\{loadBands\} \/>/, 'MusicXmlLibrary vẫn là mặc định; chỉ nhận cờ ẩn/hiện mục nạp (quyền thật do RLS)')
-  assert.match(page, /<ThuVienShell active=\{activeNavItem\(search\)\}/, 'toàn bộ trang nằm trong khung Class')
+  assert.match(page, /<ThuVienShell showWorks=\{works === true\} active=\{inWorks \? 'works' : activeNavItem\(search\)\}/, 'toàn bộ trang nằm trong khung Class')
   assert.ok(!page.includes('ThuVienTabs') && !page.includes('ThuVienHeader'), 'thanh mục cũ đã được khung Class thay thế')
   assert.ok(!page.includes('+ Thêm bản nhạc'), 'danh sách MusicXML không còn nút tạo mới trùng với Header')
   assert.equal(page.match(/accept="\.musicxml,\.xml"/g)?.length, 1, 'chỉ MỘT đường chọn file MusicXML (trang Nạp bản nhạc mới)')
@@ -2151,4 +2151,23 @@ test('Thư viện dùng chung BrandedPlayScroll của /hopam (cùng quyền xu�
   assert.match(comp, /branded videoExport=\{videoExport\} videoRecheck=\{\(\) => fetchVideoGrant\(versionId\)\}/)
   assert.match(lib, /<BrandedPlayScroll key=\{rhythmTarget\}[^>]*showBack/, 'Thư viện bật nút Quay lại')
   assert.match(hop, /<BrandedPlayScroll library=\{library\} versionId=\{versionId\} onBack=\{back\} \/>/, '/hopam dùng cùng component')
+})
+
+test('hợp âm mới mở từ tác phẩm (?cho=): lưu xong báo đúng MỘT lần để gắn vào tác phẩm; lưu lại không gắn lần nữa', async () => {
+  const library = createMockChordLibrary({ storage: memoryStorage() })
+  const created: [string, string][] = []
+  goto('?muc=hopam&hopam=moi&cho=work-1')
+  const view = render(<ChordLibraryPage library={library} onCreatedForWork={(sheet, work) => created.push([sheet, work])} />)
+  await settle()
+  setLyrics(view, '[C] Lời bài [G] mới')
+  type(view.getByLabelText(/Tên bài/), 'Bài từ tác phẩm')
+  fireEvent.click(view.getByRole('button', { name: 'Lưu' }))
+  await settle()
+  const sheet = (await library.searchChordSheets('Bài từ tác phẩm'))[0]
+  assert.deepEqual(created, [[sheet.sheetId, 'work-1']])
+  assert.ok(!dom.window.location.search.includes('cho='), 'địa chỉ đã bỏ cho=')
+  setLyrics(view, '[C] Lời bài [G] sửa lại')
+  fireEvent.click(view.getByRole('button', { name: 'Lưu' }))
+  await settle()
+  assert.equal(created.length, 1)
 })

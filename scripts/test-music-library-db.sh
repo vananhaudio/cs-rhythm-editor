@@ -126,6 +126,33 @@ pub 1 & pub 2 & wait
   && [ "$(grep -l MUSIC_VERSION_CONFLICT "$TMP"/race*.log | wc -l | tr -d ' ')" = 1 ] \
   && ok "8. đúng một phiên thắng, phiên kia báo xung đột" || { bad "đua phát hành"; cat "$TMP"/race*.log; }
 
+echo "── 8b. Phát hành phiên bản mới không đụng dữ liệu nào ngoài bản nhạc đó (nơi đã chép bản cũ giữ nguyên bản chép)"
+"$PGBIN/createdb" "${PG[@]}" -T main iso
+psqld iso >/dev/null <<'SQL'
+create function public.zz_fp(skip uuid) returns text language plpgsql as $$
+declare t record; h text; acc text := '';
+begin
+  for t in select schemaname s, tablename n from pg_tables where schemaname not in ('pg_catalog','information_schema')
+      and tablename not in ('music_xml_versions','music_xml_current','music_events','musicxml_library') order by 1,2 loop
+    execute format('select coalesce(md5(string_agg(x::text, %L order by x::text)), %L) from %I.%I x', '|', '', t.s, t.n) into h;
+    acc := acc || t.s || '.' || t.n || '=' || h || ';';
+  end loop;
+  select md5(coalesce(string_agg(l::text, '|' order by l.id), '')) into h from public.musicxml_library l where l.id <> skip;
+  return md5(acc || h);
+end $$;
+SQL
+read -r MID VID <<<"$(q iso "select c.musicxml_id||' '||c.version_id from public.music_xml_current c limit 1")"
+META="select title||coalesce(composer,'')||coalesce(band_id::text,'') from public.musicxml_library where id='$MID'"
+I0=$(q iso "select public.zz_fp('$MID')"); M0=$(q iso "$META")
+psqld iso >/dev/null <<SQL
+set role authenticated; select set_config('request.jwt.claim.sub','dddddddd-0000-4000-8000-00000000000d',false);
+select public.music_xml_publish('$MID','$VID','<score-partwise>moi</score-partwise>');
+SQL
+[ "$(q iso "select musicxml_text from public.musicxml_library where id='$MID'")" = '<score-partwise>moi</score-partwise>' ] \
+  && [ "$(q iso "select public.zz_fp('$MID')")" = "$I0" ] && [ "$(q iso "$META")" = "$M0" ] \
+  && [ "$(q iso "select count(*) from public.music_xml_versions where id='$VID'")" = 1 ] \
+  && ok "8b. chỉ nội dung đúng bản nhạc đổi; mọi bảng/dòng khác nguyên vẹn, bản cũ còn" || bad "phát hành đụng dữ liệu khác"
+
 echo "── rls_setup.sql chạy lại (chỉ trên cluster thử)"
 "$PGBIN/createdb" "${PG[@]}" -T main rlsdb
 P0=$(q rlsdb "select md5(string_agg(tablename||policyname||permissive||coalesce(qual,''), ',' order by tablename,policyname)) from pg_policies where tablename='musicxml_library' or tablename like 'music\_%'")

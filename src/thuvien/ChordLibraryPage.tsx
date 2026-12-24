@@ -35,14 +35,17 @@ const BrandedPlayScroll = lazy(() => import('./HopamViewPage.tsx').then(m => ({ 
 // Mọi đọc/ghi đi qua `library` (src/thuvien/chordLibrary.ts); component không biết Supabase.
 // CSS: ./ChordLibrary.css, nạp ở ThuVienPage.
 
-type Props = { tabs?: ReactNode; canEdit?: boolean; /** 'editor' = Biên tập (không duyệt; chỉ sửa/gỡ bài của mình) */ access?: 'admin' | 'editor' | 'viewer'; library?: ChordLibrary; analyzer?: MeasureAnalyzer; extractor?: ContentExtractor; readSource?: SourceReader
+type Props = {
+  /** Bài MỚI vừa lưu khi địa chỉ có `cho=<tác phẩm>`. */
+  onCreatedForWork?: (sheetId: string, workId: string) => void
+ tabs?: ReactNode; canEdit?: boolean; /** 'editor' = Biên tập (không duyệt; chỉ sửa/gỡ bài của mình) */ access?: 'admin' | 'editor' | 'viewer'; library?: ChordLibrary; analyzer?: MeasureAnalyzer; extractor?: ContentExtractor; readSource?: SourceReader
   /** Các Band tài khoản được lưu bài vào (mặc định: tải từ máy chủ khi dùng backend thật). Không có Band → lưu như cũ. */
   loadBands?: () => Promise<BandChoices> }
 /** Đọc byte một file nguồn để đưa cho analyzer (mặc định: link xem có hạn → fetch). */
 type SourceReader = (library: ChordLibrary, path: string) => Promise<Blob>
 const readViaViewUrl: SourceReader = async (library, path) => (await fetch(await library.sources.viewUrl(path))).blob()
 
-export default function ChordLibraryPage({ tabs, canEdit = true, access = 'admin', library = getChordLibrary(), analyzer, extractor, readSource = readViaViewUrl, loadBands }: Props) {
+export default function ChordLibraryPage({ tabs, canEdit = true, access = 'admin', library = getChordLibrary(), analyzer, extractor, readSource = readViaViewUrl, loadBands, onCreatedForWork }: Props) {
   const [bands, setBands] = useState<BandChoices>(NO_BANDS)
   useEffect(() => {
     let alive = true
@@ -118,7 +121,7 @@ export default function ChordLibraryPage({ tabs, canEdit = true, access = 'admin
     return <main className="tv-chords">
       {tabs}
       <ChordSheetView key={view ?? open!} library={library} versionId={(view ?? open)!} canEdit={false}
-        onBack={() => go(null)} onEdit={() => undefined} onOpenVersion={id => goView(id)} onRhythm={id => goRhythm(id, true)} />
+        onBack={() => ((window.history.state as { tvFromWork?: boolean } | null)?.tvFromWork ? window.history.back() : go(null))} onEdit={() => undefined} onOpenVersion={id => goView(id)} onRhythm={id => goRhythm(id, true)} />
     </main>
   }
 
@@ -126,7 +129,7 @@ export default function ChordLibraryPage({ tabs, canEdit = true, access = 'admin
     return <main className="tv-chords">
       {tabs}
       <ChordSheetView key={view} library={library} versionId={view} canEdit={canEdit} ownerOnly={access === 'editor'}
-        onBack={() => go(null)} onEdit={id => go(id)} onOpenVersion={id => goView(id)} onRhythm={id => goRhythm(id, true)} />
+        onBack={() => ((window.history.state as { tvFromWork?: boolean } | null)?.tvFromWork ? window.history.back() : go(null))} onEdit={id => go(id)} onOpenVersion={id => goView(id)} onRhythm={id => goRhythm(id, true)} />
     </main>
   }
 
@@ -137,7 +140,12 @@ export default function ChordLibraryPage({ tabs, canEdit = true, access = 'admin
           onOpenVersion={id => go(id)} onRhythm={id => goRhythm(id, true)} canReview={access === 'admin'} bands={bands}
           onClose={message => { setNotice(message ?? ''); go(null) }}
           // Lưu xong chỉ đổi địa chỉ (để tải lại trang vẫn mở đúng bài) — KHÔNG dựng lại editor, kẻo mất thông báo "Đã lưu".
-          onSaved={detail => window.history.replaceState(window.history.state, '', sectionUrl(window.location.href, 'chords', detail.versionId))} />
+          onSaved={detail => {
+            // `cho` = tác phẩm đang chờ nhận bài MỚI; sectionUrl bỏ tham số này nên chỉ gắn một lần.
+            const work = open === NEW_CHORD_SHEET ? new URLSearchParams(window.location.search).get('cho') : null
+            window.history.replaceState(window.history.state, '', sectionUrl(window.location.href, 'chords', detail.versionId))
+            if (work) onCreatedForWork?.(detail.sheetId, work)
+          }} />
       : <ChordList library={library} notice={notice} onView={id => { setNotice(''); goView(id) }} onEdit={id => { setNotice(''); go(id) }} onRhythm={id => { setNotice(''); setFromList(true); setView(id); goRhythm(id, true) }} canEdit={canEdit} ownerOnly={access === 'editor'} />}
   </main>
 }

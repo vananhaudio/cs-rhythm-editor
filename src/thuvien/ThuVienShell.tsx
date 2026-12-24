@@ -3,7 +3,7 @@
 // cùng Avatar / MoreMenu / ClassHomeLink của Class và cùng phiên đăng nhập (useClassSession). Chỉ DANH SÁCH MỤC là của Thư viện.
 // Hành vi nhận diện y như ClassSocialLayout (cùng breakpoint 1024). Không có logic nghiệp vụ: chỉ điều hướng.
 import { useEffect, useState, type ReactNode } from 'react'
-import { FilePlus2, FileMusic, ListMusic, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings2, X, type LucideIcon } from 'lucide-react'
+import { FilePlus2, FileMusic, Library, ListMusic, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings2, X, type LucideIcon } from 'lucide-react'
 import { Avatar, ClassHomeLink, MoreMenu } from '../class-social/ui'
 import { safeImageUrl } from '../class-social/media/safeImageUrl'
 import { SECTION_PATHS } from '../class-social/resolveMeRoute'
@@ -18,6 +18,7 @@ type Group = { id: string; title: string; items: Entry[] }
 /** Danh sách mục đã chốt. Nhóm theo cách dùng: XEM thư viện / NẠP mới / công cụ toàn Thư viện. */
 export const TV_NAV_GROUPS: Group[] = [
   { id: 'view', title: 'Thư viện', items: [
+    { id: 'works', label: 'Tác phẩm', icon: Library },
     { id: 'chords', label: 'Danh sách bài hát có hợp âm', icon: ListMusic },
     { id: 'musicxml', label: 'Danh sách bản nhạc MusicXML', icon: FileMusic },
   ] },
@@ -34,12 +35,16 @@ function readCollapsed(): boolean {
   try { return localStorage.getItem(COLLAPSE_KEY) === '1' } catch { return false }
 }
 
-function Entries({ active, collapsed, onNavigate, canUpload, limited = false, canCreateChords = true }: { active: NavId | null; collapsed: boolean; onNavigate: (id: NavId) => void; canUpload: boolean; limited?: boolean; canCreateChords?: boolean }) {
+function visibleGroups({ canUpload, limited, canCreateChords, showWorks }: { canUpload: boolean; limited: boolean; canCreateChords: boolean; showWorks: boolean }): Group[] {
+  return TV_NAV_GROUPS
+    .map(g => ({ ...g, items: g.items.filter(i => (showWorks || i.id !== 'works') && (canUpload || i.id !== 'upload-musicxml') && (canCreateChords || i.id !== 'new-chords') && (!limited || i.id !== 'advanced')) }))
+    .filter(g => g.items.length > 0)
+}
+
+function Entries({ active, collapsed, onNavigate, canUpload, limited = false, canCreateChords = true, showWorks = false }: { showWorks?: boolean; active: NavId | null; collapsed: boolean; onNavigate: (id: NavId) => void; canUpload: boolean; limited?: boolean; canCreateChords?: boolean }) {
   // Mục nạp bản nhạc chỉ hiện với người được thêm vào thư viện (RLS vẫn là chốt chặn thật).
   // limited (không phải admin): không thấy "Nâng cao" (/admin). canCreateChords=false (Trưởng Band): không có "Nạp hợp âm mới".
-  const groups = TV_NAV_GROUPS
-    .map(g => ({ ...g, items: g.items.filter(i => (canUpload || i.id !== 'upload-musicxml') && (canCreateChords || i.id !== 'new-chords') && (!limited || i.id !== 'advanced')) }))
-    .filter(g => g.items.length > 0)
+  const groups = visibleGroups({ canUpload, limited, canCreateChords, showWorks })
   return <>
     {groups.map(group => <div key={group.id} className="cs-nav-block">
       <nav className="cs-nav-group" aria-label={group.title}>
@@ -64,7 +69,7 @@ function Entries({ active, collapsed, onNavigate, canUpload, limited = false, ca
   </>
 }
 
-function MobileMenu({ active, onClose, onNavigate, canUpload, limited = false, canCreateChords = true }: { active: NavId | null; onClose: () => void; onNavigate: (id: NavId) => void; canUpload: boolean; limited?: boolean; canCreateChords?: boolean }) {
+function MobileMenu({ active, onClose, onNavigate, canUpload, limited = false, canCreateChords = true, showWorks = false }: { showWorks?: boolean; active: NavId | null; onClose: () => void; onNavigate: (id: NavId) => void; canUpload: boolean; limited?: boolean; canCreateChords?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
@@ -78,7 +83,7 @@ function MobileMenu({ active, onClose, onNavigate, canUpload, limited = false, c
         <h2>Menu</h2>
         <button type="button" className="cs-icon-btn" onClick={onClose} aria-label="Đóng menu"><X size={22} /></button>
       </div>
-      <Entries active={active} collapsed={false} canUpload={canUpload} limited={limited} canCreateChords={canCreateChords} onNavigate={id => { onNavigate(id); onClose() }} />
+      <Entries showWorks={showWorks} active={active} collapsed={false} canUpload={canUpload} limited={limited} canCreateChords={canCreateChords} onNavigate={id => { onNavigate(id); onClose() }} />
     </div>
   </>
 }
@@ -96,7 +101,9 @@ function Account({ session }: { session: ClassSession }) {
     ]} />
 }
 
-export default function ThuVienShell({ active, onNavigate, session, children, canUploadMusicXml = true, limited = false, canCreateChords = true }: {
+export default function ThuVienShell({ active, onNavigate, session, children, canUploadMusicXml = true, limited = false, canCreateChords = true, showWorks = false }: {
+  /** Cờ tính năng "Tác phẩm". */
+  showWorks?: boolean
   active: NavId | null
   onNavigate: (id: NavId) => void
   session: ClassSession
@@ -115,12 +122,19 @@ export default function ThuVienShell({ active, onNavigate, session, children, ca
     return !current
   })
 
-  return <div className="cs-root cs-tv-root">
+  // Bố cục "Tác phẩm": không sidebar; mọi đường dẫn (kể cả danh sách cũ) nằm trong menu ⋯ trên cùng.
+  const menuItems = showWorks ? visibleGroups({ canUpload: canUploadMusicXml, limited, canCreateChords, showWorks }).flatMap(g => g.items)
+    .filter(i => i.id !== active)
+    .map(i => ({ label: i.label, onSelect: () => { if (i.href) window.location.href = i.href; else onNavigate(i.id) } })) : []
+
+  return <div className={'cs-root cs-tv-root' + (showWorks ? ' cs-tv-flat' : '')}>
     <header className="cs-topbar">
-      <button type="button" className="cs-icon-btn cs-only-desktop" onClick={toggle} aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'} aria-expanded={!collapsed}>
-        {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-      </button>
-      <button type="button" className="cs-icon-btn cs-only-mobile cs-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Mở menu"><Menu size={22} /></button>
+      {!showWorks && <>
+        <button type="button" className="cs-icon-btn cs-only-desktop" onClick={toggle} aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'} aria-expanded={!collapsed}>
+          {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+        </button>
+        <button type="button" className="cs-icon-btn cs-only-mobile cs-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Mở menu"><Menu size={22} /></button>
+      </>}
       <a className="cs-brand" href={SECTION_PATHS.home} aria-label="Thầy Văn Anh Guitar — Trang chủ">
         <img className="cs-brand-logo" src="/logo-green.svg" alt="" width={30} height={29} />
         <span className="cs-brand-text">Thầy Văn Anh Guitar</span>
@@ -128,15 +142,16 @@ export default function ThuVienShell({ active, onNavigate, session, children, ca
       <span className="cs-tv-site">Thư viện âm nhạc</span>
       <div className="cs-topbar-spacer" />
       <ClassHomeLink />
+      {showWorks && <MoreMenu className="cs-tv-more" label="Công cụ thư viện" items={menuItems} />}
       <Account session={session} />
     </header>
     <div className="cs-body">
-      <aside className={'cs-sidebar' + (collapsed ? ' is-collapsed' : '')}>
-        <Entries active={active} collapsed={collapsed} onNavigate={onNavigate} canUpload={canUploadMusicXml} limited={limited} canCreateChords={canCreateChords} />
-      </aside>
+      {!showWorks && <aside className={'cs-sidebar' + (collapsed ? ' is-collapsed' : '')}>
+        <Entries showWorks={showWorks} active={active} collapsed={collapsed} onNavigate={onNavigate} canUpload={canUploadMusicXml} limited={limited} canCreateChords={canCreateChords} />
+      </aside>}
       <main className="cs-main cs-tv-main">{children}</main>
     </div>
-    {menuOpen && <MobileMenu active={active} onClose={() => setMenuOpen(false)} onNavigate={onNavigate} canUpload={canUploadMusicXml} limited={limited} canCreateChords={canCreateChords} />}
+    {menuOpen && !showWorks && <MobileMenu showWorks={showWorks} active={active} onClose={() => setMenuOpen(false)} onNavigate={onNavigate} canUpload={canUploadMusicXml} limited={limited} canCreateChords={canCreateChords} />}
   </div>
 }
 

@@ -1,6 +1,26 @@
-# Thư viện theo tác phẩm V1 (tầng dữ liệu)
+# Thư viện theo tác phẩm V1 — kiến trúc
 
-Phủ lên `musicxml_library` và `chord_sheets`; không gộp kho. Chưa có giao diện. **Chưa chạy trên production.**
+Phủ lên `musicxml_library`, `chord_sheets`, `nhipphach_scores`; không gộp kho. Database đã chạy production 24/12/2026.
+Hướng dẫn dùng: `MUSIC-LIBRARY-HUONG-DAN-QUAN-TRI.md`.
+
+## Giao diện (`src/thuvien/`)
+`/thuvien?muc=tacpham[&tp=<work>]` → `WorksPage` (danh sách + trang tác phẩm), `WorkAdmin` (quản trị), `WorkUpload`
+(nạp/phiên bản). Lớp gọi RPC: `works.ts` (đọc), `worksAdmin.ts` (ghi), `worksSource.ts` (nối Supabase).
+Danh sách và trang hợp âm/MusicXML cũ giữ nguyên địa chỉ. **Công tắc:** `edu_tools` `id='music_library'`,
+`config.works_ui = true`. KHÔNG bật `enabled` (cổng học viên sẽ hiện một công cụ không đường dẫn). Công tắc chỉ
+đổi giao diện; quyền do RPC/RLS. Bản xem trước PR bật bằng `VITE_MUSIC_WORKS=1`.
+
+## Điểm kết nối cho Music Composer và TeamLab (MBO sau — chưa triển khai)
+| Việc | RPC sẵn có | Ghi chú |
+|---|---|---|
+| Chọn bài | `music_work_search` → `music_work_get` | định danh bền là `work_id` + `id` sản phẩm, không dùng tên |
+| Tải bản nhạc | `music_xml_version_list` → `music_xml_version_get` | lưu kèm `version_id` để biết đang làm trên bản nào |
+| Xuất bản phiên bản | `music_xml_publish(id, base_version_id, xml, note, provenance, idempotency_key)` | `provenance` ghi nguồn (vd dự án MC); khóa chống gửi trùng |
+| Xuất bản sản phẩm mới | `music_xml_create(..., p_work_id)` | gắn tác phẩm cần quyền `manage` |
+
+TeamLab: dự án giữ **bản chép** XML; phiên bản mới ở thư viện không đổi dự án cũ. Muốn dự án "cập nhật bản mới" phải là
+thao tác chủ động của người dùng. MC: bản nháp ở local; chỉ gọi `publish` khi người dùng yêu cầu. Bản phối chưa có
+loại sản phẩm trong database (cần migration ở MBO sau).
 
 ## Tệp
 `db/music_library_v1_{preflight,backup,setup,postflight,rollback}.sql` · `scripts/music-library-restore-sql.py`
