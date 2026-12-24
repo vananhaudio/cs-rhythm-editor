@@ -50,6 +50,10 @@ DECLARE
   ];
   -- Bảng tự quản RLS riêng (policy hẹp do migration tính năng đặt) — BỎ QUA:
   self_managed text[] := ARRAY[
+    -- Thư viện theo tác phẩm (db/music_library_v1_setup.sql): bảng ĐÓNG, chỉ RPC music_*; kho MusicXML có policy HẸP riêng.
+    -- Áp policy rộng = học viên đọc phiên bản giới hạn, sửa/gỡ bài trong kho.
+    'musicxml_library', 'music_works', 'music_work_items', 'music_xml_versions', 'music_xml_current',
+    'music_product_access', 'music_events', 'music_match_decisions',
     -- App Update Manager V1 (db/app_update_v1_setup.sql): bảng ĐÓNG, chỉ RPC app_update_policy_* đọc/ghi.
     'app_update_policy', 'app_update_policy_log',
     -- 1001 Câu chuyện (db/story_security_lat0_setup.sql): quyền hẹp riêng — áp policy rộng = mở lại lỗ hổng.
