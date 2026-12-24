@@ -12,9 +12,10 @@ Phủ lên `musicxml_library` và `chord_sheets`; không gộp kho. Chưa có gi
 
 ## Tương thích MusicXML
 `musicxml_library.id` là định danh sản phẩm; dòng kho LUÔN chứa nội dung phiên bản hiện hành (link `?bai=`, app đã
-phát hành không đổi). Trigger: thêm dòng mới → phiên bản 1; đổi nội dung chỉ được nhận đúng nội dung phiên bản hiện
-hành (mọi vai, kể cả service_role) → `MUSIC_XML_LOCKED`. Tài liệu cần đúng một phiên bản thì giữ `version_id`.
-Hệ quả: không DELETE được dòng kho (đã có phiên bản); "thay XML tại chỗ" phải đổi sang `music_xml_publish`.
+phát hành không đổi). Trigger: thêm dòng mới → phiên bản 1. Thay XML tại chỗ kiểu cũ (TeamLab `replaceMasterXml`):
+người có quyền phát hành → thành phiên bản mới (`provenance.source = legacy_replace`, không dò xung đột bản nền);
+người khác, service_role, băm/cỡ sai → `MUSIC_XML_LOCKED`. Phiên bản đã phát hành không bao giờ bị sửa.
+Tài liệu cần đúng một phiên bản thì giữ `version_id`. Không DELETE được dòng kho (đã có phiên bản).
 
 ## Quyền
 Xem: theo luật kho gốc. Giới hạn `band`/`private` chỉ hỗ trợ MusicXML (policy RESTRICTIVE + RPC); `private` = người

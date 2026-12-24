@@ -129,13 +129,21 @@ select t.err($$select public.music_xml_publish(t.g('L1'), t.g('v2'), 'không ph�
 select t.err($$select public.music_xml_publish(t.g('L1'), t.g('v2'), '<score-partwise>' || repeat('a', 5*1024*1024) || '</score-partwise>')$$, 'MUSIC_INVALID', '5. quá 5 MB');
 select t.err($$select public.music_xml_publish(t.g('L1'), t.g('v1'), t.xml('ban 3'))$$, 'MUSIC_VERSION_CONFLICT', '8. phát hành từ bản nền cũ bị từ chối');
 select t.err($$select public.music_xml_publish(t.g('L1'), null, t.xml('ban 3'))$$, 'MUSIC_VERSION_CONFLICT', '8. thiếu bản nền bị từ chối');
-select t.err($$update public.musicxml_library set musicxml_text = t.xml('de'), content_hash = t.sha(t.xml('de')), size_bytes = octet_length(t.xml('de')) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '6. thầy không ghi đè được qua API cũ');
 select t.err($$update public.musicxml_library set content_hash = repeat('b', 64) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '6. không đổi riêng mã băm');
+select t.err($$update public.musicxml_library set musicxml_text = t.xml('de'), content_hash = repeat('c', 64), size_bytes = octet_length(t.xml('de')) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '6. băm không khớp nội dung bị chặn');
+-- Màn cũ "thay XML tại chỗ": đúng câu lệnh TeamLab gửi.
+update public.musicxml_library set original_filename = 'moi.xml', musicxml_text = t.xml('cu-thay'), content_hash = t.sha(t.xml('cu-thay')), size_bytes = octet_length(t.xml('cu-thay')), updated_at = now() where id = t.g('L4');
+select t.chk(jsonb_array_length(public.music_xml_version_list(t.g('L4'))) = 2
+  and (select content_hash = t.sha(t.xml('cu-thay')) from public.musicxml_library where id = t.g('L4'))
+  and exists (select 1 from jsonb_array_elements(public.music_xml_version_list(t.g('L4'))) v
+              where public.music_xml_version_get((v ->> 'version_id')::uuid) ->> 'musicxml_text' = t.xml('L4')), '11. thay XML kiểu cũ vẫn chạy: thành phiên bản 2, bản gốc còn nguyên');
 select t.err($$update public.music_xml_versions set musicxml_text = 'x'$$, 'permission denied', '6. client không đụng được bảng phiên bản');
 reset role;
 select t.err($$update public.music_xml_versions set note = 'x' where version_number = 1$$, 'MUSIC_APPEND_ONLY', '6. kể cả postgres cũng không sửa phiên bản');
 select t.err($$delete from public.music_xml_versions$$, 'MUSIC_APPEND_ONLY', '6. không xoá phiên bản');
+select t.as_user('');  -- script / service_role: không có người dùng
 select t.err($$update public.musicxml_library set musicxml_text = t.xml('de'), content_hash = t.sha(t.xml('de')), size_bytes = octet_length(t.xml('de')) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '6. kể cả postgres cũng không ghi đè kho');
+select t.as_user('T');
 select t.err($$delete from public.musicxml_library where id = t.g('L1')$$, 'foreign key', '6. không xoá được bản đã có phiên bản');
 select t.err($$delete from public.music_events$$, 'MUSIC_APPEND_ONLY', 'NK. nhật ký chỉ thêm');
 set role authenticated;
@@ -176,6 +184,7 @@ reset role;
 update public.tool_capabilities set allowed = false where tool_id = 'music_library' and role = 'teacher' and capability = 'publish';
 set role authenticated;
 select t.err($$select public.music_xml_publish(t.g('L1'), gen_random_uuid(), t.xml('a'))$$, 'MUSIC_FORBIDDEN', '9. giáo viên bị tắt quyền phát hành thì không phát hành');
+select t.err($$update public.musicxml_library set musicxml_text = t.xml('z'), content_hash = t.sha(t.xml('z')), size_bytes = octet_length(t.xml('z')) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '9. … kể cả thay XML qua màn cũ');
 select t.as_user('X');
 select t.chk(public.my_music_caps() ->> 'publish' = 'true', '9. admin luôn có quyền');
 reset role;

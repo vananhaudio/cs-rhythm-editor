@@ -203,17 +203,33 @@ begin
   return null;
 end $$;
 
--- KHOÁ NỘI DUNG: cột nội dung của kho chỉ được nhận đúng nội dung của phiên bản đang là hiện hành.
--- Áp cho MỌI vai (kể cả service_role, postgres): muốn đổi thì phát hành phiên bản.
+-- KHOÁ NỘI DUNG: dòng kho chỉ mang đúng nội dung phiên bản hiện hành. Màn cũ "thay XML tại chỗ"
+-- (TeamLab replaceMasterXml) của người CÓ quyền phát hành → tự thành phiên bản mới, bản cũ giữ nguyên.
+-- Đường cũ không gửi bản nền nên không dò được xung đột (lần sau thắng, lịch sử còn đủ).
+-- Người không có quyền phát hành, script (service_role, postgres), băm/cỡ sai → chặn.
 create or replace function public.music_xml_lock()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_parent uuid; v_new uuid;
 begin
-  if not exists (
+  if exists (
     select 1 from public.music_xml_current c join public.music_xml_versions v on v.id = c.version_id
      where c.musicxml_id = new.id and v.musicxml_text = new.musicxml_text
        and v.content_hash = new.content_hash and v.size_bytes = new.size_bytes) then
+    return new;
+  end if;
+  if not public.music_can('publish')
+     or new.content_hash is distinct from encode(sha256(convert_to(new.musicxml_text, 'UTF8')), 'hex')
+     or new.size_bytes is distinct from octet_length(new.musicxml_text)
+     or new.musicxml_text !~ '<score-(partwise|timewise)' then
     raise exception 'MUSIC_XML_LOCKED: không ghi đè nội dung đã phát hành — hãy phát hành phiên bản mới' using errcode = '42501';
   end if;
+  select version_id into v_parent from public.music_xml_current where musicxml_id = new.id for update;
+  insert into public.music_xml_versions (musicxml_id, version_number, parent_version_id, musicxml_text, content_hash, size_bytes, provenance, created_by)
+  values (new.id, (select coalesce(max(version_number), 0) + 1 from public.music_xml_versions where musicxml_id = new.id),
+          v_parent, new.musicxml_text, new.content_hash, new.size_bytes,
+          jsonb_build_object('source', 'legacy_replace', 'original_filename', new.original_filename), auth.uid())
+  returning id into v_new;
+  update public.music_xml_current set version_id = v_new, changed_by = auth.uid(), changed_at = now() where musicxml_id = new.id;
   return new;
 end $$;
 
