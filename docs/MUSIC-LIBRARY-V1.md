@@ -3,7 +3,8 @@
 Phủ lên `musicxml_library` và `chord_sheets`; không gộp kho. Chưa có giao diện. **Chưa chạy trên production.**
 
 ## Tệp
-`db/music_library_v1_{preflight,setup,postflight,rollback}.sql` · test: `bash scripts/test-music-library-db.sh` (cluster tạm).
+`db/music_library_v1_{preflight,backup,setup,postflight,rollback}.sql` · `scripts/music-library-restore-sql.py`
+Test: `bash scripts/test-music-library-db.sh` (PostgreSQL tạm) · `scripts/test-music-library-supabase.sh` (Supabase local).
 
 ## Dữ liệu
 `music_works` ← `music_work_items` (mỗi sản phẩm đúng một tác phẩm: musicxml | chord_sheet | nhipphach) ·
@@ -12,14 +13,21 @@ Phủ lên `musicxml_library` và `chord_sheets`; không gộp kho. Chưa có gi
 
 ## Tương thích MusicXML
 `musicxml_library.id` là định danh sản phẩm; dòng kho LUÔN chứa nội dung phiên bản hiện hành (link `?bai=`, app đã
-phát hành không đổi). Trigger: thêm dòng mới → phiên bản 1. Thay XML tại chỗ kiểu cũ (TeamLab `replaceMasterXml`):
-người có quyền phát hành → thành phiên bản mới (`provenance.source = legacy_replace`, không dò xung đột bản nền);
-người khác, service_role, băm/cỡ sai → `MUSIC_XML_LOCKED`. Phiên bản đã phát hành không bao giờ bị sửa.
-Tài liệu cần đúng một phiên bản thì giữ `version_id`. Không DELETE được dòng kho (đã có phiên bản).
+phát hành không đổi). Trigger: thêm dòng mới → phiên bản 1; đổi nội dung chỉ được nhận đúng nội dung phiên bản hiện
+hành (mọi vai) → `MUSIC_XML_LOCKED`. **Đường phát hành duy nhất là `music_xml_publish`** (bắt buộc bản nền → dò xung
+đột). Tài liệu cần đúng một phiên bản thì giữ `version_id`. Không DELETE được dòng kho.
+
+**Sửa dự án ≠ phát hành thư viện.** TeamLab sửa trên bản sao của dự án (`team_musicxml_scores`), không đụng thư viện.
+`replaceMasterXml` (thay XML bản gốc) còn trong mã TeamLab nhưng panel gọi nó đã gỡ khỏi giao diện từ 24/09 (commit
+`4241109`); nếu dùng lại thì phải gọi `music_xml_publish`.
 
 ## Quyền
-Xem: theo luật kho gốc. Giới hạn `band`/`private` chỉ hỗ trợ MusicXML (policy RESTRICTIVE + RPC); `private` = người
-tạo + admin; `band` = thêm thành viên Band. Hợp âm chưa hỗ trợ (`MUSIC_VISIBILITY_UNSUPPORTED`).
+Xem: theo luật kho gốc. Giới hạn `band`/`private` (một luật cho MusicXML và hợp âm, chỉ khi ĐẶT riêng cho sản phẩm):
+`private` = người tạo + admin; `band` = thêm thành viên và Biên tập Band. Dữ liệu cũ không bị đổi quyền.
+MusicXML: policy RESTRICTIVE + RPC. Hợp âm: migration chèn một điều kiện vào 14 hàm đang chạy (chỉ khi md5 đúng bản
+đã đối chiếu; rollback trả nguyên văn) + policy RESTRICTIVE cho sheet nguồn. Bài giới hạn không đăng ra cả lớp được.
+⚠️ Chạy lại một tệp cài hợp âm cũ sẽ ghi đè lớp chặn → `postflight` báo đỏ; chạy lại `music_library_v1_setup.sql`.
+Hàm hợp âm MỚI đọc bảng phải gọi `music_chord_can_see`/`music_chord_require` (`music_unguarded_chord_functions()`).
 Quản trị/phát hành: admin; giáo viên theo `tool_capabilities('music_library', manage|publish)`.
 
 ## RPC
@@ -27,10 +35,14 @@ Tác phẩm: `music_work_create/update/search/get`, `music_history`.
 Liên kết: `music_link/move/unlink/set_hidden/merge/undo`.
 Đối chiếu: `music_suggestions`, `music_decide`, `music_unlinked` (không bao giờ tự gắn).
 Phiên bản: `music_xml_version_list/get`, `music_xml_publish(id, base_version_id, xml, note, provenance, idempotency_key)`,
-`music_xml_set_current(id, version_id, expected_current)`, `music_xml_adopt`, `music_xml_create`, `music_set_visibility`,
+`music_xml_set_current(id, version_id, expected_current)`, `music_xml_adopt`, `music_xml_create`, `music_chord_create`,
+`music_set_visibility`,
 `my_music_caps`. Mọi thao tác ghi trả `batch` để hoàn tác (liên kết/metadata/quyết định; phiên bản dùng set_current).
 
-## Chạy production (chỉ khi Owner duyệt)
-Sao lưu 4 bảng kho → `preflight` → `prod-db.py migrate db/music_library_v1_setup.sql` → `postflight` → so số liệu.
-Migration khóa `musicxml_library` trong chốc lát và tạo policy (khóa thêm auth/storage tới hết transaction): chạy lúc
-vắng. Rollback chặn khi đã có dữ liệu người tạo hoặc còn sản phẩm giới hạn.
+## Chạy production (chỉ khi Owner duyệt), lúc vắng
+1. `prod-db.py query db/music_library_v1_preflight.sql` — mọi `check` phải `t`.
+2. `prod-db.py query db/music_library_v1_backup.sql > <tệp ngoài repo>`; kiểm:
+   `python3 scripts/music-library-restore-sql.py <tệp> > restore.sql` (tự đối chiếu số dòng + mã băm).
+3. `prod-db.py migrate db/music_library_v1_setup.sql` → `postflight` → so số liệu.
+4. Sự cố: rollback (chặn khi đã có dữ liệu người tạo hoặc còn sản phẩm giới hạn) rồi nếu cần `migrate restore.sql`.
+Migration khóa `musicxml_library` trong chốc lát và tạo 3 policy (có policy trên `storage.objects`).
