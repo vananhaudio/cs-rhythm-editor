@@ -80,3 +80,12 @@ Không chạy `dryrun` cả bộ trong giờ có người dùng: nó giữ khoá
 
 Công cụ khác trong `scripts/mbo01/`: `snapshot.py` (chụp/so mốc), `schema_export.sql` (xuất cấu trúc), `replica_load.py` +
 `replica_data.py` (dựng bản sao trên Supabase local), `compat.py` (so quyền/tương thích theo từng người dùng, chỉ trên local).
+
+## MBO 02 — bản phối của tác phẩm (`music_arrangement_v1`) — CHƯA chạy trên production
+`db/music_arrangement_v1_setup.sql` (chỉ thêm) · `…_rollback.sql` (tự chặn khi đã có bản phối).
+Hai bảng `music_arrangements`, `music_arrangement_versions` (bất biến); RPC `music_arr_create/save/list/get/update`,
+quyền `music_library/manage`; học sinh và anon không truy cập được; không đọc bảng trực tiếp. Dùng bởi Music Composer.
+
+- Kiểm: `scripts/test-music-arrangement-db.sh` (31 ca, PostgreSQL tạm).
+- Xem trước trên máy (chỉ 127.0.0.1): `scripts/music-preview.sh start|stop|status <thư mục có thu-vien-nguon.json>`.
+- Chạy migration production cần Owner duyệt.
