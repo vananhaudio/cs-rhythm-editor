@@ -11,6 +11,8 @@ import { scoreIdFromSearch } from './viewScore.ts'
 import { NEW_CHORD_SHEET, activeNavItem, chordViewUrl, musicXmlUrl, sectionFromSearch, sectionUrl, uploadFromSearch, uploadUrl, workIdFromSearch, worksFromSearch, worksUrl } from './sections.ts'
 import { loadBandNames, loadProductNames, loadWorksFlag, worksRpc } from './worksSource.ts'
 import { getChordLibrary } from './chordLibrary.ts'
+import { linkProduct } from './worksAdmin.ts'
+import { loadWritableBands as loadWorkBands } from './libraryBands.ts'
 import type { NavId } from './sections.ts'
 import type { ChordLibrary } from './chordLibrary.ts'
 import { productionMeasureAnalyzer } from './measureAnalysis.ts'
@@ -96,6 +98,9 @@ export function ThuVienPageView({ chordLibrary, measureAnalyzer = PRODUCTION_ANA
     return () => { alive = false }
   }, [uid, loadWorks])
   const inWorks = works !== false && worksFromSearch(search)
+  const [linked, setLinked] = useState<{ workId: string; ok: boolean } | null>(null)
+  const attachSheet = (sheetId: string, workId: string) => void linkProduct(worksRpc, workId, { kind: 'chord_sheet', id: sheetId })
+    .then(() => setLinked({ workId, ok: true })).catch(() => setLinked({ workId, ok: false }))
 
   function go(target: string, state: Record<string, boolean> | null = null) {
     window.history.pushState(state, '', target)
@@ -124,11 +129,18 @@ export function ThuVienPageView({ chordLibrary, measureAnalyzer = PRODUCTION_ANA
         onOpenWork={id => go(worksUrl(window.location.href, id), { tvWork: true })}
         onBack={() => ((window.history.state as { tvWork?: boolean } | null)?.tvWork ? window.history.back() : go(worksUrl(window.location.href)))}
         onOpenScore={id => go(musicXmlUrl(window.location.href, id), { thuvienViewer: true })}
-        onOpenChord={id => go(chordViewUrl(window.location.href, id), { tvFromWork: true })} /></Suspense>
+        onOpenChord={id => go(chordViewUrl(window.location.href, id), { tvFromWork: true })}
+        loadBands={loadBands ?? loadWorkBands}
+        onNewChord={id => { setLinked(null); go(`${sectionUrl(window.location.href, 'chords', NEW_CHORD_SHEET)}&cho=${id}`, { thuvienChord: true }) }}
+        onEditChord={id => go(sectionUrl(window.location.href, 'chords', id), { thuvienChord: true })} /></Suspense>
     : section === 'chords'
-    ? <Suspense fallback={<main className="tv-chords"><p className="cl-empty">Đang mở Hợp âm chuẩn hóa…</p></main>}><ChordLibraryPage library={chordLibrary} analyzer={measureAnalyzer} extractor={contentExtractor} canEdit={access !== 'viewer'} access={access} loadBands={loadBands} /></Suspense>
+    ? <Suspense fallback={<main className="tv-chords"><p className="cl-empty">Đang mở Hợp âm chuẩn hóa…</p></main>}><ChordLibraryPage onCreatedForWork={attachSheet} library={chordLibrary} analyzer={measureAnalyzer} extractor={contentExtractor} canEdit={access !== 'viewer'} access={access} loadBands={loadBands} /></Suspense>
     : <MusicXmlLibrary canUpload={canUpload} uid={uid} teacher={teacher} loadBands={loadBands} />
-  return <ThuVienShell showWorks={works === true} active={inWorks ? 'works' : activeNavItem(search)} onNavigate={navigate} session={session} canUploadMusicXml={canUpload !== false} limited={access !== 'admin'} canCreateChords={access !== 'viewer'}>{content}</ThuVienShell>
+  return <ThuVienShell showWorks={works === true} active={inWorks ? 'works' : activeNavItem(search)} onNavigate={navigate} session={session} canUploadMusicXml={canUpload !== false} limited={access !== 'admin'} canCreateChords={access !== 'viewer'}>
+    {linked && section === 'chords' && !inWorks && <p className="tv-linked" role="status">
+      {linked.ok ? 'Đã thêm bài hợp âm vào tác phẩm.' : 'Bài đã lưu nhưng chưa gắn được — xem “Chưa xếp vào tác phẩm”.'}{' '}
+      <button type="button" onClick={() => { setLinked(null); go(worksUrl(window.location.href, linked.workId)) }}>Về tác phẩm</button></p>}
+    {content}</ThuVienShell>
 }
 
 export default function ThuVienPage(props: PageProps = {}) {

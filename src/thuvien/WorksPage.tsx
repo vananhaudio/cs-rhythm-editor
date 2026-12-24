@@ -4,7 +4,10 @@ import { ChevronLeft, ChevronRight, Ellipsis, ExternalLink } from 'lucide-react'
 import { FILTERS, KIND_LABELS, countOf, filterWorks, getWork, groupProducts, searchWorks, summaryOf, versionLabel, xmlVersionInfo } from './works.ts'
 import type { KindFilter, Rpc, WorkDetail, WorkProduct, WorkRow } from './works.ts'
 import type { ChordLibrary } from './chordLibrary.ts'
-import { canManage, createWork, listSuggestions, listUnlinked, mergeWorks, moveProduct, splitWork, unlinkProduct, updateWork } from './worksAdmin.ts'
+import { musicCaps, createWork, listSuggestions, listUnlinked, mergeWorks, moveProduct, splitWork, unlinkProduct, updateWork } from './worksAdmin.ts'
+import { NewXmlSheet, XmlVersionSheet } from './WorkUpload.tsx'
+import type { ImportXml } from './WorkUpload.tsx'
+import type { BandChoices } from './libraryBands.ts'
 import { HistorySheet, QueueSheet, Sheet, SuggestionSheet, WorkForm, WorkPicker, useAction } from './WorkAdmin.tsx'
 
 export type WorksPageProps = {
@@ -17,19 +20,25 @@ export type WorksPageProps = {
   onBack: () => void
   onOpenScore: (musicxmlId: string) => void
   onOpenChord: (versionId: string) => void
+  loadBands: () => Promise<BandChoices>
+  /** Nạp hợp âm mới rồi gắn vào tác phẩm này (dùng trình soạn hợp âm sẵn có). */
+  onNewChord: (workId: string) => void
+  onEditChord: (versionId: string) => void
+  importXml?: ImportXml
 }
 
 export default function WorksPage(props: WorksPageProps) {
   // Chỉ ẩn/hiện công cụ; quyền thật do từng RPC kiểm ở máy chủ.
-  const [manage, setManage] = useState(false)
+  const [caps, setCaps] = useState({ manage: false, publish: false })
+  const manage = caps.manage
   useEffect(() => {
     let alive = true
-    void canManage(props.rpc).then(ok => { if (alive) setManage(ok) }).catch(() => undefined)
+    void musicCaps(props.rpc).then(c => { if (alive) setCaps(c) }).catch(() => undefined)
     return () => { alive = false }
   }, [props.rpc])
   return <main className="tv-works">
     <div className="tw-wrap">{props.workId
-      ? <WorkDetailView key={props.workId} {...props} manage={manage} workId={props.workId} />
+      ? <WorkDetailView key={props.workId} {...props} manage={manage} publish={caps.publish} workId={props.workId} />
       : <WorkList {...props} manage={manage} />}</div>
   </main>
 }
@@ -101,10 +110,10 @@ function WorkList({ rpc, onOpenWork, manage }: WorksPageProps & { manage: boolea
 
 type Extra = { version?: string | null; band?: string | null }
 
-type DetailSheet = { type: 'edit' | 'merge' | 'split' | 'history' } | { type: 'product' | 'move' | 'unlink'; product: WorkProduct }
+type DetailSheet = { type: 'edit' | 'merge' | 'split' | 'history' | 'new-xml' } | { type: 'product' | 'move' | 'unlink' | 'version'; product: WorkProduct }
 
-function WorkDetailView(props: WorksPageProps & { manage: boolean; workId: string }) {
-  const { rpc, chordLibrary, loadBandNames, loadProductNames, workId, manage, onBack, onOpenWork, onOpenScore, onOpenChord } = props
+function WorkDetailView(props: WorksPageProps & { manage: boolean; publish: boolean; workId: string }) {
+  const { rpc, chordLibrary, loadBandNames, loadProductNames, workId, manage, publish, onBack, onOpenWork, onOpenScore, onOpenChord, loadBands, onNewChord, onEditChord, importXml } = props
   const [work, setWork] = useState<WorkDetail | null>(null)
   const [error, setError] = useState(false)
   const [extra, setExtra] = useState<Record<string, Extra>>({})
@@ -156,6 +165,11 @@ function WorkDetailView(props: WorksPageProps & { manage: boolean; workId: strin
     </section>)}
     <section><h2 className="tw-section">Bản phối</h2><p className="tw-group tw-empty">Chưa có bản phối.</p></section>
 
+    {manage && <section><h2 className="tw-section">Thêm sản phẩm</h2><ul className="tw-group">
+      <li><button type="button" className="tw-row tw-action" onClick={() => setSheet({ type: 'new-xml' })}>Bản nhạc MusicXML mới…</button></li>
+      <li><button type="button" className="tw-row tw-action" onClick={() => onNewChord(id)}>Bài hợp âm mới…</button></li>
+    </ul></section>}
+
     {manage && <ul className="tw-group tw-todo">
       {work.products.length > 0 && <li><button type="button" className="tw-row tw-action" onClick={() => setSheet({ type: 'split' })}>Tách tác phẩm…</button></li>}
       <li><button type="button" className="tw-row tw-action" onClick={() => setSheet({ type: 'merge' })}>Hợp nhất vào tác phẩm khác…</button></li>
@@ -171,10 +185,14 @@ function WorkDetailView(props: WorksPageProps & { manage: boolean; workId: strin
     </Sheet>}
     {sheet?.type === 'product' && <Sheet title={sheet.product.title} onClose={() => setSheet(null)}>
       <ul className="tw-group">
+        {sheet.product.kind === 'musicxml' && publish && !sheet.product.archived && <li><button type="button" className="tw-row tw-action" onClick={() => setSheet({ type: 'version', product: sheet.product })}>Phiên bản…</button></li>}
+        {sheet.product.kind === 'chord_sheet' && sheet.product.currentVersionId && !sheet.product.archived && <li><button type="button" className="tw-row tw-action" onClick={() => onEditChord(sheet.product.currentVersionId!)}>Mở trong trình soạn hợp âm</button></li>}
         <li><button type="button" className="tw-row tw-action" onClick={() => setSheet({ type: 'move', product: sheet.product })}>Chuyển sang tác phẩm khác…</button></li>
         <li><button type="button" className="tw-row tw-danger" onClick={() => setSheet({ type: 'unlink', product: sheet.product })}>Gỡ khỏi tác phẩm…</button></li>
       </ul>
     </Sheet>}
+    {sheet?.type === 'new-xml' && <NewXmlSheet rpc={rpc} work={work} loadBands={loadBands} importXml={importXml} onDone={done} onClose={() => setSheet(null)} />}
+    {sheet?.type === 'version' && <XmlVersionSheet rpc={rpc} product={sheet.product} onDone={done} onClose={() => setSheet(null)} />}
     {sheet?.type === 'move' && <Sheet title={`Chuyển “${sheet.product.title}” sang`} onClose={() => setSheet(null)}>
       {action.error && <p className="tw-error" role="alert">{action.error}</p>}
       <WorkPicker rpc={rpc} excludeId={id} onPick={row => void action.run(async () => { await moveProduct(rpc, sheet.product, row.workId); done(`Đã chuyển sang “${row.title}”.`) })} />

@@ -30,6 +30,7 @@ export function sectionUrl(href: string, section: ThuVienSection, chordSheet: st
   url.searchParams.delete('nap')
   url.searchParams.delete('chay')
   url.searchParams.delete('tp')
+  url.searchParams.delete('cho')
   if (section === 'chords') url.searchParams.set('muc', 'hopam')
   else url.searchParams.delete('muc')
   if (section === 'chords' && chordSheet) url.searchParams.set('hopam', chordSheet)

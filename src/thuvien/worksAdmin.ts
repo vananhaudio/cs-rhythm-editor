@@ -23,9 +23,25 @@ async function call(rpc: Rpc, fn: string, args: Record<string, unknown>): Promis
   return data
 }
 
-export async function canManage(rpc: Rpc): Promise<boolean> {
-  return ((await call(rpc, 'my_music_caps', {})) as Row | null)?.manage === true
+export async function musicCaps(rpc: Rpc): Promise<{ manage: boolean; publish: boolean }> {
+  const data = await call(rpc, 'my_music_caps', {}) as Row | null
+  return { manage: data?.manage === true, publish: data?.publish === true }
 }
+
+// ── Phiên bản MusicXML ──
+export type XmlVersion = { id: string; number: number; note: string | null; current: boolean }
+export async function listXmlVersions(rpc: Rpc, musicxmlId: string): Promise<XmlVersion[]> {
+  const data = await call(rpc, 'music_xml_version_list', { p_musicxml_id: musicxmlId })
+  return (Array.isArray(data) ? data as Row[] : []).map(r => ({ id: String(r.version_id), number: Number(r.version_number), note: str(r.note), current: r.is_current === true }))
+    .sort((a, b) => b.number - a.number)
+}
+/** `baseId` = phiên bản người dùng đang nhìn: người khác vừa đổi thì máy chủ từ chối, không ghi đè. */
+export async function publishXml(rpc: Rpc, musicxmlId: string, baseId: string, xml: string, note: string): Promise<{ number: number; created: boolean }> {
+  const data = await call(rpc, 'music_xml_publish', { p_musicxml_id: musicxmlId, p_base_version_id: baseId, p_musicxml_text: xml, p_note: note.trim() || null }) as Row
+  return { number: Number(data.version_number), created: data.created === true }
+}
+export const useXmlVersion = (rpc: Rpc, musicxmlId: string, versionId: string, expected: string) =>
+  call(rpc, 'music_xml_set_current', { p_musicxml_id: musicxmlId, p_version_id: versionId, p_expected_current: expected })
 
 export type WorkFields = { title: string; composer: string; otherTitles: string[]; isTest: boolean }
 const fields = (f: WorkFields) => ({ p_title: f.title.trim(), p_composer: f.composer.trim() || null,

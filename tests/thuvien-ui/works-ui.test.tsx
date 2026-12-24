@@ -20,6 +20,15 @@ const { default: WorksPage } = await import('../../src/thuvien/WorksPage')
 const { createMockChordLibrary } = await import('../../src/thuvien/chordLibrary')
 void React
 afterEach(() => cleanup())
+const imported: unknown[][] = []
+const fakeImport = async (...args: unknown[]) => { imported.push(args); return { id: 'new1', title: String(args[1]), composer: null, created_at: '' } }
+const XML = '<?xml version="1.0"?><score-partwise><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note></measure></part></score-partwise>'
+async function chooseFile(input: Element) {
+  const file = { name: 'bai.musicxml', text: async () => XML }
+  Object.defineProperty(input, 'files', { configurable: true, value: [file] })
+  fireEvent.change(input)
+  await settle()
+}
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 300)) })
 
 const rpc = async (fn: string) => ({ error: null, data:
@@ -36,6 +45,7 @@ const rpc = async (fn: string) => ({ error: null, data:
 function show(workId: string | null) {
   const opened: string[] = []
   const view = render(<WorksPage rpc={rpc} chordLibrary={createMockChordLibrary()} loadBandNames={async () => ({})} loadProductNames={async () => ({})} workId={workId}
+    loadBands={async () => ({ admin: true, bands: [] })} onNewChord={id => opened.push('new-chord:' + id)} onEditChord={id => opened.push('edit-chord:' + id)} importXml={fakeImport}
     onOpenWork={id => opened.push('work:' + id)} onBack={() => opened.push('back')} onOpenScore={id => opened.push('score:' + id)} onOpenChord={id => opened.push('chord:' + id)} />)
   return { view, opened }
 }
@@ -79,6 +89,7 @@ function showAdmin(workId: string | null, extra: Record<string, unknown> = {}) {
     return rpc(fn)
   }
   const view = render(<WorksPage rpc={admin} chordLibrary={createMockChordLibrary()} loadBandNames={async () => ({})} loadProductNames={async () => ({})}
+    loadBands={async () => ({ admin: true, bands: [] })} onNewChord={id => opened.push('new-chord:' + id)} onEditChord={id => opened.push('edit-chord:' + id)} importXml={fakeImport}
     workId={workId} onOpenWork={id => opened.push(id)} onBack={() => opened.push('back')} onOpenScore={() => {}} onOpenChord={() => {}} />)
   return { view, calls, opened }
 }
@@ -160,4 +171,54 @@ test('hàng chờ: tạo tác phẩm rồi gắn; gắn lỗi thì hoàn tác vi
   await assert.rejects(createAndLink(failing, f, { kind: 'musicxml', id: 'u' }))
   await assert.rejects(splitWork(failing, f, [{ kind: 'musicxml', id: 'u' }]))
   assert.deepEqual(seen, ['music_work_create', 'music_link', 'music_undo', 'music_work_create', 'music_move', 'music_undo'])
+})
+
+test('nạp trong tác phẩm: bản nhạc MỚI đi qua đường nạp cũ rồi gắn; hợp âm mới mở trình soạn', async () => {
+  const { view, calls, opened } = showAdmin('w1', { music_link: {} })
+  await settle()
+  fireEvent.click(view.getByRole('button', { name: 'Bài hợp âm mới…' }))
+  assert.deepEqual(opened, ['new-chord:w1'])
+  fireEvent.click(view.getByRole('button', { name: 'Bản nhạc MusicXML mới…' }))
+  await settle()
+  await chooseFile(view.getByLabelText(/Tệp MusicXML/))
+  fireEvent.click(view.getByRole('button', { name: 'Thêm bản nhạc mới' }))
+  await settle()
+  assert.equal(imported.length, 1)
+  assert.deepEqual(of(calls, 'music_link'), [{ p_work_id: 'w1', p_kind: 'musicxml', p_product_id: 'new1' }])
+  assert.equal(of(calls, 'music_xml_publish').length, 0, 'sản phẩm mới không đụng phiên bản của bản khác')
+})
+
+test('thêm phiên bản: gửi đúng bản nền, không nạp sản phẩm mới', async () => {
+  imported.length = 0
+  const { view, calls } = showAdmin('w1', { my_music_caps: { manage: true, publish: true }, music_xml_publish: { version_number: 2, created: true },
+    music_xml_version_list: [{ version_id: 'v1', version_number: 1, is_current: true }] })
+  await settle()
+  fireEvent.click(view.getByRole('button', { name: 'Thao tác với Bản gốc' }))
+  fireEvent.click(view.getByRole('button', { name: 'Phiên bản…' }))
+  await settle()
+  await chooseFile(view.getByLabelText(/Tệp MusicXML/))
+  fireEvent.click(view.getByRole('button', { name: 'Thêm phiên bản mới' }))
+  await settle()
+  assert.deepEqual(of(calls, 'music_xml_publish'), [{ p_musicxml_id: 'x1', p_base_version_id: 'v1', p_musicxml_text: XML, p_note: null }])
+  assert.equal(imported.length, 0)
+  assert.equal(of(calls, 'music_link').length, 0)
+  assert.ok(view.getByText('Đã thêm phiên bản 2.'))
+})
+
+test('khung: bật "Tác phẩm" thì không còn sidebar, đường dẫn cũ nằm trong menu ⋯; tắt thì giữ nguyên', async () => {
+  const { default: Shell } = await import('../../src/thuvien/ThuVienShell')
+  const went: string[] = []
+  const shell = (showWorks: boolean) => render(<Shell showWorks={showWorks} active="works" onNavigate={id => went.push(id)} session={{ status: 'loading' } as never}><p>nội dung</p></Shell>)
+  const on = shell(true)
+  assert.equal(on.container.querySelector('.cs-sidebar'), null)
+  assert.equal(on.queryByRole('button', { name: 'Mở menu' }), null)
+  fireEvent.click(on.getByRole('button', { name: 'Công cụ thư viện' }))
+  assert.deepEqual(on.getAllByRole('menuitem').map(i => i.textContent),
+    ['Danh sách bài hát có hợp âm', 'Danh sách bản nhạc MusicXML', 'Nạp hợp âm mới', 'Nạp bản nhạc mới', 'Nâng cao'])
+  fireEvent.click(on.getByRole('menuitem', { name: 'Danh sách bản nhạc MusicXML' }))
+  assert.deepEqual(went, ['musicxml'])
+  cleanup()
+  const off = shell(false)
+  assert.ok(off.container.querySelector('.cs-sidebar'))
+  assert.equal(off.queryByRole('button', { name: 'Công cụ thư viện' }), null)
 })
