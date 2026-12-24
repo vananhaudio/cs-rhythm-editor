@@ -72,8 +72,8 @@ D0=$(q "$FP_DATA"); P0=$(q "$FP_POL"); F0=$(q "$FP_FN")
 
 psqld -tA -f "$ROOT/db/music_library_v1_preflight.sql" | grep '^check' | grep -q '|f|' && bad "preflight có mục đỏ" || ok "preflight đạt"
 psqld -tA -f "$ROOT/db/music_library_v1_backup.sql" > "$TMP/backup.jsonl"
-mig "$SETUP" && ok "migration chạy được bằng vai postgres của Supabase (không superuser)"
-mig "$SETUP" && ok "chạy lại an toàn"
+mig "$SETUP" && mig "$ROOT/db/music_library_v1_policies.sql" && ok "migration chạy được bằng vai postgres của Supabase (không superuser)"
+mig "$SETUP" && mig "$ROOT/db/music_library_v1_policies.sql" && ok "chạy lại an toàn"
 PF=$(psqld -tA -f "$ROOT/db/music_library_v1_postflight.sql"); [ "$(echo "$PF" | grep -c '|t$')" = 9 ] && ok "postflight 9/9" || bad "postflight: $PF"
 [ "$(q "$FP_DATA")" = "$D0" ] && ok "dữ liệu kho không đổi" || bad "dữ liệu đổi"
 
@@ -83,8 +83,8 @@ python3 "$ROOT/db/tests/music_library_supabase_http.py" "$TMP/env" "$DB" "$PGBIN
 grep -q '^FAIL' "$TMP/http.txt" && FAIL=1
 
 echo "── Sao lưu → sự cố → rollback → khôi phục"
-psqld -1 -c "delete from public.music_product_access" -f "$ROOT/db/music_library_v1_rollback.sql" >/dev/null 2>&1 && bad "rollback lẽ ra chặn (đã có dữ liệu người tạo)" || ok "rollback CHẶN khi có dữ liệu người tạo"
-psqld -1 -c "delete from public.music_product_access" -c "set music.rollback_force = 'yes'" -f "$ROOT/db/music_library_v1_rollback.sql" >/dev/null && ok "rollback có chủ đích" || bad "rollback"
+psqld -1 -c "delete from public.music_product_access" -f "$ROOT/db/music_library_v1_rollback_policies.sql" -f "$ROOT/db/music_library_v1_rollback.sql" >/dev/null 2>&1 && bad "rollback lẽ ra chặn (đã có dữ liệu người tạo)" || ok "rollback CHẶN khi có dữ liệu người tạo"
+psqld -1 -c "delete from public.music_product_access" -c "set music.rollback_force = 'yes'" -f "$ROOT/db/music_library_v1_rollback_policies.sql" -f "$ROOT/db/music_library_v1_rollback.sql" >/dev/null && ok "rollback có chủ đích" || bad "rollback"
 [ "$(q "$FP_FN")" = "$F0" ] && [ "$(q "$FP_POL")" = "$P0" ] && ok "hàm + policy trở lại đúng như trước cài" || bad "rollback không trả nguyên trạng (hàm $([ "$(q "$FP_FN")" = "$F0" ] && echo khớp || echo lệch), policy $([ "$(q "$FP_POL")" = "$P0" ] && echo khớp || echo lệch))"
 # Sự cố giả: đổi tên, mất một bài hợp âm và nội dung bản nhạc bị ghi hỏng; dọn dữ liệu phát sinh từ bộ test.
 psqld >/dev/null <<'SQL'
@@ -98,7 +98,7 @@ SQL
 [ "$(q "$FP_DATA")" != "$D0" ] || bad "sự cố giả không có tác dụng"
 python3 "$ROOT/scripts/music-library-restore-sql.py" "$TMP/backup.jsonl" > "$TMP/restore.sql" && mig "$TMP/restore.sql" && ok "chạy được SQL khôi phục" || bad "khôi phục lỗi"
 [ "$(q "$FP_DATA")" = "$D0" ] && ok "dữ liệu khớp từng byte với trước migration" || bad "khôi phục lệch"
-mig "$SETUP" && ok "cài lại sau khôi phục" || bad "cài lại"
+mig "$SETUP" && mig "$ROOT/db/music_library_v1_policies.sql" && ok "cài lại sau khôi phục" || bad "cài lại"
 
 echo "── Bộ nghiệp vụ SQL trên Supabase"
 psqld -c "drop table public.t_ids" >/dev/null

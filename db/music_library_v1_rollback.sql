@@ -2,7 +2,13 @@
 -- CHẶN khi đã có dữ liệu do người tạo (tác phẩm, phiên bản ≥ 2, giới hạn quyền): xuất dữ liệu trước, rồi chạy
 -- với  set music.rollback_force = 'yes';  trong cùng phiên. KHÔNG tự begin/commit.
 -- LƯU Ý: gỡ giới hạn quyền = sản phẩm private/band trở lại xem được như thường → ép buộc phải xử lý trước.
+-- TRƯỚC tệp này chạy db/music_library_v1_rollback_policies.sql (transaction riêng).
 set local lock_timeout = '5s';
+do $$ begin
+  if exists (select 1 from pg_policies where policyname like 'music\_access%') then
+    raise exception 'music_library_v1 rollback: chạy rollback_policies trước';
+  end if;
+end $$;
 
 do $$
 declare n bigint := 0;
@@ -31,13 +37,10 @@ begin
     execute r.original_def;
   end loop;
 end $$;
-drop policy if exists music_access_chord_files on storage.objects;
 
 lock table public.musicxml_library in access exclusive mode;
 drop trigger if exists music_xml_first_version on public.musicxml_library;
 drop trigger if exists music_xml_lock on public.musicxml_library;
-drop policy if exists music_access_read on public.musicxml_library;
-drop policy if exists music_access_update on public.musicxml_library;
 
 drop table if exists public.music_match_decisions, public.music_events, public.music_product_access,
   public.music_xml_current, public.music_xml_versions, public.music_work_items, public.music_works,

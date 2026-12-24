@@ -8,6 +8,8 @@
 -- • Kho hợp âm: không sửa bảng, dữ liệu, trigger; chèn một điều kiện quyền vào 14 hàm đọc/ghi (rollback trả
 --   nguyên văn) + 1 policy RESTRICTIVE cho sheet nguồn. Bài không giới hạn: hành vi như cũ.
 -- Idempotent. KHÔNG tự begin/commit — chạy cả file trong MỘT transaction (psql -1 / prod-db.py).
+-- Sau tệp này chạy db/music_library_v1_policies.sql. CREATE POLICY bằng postgres khoá auth.* + storage.* tới hết
+-- transaction nên KHÔNG được đặt trong tệp dài này.
 -- Cần trước: musicxml_library, chord_library v1 → v1.7, nhipphach library + capabilities, teamlab_band_*.
 -- Rollback: db/music_library_v1_rollback.sql
 -- =====================================================================
@@ -257,32 +259,6 @@ drop trigger if exists music_works_guard on public.music_works;
 create constraint trigger music_works_guard after update on public.music_works
   deferrable initially deferred for each row execute function public.music_work_guard();
 
--- Khoá bảng kho TRƯỚC (tránh deadlock khi CREATE POLICY) rồi mới gắn trigger + nạp phiên bản 1.
-lock table public.musicxml_library in access exclusive mode;
-
-drop trigger if exists music_xml_first_version on public.musicxml_library;
-create trigger music_xml_first_version after insert on public.musicxml_library
-  for each row execute function public.music_xml_first_version();
-drop trigger if exists music_xml_lock on public.musicxml_library;
-create trigger music_xml_lock before update on public.musicxml_library
-  for each row
-  when (old.musicxml_text is distinct from new.musicxml_text
-     or old.content_hash is distinct from new.content_hash
-     or old.size_bytes is distinct from new.size_bytes)
-  execute function public.music_xml_lock();
-
--- Nạp phiên bản 1 cho dòng sẵn có (sao nguyên byte; kho gốc không bị ghi). Chạy lại không nhân đôi.
-with ins as (
-  insert into public.music_xml_versions (musicxml_id, version_number, musicxml_text, content_hash, size_bytes, provenance, created_by, created_at)
-  select l.id, 1, l.musicxml_text, l.content_hash, l.size_bytes,
-         jsonb_build_object('source', 'backfill_v1', 'original_filename', l.original_filename), l.created_by, l.created_at
-    from public.musicxml_library l
-   where not exists (select 1 from public.music_xml_versions v where v.musicxml_id = l.id)
-  returning id, musicxml_id, created_by
-)
-insert into public.music_xml_current (musicxml_id, version_id, changed_by)
-select musicxml_id, id, created_by from ins;
-
 -- ── 4) Quyền xem theo sản phẩm (tầng dữ liệu) ───────────────────────────────────────────────
 -- Không có dòng giới hạn → true (đúng quyền hiện hành). private: người tạo + admin. band: thêm thành viên Band.
 -- Một luật cho cả hai loại: admin + người tạo; 'band' thêm thành viên và Biên tập của Band.
@@ -329,25 +305,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
      where v.id::text = split_part(p_name, '/', 2) and not public.music_chord_can_see(v.sheet_id));
 $$;
 
-do $policies$
-begin
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'musicxml_library' and policyname = 'music_access_read') then
-    create policy music_access_read on public.musicxml_library as restrictive for select to authenticated
-      using (public.music_xml_can_see(id));
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'musicxml_library' and policyname = 'music_access_update') then
-    create policy music_access_update on public.musicxml_library as restrictive for update to authenticated
-      using (public.music_xml_can_see(id)) with check (public.music_xml_can_see(id));
-  end if;
-end $policies$;
-
-do $filepolicy$
-begin
-  if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'music_access_chord_files') then
-    create policy music_access_chord_files on storage.objects as restrictive for select to authenticated
-      using (bucket_id <> 'chord-sheet-sources' or public.music_chord_file_ok(name));
-  end if;
-end $filepolicy$;
+-- Ba policy giới hạn nằm ở db/music_library_v1_policies.sql (transaction riêng, chạy NGAY SAU tệp này).
 
 -- ── 4b) Chèn lớp chặn vào các hàm hợp âm đang chạy ─────────────────────────────────────────
 -- Không viết lại hàm: chèn đúng một điều kiện, chỉ khi thân hàm đúng bản production đã đối chiếu (md5).
@@ -1060,5 +1018,31 @@ begin
     execute format('comment on function %s is %L', f.sig, 'music_library_v1');
   end loop;
 end $grants$;
+
+-- ── 13) Gắn trigger vào kho + nạp phiên bản 1 — ĐẶT CUỐI để khoá bảng kho ngắn nhất (mỗi câu lệnh qua mạng ~0,2 s).
+lock table public.musicxml_library in access exclusive mode;
+
+drop trigger if exists music_xml_first_version on public.musicxml_library;
+create trigger music_xml_first_version after insert on public.musicxml_library
+  for each row execute function public.music_xml_first_version();
+drop trigger if exists music_xml_lock on public.musicxml_library;
+create trigger music_xml_lock before update on public.musicxml_library
+  for each row
+  when (old.musicxml_text is distinct from new.musicxml_text
+     or old.content_hash is distinct from new.content_hash
+     or old.size_bytes is distinct from new.size_bytes)
+  execute function public.music_xml_lock();
+
+-- Nạp phiên bản 1 cho dòng sẵn có (sao nguyên byte; kho gốc không bị ghi). Chạy lại không nhân đôi.
+with ins as (
+  insert into public.music_xml_versions (musicxml_id, version_number, musicxml_text, content_hash, size_bytes, provenance, created_by, created_at)
+  select l.id, 1, l.musicxml_text, l.content_hash, l.size_bytes,
+         jsonb_build_object('source', 'backfill_v1', 'original_filename', l.original_filename), l.created_by, l.created_at
+    from public.musicxml_library l
+   where not exists (select 1 from public.music_xml_versions v where v.musicxml_id = l.id)
+  returning id, musicxml_id, created_by
+)
+insert into public.music_xml_current (musicxml_id, version_id, changed_by)
+select musicxml_id, id, created_by from ins;
 
 notify pgrst, 'reload schema';

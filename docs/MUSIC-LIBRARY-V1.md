@@ -46,3 +46,17 @@ Phiên bản: `music_xml_version_list/get`, `music_xml_publish(id, base_version_
 3. `prod-db.py migrate db/music_library_v1_setup.sql` → `postflight` → so số liệu.
 4. Sự cố: rollback (chặn khi đã có dữ liệu người tạo hoặc còn sản phẩm giới hạn) rồi nếu cần `migrate restore.sql`.
 Migration khóa `musicxml_library` trong chốc lát và tạo 3 policy (có policy trên `storage.objects`).
+
+## M3.1 — quy trình M3.2 (thay quy trình ở trên)
+Migration tách hai transaction: `music_library_v1_setup.sql` rồi `music_library_v1_policies.sql`. Rollback ngược lại:
+`music_library_v1_rollback_policies.sql` rồi `music_library_v1_rollback.sql`.
+
+1. `scripts/mbo01/m32.sh truoc <thư mục ngoài repo>` — preflight, sao lưu dữ liệu + cấu trúc, mốc. Lỗi = dừng.
+2. `prod-db.py migrate db/music_library_v1_setup.sql` (một transaction; lỗi giữa chừng tự huỷ toàn bộ).
+3. `prod-db.py migrate db/music_library_v1_policies.sql` (hết giờ chờ khoá thì chạy lại, tối đa 3 lần).
+4. `scripts/mbo01/m32.sh sau <cùng thư mục>` — postflight + so mốc.
+
+Không chạy `dryrun` cả bộ trong giờ có người dùng: nó giữ khoá thật.
+
+Công cụ khác trong `scripts/mbo01/`: `snapshot.py` (chụp/so mốc), `schema_export.sql` (xuất cấu trúc), `replica_load.py` +
+`replica_data.py` (dựng bản sao trên Supabase local), `compat.py` (so quyền/tương thích theo từng người dùng, chỉ trên local).

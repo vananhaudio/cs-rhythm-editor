@@ -83,9 +83,9 @@ D0=$(q base "$FP_DATA"); O0=$(q base "$FP_OBJ"); F0=$(q base "$FP_FN"); A0=$(q b
 "$PGBIN/createdb" "${PG[@]}" -T base main
 # preflight trên nền cũ, postflight sau migration (chính hai tệp sẽ dùng cho production).
 psqld base -tA -f "$ROOT/db/music_library_v1_preflight.sql" | grep '^check' | grep -q '|f|' && bad "preflight có mục đỏ" || ok "preflight đạt trên nền chưa cài"
-mig main "$SETUP" && ok "13. migration lần 1" || bad "migration lần 1"
+cat "$SETUP" > /dev/null; mig main "$SETUP" && mig main "$ROOT/db/music_library_v1_policies.sql" && ok "13. migration lần 1" || bad "migration lần 1"
 C1=$(q main "select (select count(*) from public.music_xml_versions)||'/'||(select count(*) from public.music_xml_current)||'/'||(select count(*) from public.music_events)||'/'||(select count(*) from public.tool_capabilities where tool_id='music_library')")
-mig main "$SETUP" && mig main "$SETUP" && ok "13. migration lần 2, 3 chạy lại an toàn" || bad "migration chạy lại"
+mig main "$SETUP" && mig main "$ROOT/db/music_library_v1_policies.sql" && mig main "$SETUP" && mig main "$ROOT/db/music_library_v1_policies.sql" && ok "13. migration lần 2, 3 chạy lại an toàn" || bad "migration chạy lại"
 C2=$(q main "select (select count(*) from public.music_xml_versions)||'/'||(select count(*) from public.music_xml_current)||'/'||(select count(*) from public.music_events)||'/'||(select count(*) from public.tool_capabilities where tool_id='music_library')")
 [ "$C1" = "$C2" ] && [ "${C1%%/*}" = 4 ] && ok "13. không tạo dữ liệu trùng ($C2)" || bad "trùng dữ liệu: $C1 → $C2"
 PF=$(psqld main -tA -f "$ROOT/db/music_library_v1_postflight.sql"); [ "$(echo "$PF" | grep -c '|t$')" = 9 ] && ok "postflight đạt 9/9" || bad "postflight: $PF"
@@ -153,17 +153,17 @@ echo "$ERR" | grep -q MUSIC_XML_LOCKED && ok "14. khoá nội dung còn hiệu l
 
 echo "── Rollback"
 "$PGBIN/createdb" "${PG[@]}" -T suite rbfull
-OUT=$(psqld rbfull -1 -f "$ROLLBACK" 2>&1 || true); echo "$OUT" | grep -q 'CHẶN' && ok "rollback CHẶN khi còn sản phẩm giới hạn" || bad "rollback không chặn (giới hạn)"
+OUT=$(psqld rbfull -1 -f "$ROOT/db/music_library_v1_rollback_policies.sql" 2>&1 || true); echo "$OUT" | grep -q 'CHẶN' && ok "rollback CHẶN khi còn sản phẩm giới hạn" || bad "rollback không chặn (giới hạn)"
 psqld rbfull -c "delete from public.music_product_access" >/dev/null
-OUT=$(psqld rbfull -1 -f "$ROLLBACK" 2>&1 || true); echo "$OUT" | grep -q 'CHẶN' && ok "rollback CHẶN khi có dữ liệu người tạo" || bad "rollback không chặn (dữ liệu)"
-mig main "$ROLLBACK" && ok "rollback khi chưa có dữ liệu người tạo" || bad "rollback"
+OUT=$(psqld rbfull -1 -f "$ROOT/db/music_library_v1_rollback_policies.sql" 2>&1 || true); echo "$OUT" | grep -q 'CHẶN' && ok "rollback CHẶN khi có dữ liệu người tạo" || bad "rollback không chặn (dữ liệu)"
+mig main "$ROOT/db/music_library_v1_rollback_policies.sql" && mig main "$ROLLBACK" && ok "rollback khi chưa có dữ liệu người tạo" || bad "rollback"
 echo "   (sau rollback: hàm $([ "$(q main "$FP_FN")" = "$F0" ] && echo khớp || echo LỆCH) · object $([ "$(q main "$FP_OBJ")" = "$O0" ] && echo khớp || echo LỆCH))"
 [ "$(q main "$FP_FN")" = "$F0" ] && [ "$(q main "$FP_OBJ")" = "$O0" ] && ok "rollback trả nguyên văn hàm hợp âm, quyền, policy như trước cài" || bad "rollback không trả nguyên trạng"
 [ "$(q main "$FP_DATA")" = "$D0" ] && [ "$(q main "select count(*) from pg_proc where proname like 'music\_%'")" = 0 ] \
   && [ "$(q main "select count(*) from pg_trigger where tgrelid='public.musicxml_library'::regclass and tgname like 'music\_%'")" = 0 ] \
   && ok "sau rollback: dữ liệu nguyên, không còn object music_*" || bad "rollback sót"
-mig main "$ROLLBACK" && ok "rollback chạy lại an toàn" || bad "rollback lần 2"
-mig main "$SETUP" && ok "cài lại sau rollback" || bad "cài lại"
+mig main "$ROOT/db/music_library_v1_rollback_policies.sql" && mig main "$ROLLBACK" && ok "rollback chạy lại an toàn" || bad "rollback lần 2"
+mig main "$SETUP" && mig main "$ROOT/db/music_library_v1_policies.sql" && ok "cài lại sau rollback" || bad "cài lại"
 
 echo "== $([ $FAIL = 0 ] && echo ALL PASS || echo HAS FAILURES)"
 exit $FAIL
