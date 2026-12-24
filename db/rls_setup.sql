@@ -54,6 +54,8 @@ DECLARE
     -- Áp policy rộng = học viên đọc phiên bản giới hạn, sửa/gỡ bài trong kho.
     'musicxml_library', 'music_works', 'music_work_items', 'music_xml_versions', 'music_xml_current',
     'music_product_access', 'music_events', 'music_function_patches', 'music_match_decisions',
+    -- Bản phối của tác phẩm (db/music_arrangement_v1_setup.sql): bảng ĐÓNG, chỉ RPC music_arr_*.
+    'music_arrangements', 'music_arrangement_versions',
     -- App Update Manager V1 (db/app_update_v1_setup.sql): bảng ĐÓNG, chỉ RPC app_update_policy_* đọc/ghi.
     'app_update_policy', 'app_update_policy_log',
     -- 1001 Câu chuyện (db/story_security_lat0_setup.sql): quyền hẹp riêng — áp policy rộng = mở lại lỗ hổng.
