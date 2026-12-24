@@ -36,9 +36,16 @@ done
 psqld base -f "$ROOT/db/nhipphach_library_setup.sql" >/dev/null
 for m in "${TL_MIG[@]}"; do psqld base -f "$TMP/$m.sql" >/dev/null; done
 # v1_setup đã gồm 1.1–1.4; thứ tự như scripts/test-chord-band-owner.sh.
-for f in v1_setup v1_5_editor_publish_setup v1_6_editor_anchors_setup v1_7_band_owner_setup; do
+for f in v1_setup v1_3_extractions_setup v1_5_editor_publish_setup v1_6_editor_anchors_setup v1_7_band_owner_setup; do
   mig base "$ROOT/db/chord_library_$f.sql"
 done
+# Chỉ trích NGUYÊN VĂN 3 hàm hợp âm của chord_share_v1 (cả tệp đòi nền tin nhắn LIVE).
+for fn in chord_share_ok chord_share_card social_share_chord_sheet; do
+  awk -v f="create or replace function public.$fn(" 'index($0,f)==1{p=1} p{print} p&&/^(end )?\$\$;/{exit}' "$ROOT/db/chord_share_v1_setup.sql"
+done > "$TMP/share.sql"
+mig base "$TMP/share.sql"
+psqld base -c "create function public.is_class_member() returns boolean language sql stable as 'select auth.uid() is not null'" >/dev/null 2>&1 || true
+mig base "$ROOT/db/chord_video_export_v1_setup.sql"
 
 # Dữ liệu "cũ" có trước migration.
 psqld base >/dev/null <<'SQL'
@@ -53,10 +60,13 @@ SQL
 FP_DATA="select md5(coalesce((select string_agg(to_jsonb(l)::text,'|' order by id) from public.musicxml_library l),'')
   || coalesce((select string_agg(to_jsonb(s)::text,'|' order by id) from public.chord_sheets s),'')
   || coalesce((select string_agg(to_jsonb(v)::text,'|' order by id) from public.chord_sheet_versions v),''))"
+PATCHED="'chord_sheet_search','chord_sheet_get','chord_sheet_contribute','chord_sheet_approve','chord_sheet_reject','chord_sheet_archive','chord_sheet_update_info','chordlib_can_anchors','chord_extraction_begin','chord_extraction_list','chord_extraction_get','chord_share_ok','social_share_chord_sheet','chord_video_export_eval'"
+FP_FN="select md5(string_agg(p.oid::regprocedure::text || md5(p.prosrc) || coalesce(p.proacl::text,'') || p.prosecdef::text || coalesce(p.proconfig::text,''), ',' order by p.oid::regprocedure::text)) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in ($PATCHED)"
 FP_OBJ="select md5(
   coalesce((select string_agg(p.oid::regprocedure::text || md5(p.prosrc) || coalesce(p.proacl::text,''), ',' order by p.oid::regprocedure::text)
      from pg_proc p where p.pronamespace in ('public'::regnamespace,'storage'::regnamespace)
-      and p.proname not like 'music\_%' and p.proname <> 'my_music_caps'),'')
+      and p.proname not like 'music\_%' and p.proname <> 'my_music_caps'
+      and p.proname not in ($PATCHED)),'')
   || coalesce((select string_agg(tablename||policyname||cmd||permissive||roles::text||coalesce(qual,'')||coalesce(with_check,''), ',' order by tablename,policyname)
      from pg_policies where policyname not like 'music\_access%'),'')
   || coalesce((select string_agg(c.relname||tg.tgname||md5(pg_get_triggerdef(tg.oid)), ',' order by c.relname,tg.tgname)
@@ -68,7 +78,7 @@ FP_OBJ="select md5(
 # API cũ: kết quả RPC/SELECT mà app đã phát hành dùng.
 OLD_API="set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-00000000000a',false);
   select md5(public.chord_sheet_search('')::text || (select string_agg(concat_ws('|',id,title,composer,original_filename,content_hash,size_bytes,band_id,archived_at,musicxml_text), ',' order by id) from public.musicxml_library))"
-D0=$(q base "$FP_DATA"); O0=$(q base "$FP_OBJ"); A0=$(q base "$OLD_API" | tail -1)
+D0=$(q base "$FP_DATA"); O0=$(q base "$FP_OBJ"); F0=$(q base "$FP_FN"); A0=$(q base "$OLD_API" | tail -1)
 
 "$PGBIN/createdb" "${PG[@]}" -T base main
 # preflight trên nền cũ, postflight sau migration (chính hai tệp sẽ dùng cho production).
@@ -78,8 +88,9 @@ C1=$(q main "select (select count(*) from public.music_xml_versions)||'/'||(sele
 mig main "$SETUP" && mig main "$SETUP" && ok "13. migration lần 2, 3 chạy lại an toàn" || bad "migration chạy lại"
 C2=$(q main "select (select count(*) from public.music_xml_versions)||'/'||(select count(*) from public.music_xml_current)||'/'||(select count(*) from public.music_events)||'/'||(select count(*) from public.tool_capabilities where tool_id='music_library')")
 [ "$C1" = "$C2" ] && [ "${C1%%/*}" = 4 ] && ok "13. không tạo dữ liệu trùng ($C2)" || bad "trùng dữ liệu: $C1 → $C2"
-PF=$(psqld main -tA -f "$ROOT/db/music_library_v1_postflight.sql"); [ "$(echo "$PF" | grep -c '|t$')" = 7 ] && ok "postflight đạt 7/7" || bad "postflight: $PF"
+PF=$(psqld main -tA -f "$ROOT/db/music_library_v1_postflight.sql"); [ "$(echo "$PF" | grep -c '|t$')" = 9 ] && ok "postflight đạt 9/9" || bad "postflight: $PF"
 [ "$(q main "select count(*) from public.music_works")" = 0 ] && ok "migration không tự tạo/gộp tác phẩm" || bad "tự tạo tác phẩm"
+[ "$(q main "select count(*) from public.music_function_patches")" = 14 ] && ok "chèn lớp chặn đúng 14 hàm hợp âm (md5 khớp production)" || bad "số hàm vá: $(q main "select string_agg(signature, ' ') from public.music_function_patches")"
 [ "$(q main "$FP_DATA")" = "$D0" ] && ok "12. dữ liệu kho MusicXML + hợp âm không đổi một byte" || bad "dữ liệu gốc đổi"
 [ "$(q main "$FP_OBJ")" = "$O0" ] && ok "11. hàm, policy, trigger, quyền, cột sẵn có không đổi (chỉ THÊM)" || bad "object sẵn có bị đổi"
 [ "$(q main "$OLD_API" | tail -1)" = "$A0" ] && ok "11. API cũ trả đúng như trước (chord_sheet_search + select kho)" || bad "API cũ đổi"
@@ -116,9 +127,10 @@ pub 1 & pub 2 & wait
   && ok "8. đúng một phiên thắng, phiên kia báo xung đột" || { bad "đua phát hành"; cat "$TMP"/race*.log; }
 
 echo "── rls_setup.sql chạy lại (chỉ trên cluster thử)"
-P0=$(q main "select md5(string_agg(tablename||policyname||permissive||coalesce(qual,''), ',' order by tablename,policyname)) from pg_policies where tablename='musicxml_library' or tablename like 'music\_%'")
-psqld main -f "$ROOT/db/rls_setup.sql" >/dev/null
-[ "$(q main "select md5(string_agg(tablename||policyname||permissive||coalesce(qual,''), ',' order by tablename,policyname)) from pg_policies where tablename='musicxml_library' or tablename like 'music\_%'")" = "$P0" ] \
+"$PGBIN/createdb" "${PG[@]}" -T main rlsdb
+P0=$(q rlsdb "select md5(string_agg(tablename||policyname||permissive||coalesce(qual,''), ',' order by tablename,policyname)) from pg_policies where tablename='musicxml_library' or tablename like 'music\_%'")
+psqld rlsdb -f "$ROOT/db/rls_setup.sql" >/dev/null
+[ "$(q rlsdb "select md5(string_agg(tablename||policyname||permissive||coalesce(qual,''), ',' order by tablename,policyname)) from pg_policies where tablename='musicxml_library' or tablename like 'music\_%'")" = "$P0" ] \
   && ok "rls_setup không đụng policy kho MusicXML / bảng music_*" || bad "rls_setup đổi policy"
 
 echo "── 14. Sao lưu → khôi phục"
@@ -145,6 +157,8 @@ OUT=$(psqld rbfull -1 -f "$ROLLBACK" 2>&1 || true); echo "$OUT" | grep -q 'CHẶ
 psqld rbfull -c "delete from public.music_product_access" >/dev/null
 OUT=$(psqld rbfull -1 -f "$ROLLBACK" 2>&1 || true); echo "$OUT" | grep -q 'CHẶN' && ok "rollback CHẶN khi có dữ liệu người tạo" || bad "rollback không chặn (dữ liệu)"
 mig main "$ROLLBACK" && ok "rollback khi chưa có dữ liệu người tạo" || bad "rollback"
+echo "   (sau rollback: hàm $([ "$(q main "$FP_FN")" = "$F0" ] && echo khớp || echo LỆCH) · object $([ "$(q main "$FP_OBJ")" = "$O0" ] && echo khớp || echo LỆCH))"
+[ "$(q main "$FP_FN")" = "$F0" ] && [ "$(q main "$FP_OBJ")" = "$O0" ] && ok "rollback trả nguyên văn hàm hợp âm, quyền, policy như trước cài" || bad "rollback không trả nguyên trạng"
 [ "$(q main "$FP_DATA")" = "$D0" ] && [ "$(q main "select count(*) from pg_proc where proname like 'music\_%'")" = 0 ] \
   && [ "$(q main "select count(*) from pg_trigger where tgrelid='public.musicxml_library'::regclass and tgname like 'music\_%'")" = 0 ] \
   && ok "sau rollback: dữ liệu nguyên, không còn object music_*" || bad "rollback sót"

@@ -5,7 +5,8 @@
 --   nhật ký, quyết định đối chiếu. Mọi đọc/ghi qua RPC music_* (bảng: RLS bật, 0 policy).
 -- • Đụng tới musicxml_library: 2 trigger (tạo phiên bản 1; cấm ghi đè nội dung) + 2 policy RESTRICTIVE
 --   (chỉ có tác dụng với sản phẩm được ĐẶT giới hạn). Không sửa cột, dữ liệu, policy hay grant sẵn có.
--- • Kho hợp âm: không sửa bảng, hàm, trigger nào.
+-- • Kho hợp âm: không sửa bảng, dữ liệu, trigger; chèn một điều kiện quyền vào 14 hàm đọc/ghi (rollback trả
+--   nguyên văn) + 1 policy RESTRICTIVE cho sheet nguồn. Bài không giới hạn: hành vi như cũ.
 -- Idempotent. KHÔNG tự begin/commit — chạy cả file trong MỘT transaction (psql -1 / prod-db.py).
 -- Cần trước: musicxml_library, chord_library v1 → v1.7, nhipphach library + capabilities, teamlab_band_*.
 -- Rollback: db/music_library_v1_rollback.sql
@@ -117,7 +118,10 @@ create table if not exists public.music_xml_current (
 
 -- Không có dòng = quyền như hiện nay. 'band' mất Band (null) thì đóng lại như 'private'.
 create table if not exists public.music_product_access (
-  musicxml_id  uuid primary key references public.musicxml_library(id),
+  id             uuid primary key default gen_random_uuid(),
+  musicxml_id    uuid unique references public.musicxml_library(id),
+  chord_sheet_id uuid unique references public.chord_sheets(id) on delete cascade,
+  constraint music_product_access_one check (num_nonnulls(musicxml_id, chord_sheet_id) = 1),
   visibility   text not null check (visibility in ('band', 'private')),
   band_id      uuid references public.teamlab_bands(id) on delete set null,
   owner_id     uuid not null,
@@ -203,33 +207,17 @@ begin
   return null;
 end $$;
 
--- KHOÁ NỘI DUNG: dòng kho chỉ mang đúng nội dung phiên bản hiện hành. Màn cũ "thay XML tại chỗ"
--- (TeamLab replaceMasterXml) của người CÓ quyền phát hành → tự thành phiên bản mới, bản cũ giữ nguyên.
--- Đường cũ không gửi bản nền nên không dò được xung đột (lần sau thắng, lịch sử còn đủ).
--- Người không có quyền phát hành, script (service_role, postgres), băm/cỡ sai → chặn.
+-- KHOÁ NỘI DUNG: dòng kho chỉ mang đúng nội dung phiên bản hiện hành. Áp cho MỌI vai (kể cả service_role,
+-- postgres). Đường phát hành duy nhất là music_xml_publish (bắt buộc có bản nền → dò được xung đột).
 create or replace function public.music_xml_lock()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare v_parent uuid; v_new uuid;
 begin
-  if exists (
+  if not exists (
     select 1 from public.music_xml_current c join public.music_xml_versions v on v.id = c.version_id
      where c.musicxml_id = new.id and v.musicxml_text = new.musicxml_text
        and v.content_hash = new.content_hash and v.size_bytes = new.size_bytes) then
-    return new;
-  end if;
-  if not public.music_can('publish')
-     or new.content_hash is distinct from encode(sha256(convert_to(new.musicxml_text, 'UTF8')), 'hex')
-     or new.size_bytes is distinct from octet_length(new.musicxml_text)
-     or new.musicxml_text !~ '<score-(partwise|timewise)' then
     raise exception 'MUSIC_XML_LOCKED: không ghi đè nội dung đã phát hành — hãy phát hành phiên bản mới' using errcode = '42501';
   end if;
-  select version_id into v_parent from public.music_xml_current where musicxml_id = new.id for update;
-  insert into public.music_xml_versions (musicxml_id, version_number, parent_version_id, musicxml_text, content_hash, size_bytes, provenance, created_by)
-  values (new.id, (select coalesce(max(version_number), 0) + 1 from public.music_xml_versions where musicxml_id = new.id),
-          v_parent, new.musicxml_text, new.content_hash, new.size_bytes,
-          jsonb_build_object('source', 'legacy_replace', 'original_filename', new.original_filename), auth.uid())
-  returning id into v_new;
-  update public.music_xml_current set version_id = v_new, changed_by = auth.uid(), changed_at = now() where musicxml_id = new.id;
   return new;
 end $$;
 
@@ -297,19 +285,48 @@ select musicxml_id, id, created_by from ins;
 
 -- ── 4) Quyền xem theo sản phẩm (tầng dữ liệu) ───────────────────────────────────────────────
 -- Không có dòng giới hạn → true (đúng quyền hiện hành). private: người tạo + admin. band: thêm thành viên Band.
+-- Một luật cho cả hai loại: admin + người tạo; 'band' thêm thành viên và Biên tập của Band.
+create or replace function public.music_access_allows(p_visibility text, p_band_id uuid, p_owner uuid, p_uid uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_uid is not null and exists (select 1 from public.app_users me where me.id = p_uid and me.status = 'active') and (
+    p_owner = p_uid
+    or exists (select 1 from public.app_users u where u.id = p_uid and u.role = 'admin')
+    or (p_visibility = 'band' and p_band_id is not null and (
+          exists (select 1 from public.teamlab_band_members m where m.band_id = p_band_id and m.user_id = p_uid)
+          or (p_uid = auth.uid() and public.teamlab_is_band_editor(p_band_id)))));
+$$;
+
 create or replace function public.music_xml_can_see(p_musicxml_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select not exists (
-    select 1 from public.music_product_access a
+  select not exists (select 1 from public.music_product_access a
      where a.musicxml_id = p_musicxml_id
-       and not (
-         coalesce(a.owner_id = auth.uid(), false)
-         or public.music_is_admin()
-         or (a.visibility = 'band' and a.band_id is not null and (
-               exists (select 1 from public.teamlab_band_members m join public.app_users u on u.id = m.user_id
-                        where m.band_id = a.band_id and m.user_id = auth.uid() and u.status = 'active')
-               or public.teamlab_is_band_editor(a.band_id)))
-       ));
+       and not public.music_access_allows(a.visibility, a.band_id, a.owner_id, auth.uid()));
+$$;
+
+create or replace function public.music_chord_can_see(p_sheet_id uuid, p_uid uuid default null)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from public.music_product_access a
+     where a.chord_sheet_id = p_sheet_id
+       and not public.music_access_allows(a.visibility, a.band_id, a.owner_id, coalesce(p_uid, auth.uid())));
+$$;
+
+create or replace function public.music_chord_restricted(p_sheet_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.music_product_access a where a.chord_sheet_id = p_sheet_id);
+$$;
+
+-- Cùng mã lỗi như "không tồn tại" để không lộ sự tồn tại.
+create or replace function public.music_chord_require(p_sheet_id uuid)
+returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.music_chord_can_see(p_sheet_id) then raise exception 'CHORDLIB_NOT_FOUND' using errcode = 'P0002'; end if;
+end $$;
+
+-- Sheet nguồn trong Storage ({uid}/{version_id}/{n}.ext) theo quyền của bài chứa phiên bản đó.
+create or replace function public.music_chord_file_ok(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from public.chord_sheet_versions v
+     where v.id::text = split_part(p_name, '/', 2) and not public.music_chord_can_see(v.sheet_id));
 $$;
 
 do $policies$
@@ -323,6 +340,104 @@ begin
       using (public.music_xml_can_see(id)) with check (public.music_xml_can_see(id));
   end if;
 end $policies$;
+
+do $filepolicy$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'music_access_chord_files') then
+    create policy music_access_chord_files on storage.objects as restrictive for select to authenticated
+      using (bucket_id <> 'chord-sheet-sources' or public.music_chord_file_ok(name));
+  end if;
+end $filepolicy$;
+
+-- ── 4b) Chèn lớp chặn vào các hàm hợp âm đang chạy ─────────────────────────────────────────
+-- Không viết lại hàm: chèn đúng một điều kiện, chỉ khi thân hàm đúng bản production đã đối chiếu (md5).
+-- Bản gốc được giữ để rollback trả lại nguyên văn. Sản phẩm không giới hạn: điều kiện luôn đúng.
+-- CẢNH BÁO: chạy lại một tệp cài hợp âm cũ sẽ ghi đè lớp chặn → postflight phát hiện; chạy lại tệp này.
+create table if not exists public.music_function_patches (
+  signature    text primary key,
+  original_def text not null,
+  original_md5 text not null,
+  patched_md5  text not null,
+  patched_at   timestamptz not null default now()
+);
+
+do $patch$
+declare r record; v_oid regprocedure; v_src text; v_def text;
+begin
+  for r in select * from (values
+    ('public.chord_sheet_search(text,integer)', 'abb79dc45b8d1aa538f0785aa1352e46',
+      'and (s.archived_at is null or v_review)', 'and (s.archived_at is null or v_review) and public.music_chord_can_see(s.id)'),
+    ('public.chord_sheet_get(uuid)', '31c888bf77e601af0068a5bb04543c2d',
+      'if v.id is null or not (', 'if v.id is null or not public.music_chord_can_see(v.sheet_id) or not ('),
+    ('public.chord_sheet_contribute(text,text,text,jsonb,integer,jsonb,uuid,uuid,uuid,jsonb)', '82eace4c719a1bf2112e52c8236c23bc',
+      'if not found or not (v_sheet.canonical_version_id', 'if not found or not public.music_chord_can_see(p_sheet_id) or not (v_sheet.canonical_version_id'),
+    ('public.chord_sheet_approve(uuid,uuid)', 'e8536f6c290aaef11348651a4fcc0794',
+      'v_target := coalesce(p_sheet_id, v_sid);', 'v_target := coalesce(p_sheet_id, v_sid);
+  perform public.music_chord_require(v_sid); perform public.music_chord_require(v_target);
+  if v_target <> v_sid and (public.music_chord_restricted(v_sid) or public.music_chord_restricted(v_target)) then
+    raise exception ''MUSIC_RESTRICTED_SOURCE: không gộp bài đang giới hạn quyền'' using errcode = ''42501'';
+  end if;'),
+    ('public.chord_sheet_reject(uuid,text)', '24ce4fe657ccba1514a1226fff69ea31',
+      'perform 1 from public.chord_sheets x where x.id = v_sid for update;', 'perform public.music_chord_require(v_sid);
+  perform 1 from public.chord_sheets x where x.id = v_sid for update;'),
+    ('public.chord_sheet_archive(uuid)', 'a07b32b334a48c569a74b840c3c61d10',
+      'if v_sheet.id is null then raise', 'if v_sheet.id is not null then perform public.music_chord_require(v_sheet.id); end if;
+  if v_sheet.id is null then raise'),
+    ('public.chord_sheet_update_info(uuid,text,text)', 'd91360477d59603060e7a908e2464237',
+      'if v_sheet.id is null then raise', 'if v_sheet.id is not null then perform public.music_chord_require(v_sheet.id); end if;
+  if v_sheet.id is null then raise'),
+    ('public.chordlib_can_anchors(uuid)', 'ba8f35b794b0417a9039663243bc25d2',
+      'auth.uid() is not null and (', 'auth.uid() is not null and (p_sheet_id is null or public.music_chord_can_see(p_sheet_id)) and ('),
+    ('public.chord_extraction_begin(uuid,integer,text,text,boolean)', '7149e439ac64a21060f78fc8ab083b54',
+      'v_src := v.sources -> p_source_index;', 'perform public.music_chord_require(v.sheet_id);
+  v_src := v.sources -> p_source_index;'),
+    ('public.chord_extraction_list(uuid)', 'b98c5a3dce9a417de0970f4b818f3857',
+      'where v.id = p_version_id) then', 'where v.id = p_version_id and public.music_chord_can_see(v.sheet_id)) then'),
+    ('public.chord_extraction_get(uuid)', '94a1ef193d9da7ce38bb79fa9e3f00de',
+      'v_status := e.status; v_error := e.error_code;', 'perform public.music_chord_require((select x.sheet_id from public.chord_sheet_versions x where x.id = e.version_id));
+  v_status := e.status; v_error := e.error_code;'),
+    ('public.chord_share_ok(uuid)', '5413b39855eddf19829fe5c14c6679b8',
+      'and s.archived_at is null', 'and s.archived_at is null and public.music_chord_can_see(s.id)'),
+    ('public.social_share_chord_sheet(uuid)', '71234dc8283ab588ffce20d457154d26',
+      'perform pg_advisory_xact_lock(', 'if public.music_chord_restricted((select x.sheet_id from public.chord_sheet_versions x where x.id = p_version)) then
+    raise exception ''TS_BAD_RESULT'' using errcode = ''22023'';  -- bài giới hạn không đăng ra cả lớp
+  end if;
+  perform pg_advisory_xact_lock('),
+    ('public.chord_video_export_eval(uuid,uuid,text)', '437c5e0dc663fde32775224a0e7b1a17',
+      'and s.archived_at is null;', 'and s.archived_at is null and public.music_chord_can_see(s.id, p_uid);')
+  ) t(sig, md5_ok, anchor, repl)
+  loop
+    v_oid := to_regprocedure(r.sig);
+    if v_oid is null then raise notice 'music_library_v1: bỏ qua (không có) %', r.sig; continue; end if;
+    select prosrc into v_src from pg_proc where oid = v_oid;
+    if exists (select 1 from public.music_function_patches m where m.signature = r.sig and m.patched_md5 = md5(v_src)) then continue; end if;
+    if md5(v_src) <> r.md5_ok then raise exception 'music_library_v1 GATE: % khác bản đã đối chiếu (md5 %)', r.sig, md5(v_src); end if;
+    if (length(v_src) - length(replace(v_src, r.anchor, ''))) <> length(r.anchor) then
+      raise exception 'music_library_v1 GATE: điểm chèn không duy nhất trong %', r.sig;
+    end if;
+    v_def := pg_get_functiondef(v_oid);
+    execute replace(v_def, r.anchor, r.repl);
+    insert into public.music_function_patches (signature, original_def, original_md5, patched_md5)
+    select r.sig, v_def, r.md5_ok, md5(p.prosrc) from pg_proc p where p.oid = v_oid
+    on conflict (signature) do update set original_def = excluded.original_def, original_md5 = excluded.original_md5,
+      patched_md5 = excluded.patched_md5, patched_at = now();
+  end loop;
+end $patch$;
+
+-- Phát hiện lệch: hàm chạy quyền chủ sở hữu có đọc bảng hợp âm mà không có lớp chặn. Phải trả 0 dòng.
+create or replace function public.music_unguarded_chord_functions()
+returns table (signature text) language sql stable security definer set search_path = '' as $$
+  select p.oid::regprocedure::text
+    from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prosecdef
+     and p.prosrc ~ 'public\.chord_sheet(s|_versions|_extractions)\M'
+     and p.prosrc !~ 'music_(chord|product_access)'
+     -- Đã xét: gọi qua hàm đã chặn, hoặc chỉ đụng dữ liệu do chính người gọi vừa tạo.
+     and p.proname not in ('chord_sheet_accept_anchors', 'chord_sheet_accept_anchors_publish', 'chord_sheet_contribute_publish',
+       'chord_sheet_contribute_publish_band', 'chord_share_card', 'chord_source_rule', 'chord_extraction_complete',
+       'chord_extraction_fail')
+     and p.proname not like 'music\_%';
+$$;
 
 -- ── 5) Sản phẩm người gọi THẤY được (nội bộ) — đúng luật của từng kho gốc ───────────────────
 create or replace function public.music_visible_products()
@@ -345,7 +460,7 @@ language sql stable security definer set search_path = '' as $$
     union all
     select 'chord_sheet', s.id, s.title, s.composer, s.band_id, s.archived_at is not null, s.canonical_version_id, null
       from me join public.chord_sheets s on me.uid is not null and me.c_search
-     where (s.archived_at is null or me.c_review)
+     where (s.archived_at is null or me.c_review) and public.music_chord_can_see(s.id)
        and exists (select 1 from public.chord_sheet_versions v where v.sheet_id = s.id
                     and (v.id = s.canonical_version_id
                          or (v.contributed_by = me.uid and v.review_status in ('private', 'rejected'))
@@ -854,27 +969,55 @@ begin
   return jsonb_build_object('musicxml_id', v_id);
 end $$;
 
--- Đổi phạm vi của bản ĐÃ CÓ: chỉ admin. Kho hợp âm chưa hỗ trợ giới hạn (RPC hợp âm chưa lọc).
+-- Bài hợp âm mới có giới hạn: tạo (đúng quyền đóng góp hiện nay) và đặt giới hạn trong MỘT transaction.
+create or replace function public.music_chord_create(p_text text, p_title text, p_composer text, p_meter jsonb,
+  p_suggested_bpm integer, p_visibility text, p_band_id uuid default null, p_work_id uuid default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v jsonb; v_sheet uuid;
+begin
+  if p_visibility is null or p_visibility not in ('band', 'private') then
+    raise exception 'MUSIC_INVALID: phạm vi (bài chung dùng màn đóng góp hiện có)' using errcode = '22023';
+  end if;
+  if p_visibility = 'band' and (p_band_id is null
+       or not (public.music_is_admin() or public.teamlab_is_band_editor(p_band_id))) then
+    raise exception 'MUSIC_FORBIDDEN: Band' using errcode = '42501';
+  end if;
+  v := public.chord_sheet_contribute(p_text, p_title, p_composer, p_meter, p_suggested_bpm);
+  if (v ->> 'duplicate')::boolean then
+    raise exception 'MUSIC_INVALID: trùng bài đã có — không đổi quyền của bài cũ bằng cách này' using errcode = '22023';
+  end if;
+  v_sheet := (v ->> 'sheet_id')::uuid;
+  update public.chord_sheets set band_id = p_band_id where id = v_sheet and p_band_id is not null;
+  insert into public.music_product_access (chord_sheet_id, visibility, band_id, owner_id, set_by)
+  values (v_sheet, p_visibility, p_band_id, auth.uid(), auth.uid());
+  if p_work_id is not null then perform public.music_link(p_work_id, 'chord_sheet', v_sheet); end if;
+  return v;
+end $$;
+
+-- Đổi phạm vi của sản phẩm ĐÃ CÓ: chỉ admin. Dữ liệu cũ không tự bị đổi quyền.
 create or replace function public.music_set_visibility(p_kind text, p_product_id uuid, p_visibility text, p_band_id uuid default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_owner uuid;
+declare v_owner uuid; v_xml uuid; v_chord uuid;
 begin
   if not public.music_is_admin() then raise exception 'MUSIC_FORBIDDEN' using errcode = '42501'; end if;
-  if p_kind is distinct from 'musicxml' then
-    raise exception 'MUSIC_VISIBILITY_UNSUPPORTED: mới hỗ trợ giới hạn cho MusicXML' using errcode = '0A000';
+  if p_kind is null or p_kind not in ('musicxml', 'chord_sheet') then
+    raise exception 'MUSIC_INVALID: loại sản phẩm' using errcode = '22023';
   end if;
   if p_visibility is null or p_visibility not in ('system', 'band', 'private') or (p_visibility = 'band' and p_band_id is null) then
     raise exception 'MUSIC_INVALID: phạm vi' using errcode = '22023';
   end if;
-  select l.created_by into v_owner from public.musicxml_library l where l.id = p_product_id for update;
-  if v_owner is null then raise exception 'MUSIC_NOT_FOUND' using errcode = 'P0002'; end if;
-  if p_visibility = 'system' then
-    delete from public.music_product_access where musicxml_id = p_product_id;
+  if p_kind = 'musicxml' then
+    v_xml := p_product_id;
+    select l.created_by into v_owner from public.musicxml_library l where l.id = p_product_id for update;
   else
-    insert into public.music_product_access (musicxml_id, visibility, band_id, owner_id, set_by)
-    values (p_product_id, p_visibility, p_band_id, v_owner, auth.uid())
-    on conflict (musicxml_id) do update set visibility = excluded.visibility, band_id = excluded.band_id,
-      set_by = excluded.set_by, set_at = now();
+    v_chord := p_product_id;
+    select s.created_by into v_owner from public.chord_sheets s where s.id = p_product_id for update;
+  end if;
+  if v_owner is null then raise exception 'MUSIC_NOT_FOUND' using errcode = 'P0002'; end if;
+  delete from public.music_product_access where musicxml_id = v_xml or chord_sheet_id = v_chord;
+  if p_visibility <> 'system' then
+    insert into public.music_product_access (musicxml_id, chord_sheet_id, visibility, band_id, owner_id, set_by)
+    values (v_xml, v_chord, p_visibility, p_band_id, v_owner, auth.uid());
   end if;
   return jsonb_build_object('batch', txid_current());
 end $$;
@@ -893,6 +1036,8 @@ alter table public.music_xml_current enable row level security;
 alter table public.music_product_access enable row level security;
 alter table public.music_events enable row level security;
 alter table public.music_match_decisions enable row level security;
+alter table public.music_function_patches enable row level security;
+revoke all on public.music_function_patches from public, anon, authenticated;
 revoke all on public.music_works, public.music_work_items, public.music_xml_versions, public.music_xml_current,
   public.music_product_access, public.music_events, public.music_match_decisions from public, anon, authenticated;
 grant select on public.music_works, public.music_work_items, public.music_xml_versions, public.music_xml_current,
@@ -905,7 +1050,7 @@ declare f record;
     'music_set_hidden', 'music_merge', 'music_undo', 'music_suggestions', 'music_decide', 'music_unlinked', 'music_history',
     'music_work_search', 'music_work_get', 'music_xml_version_list', 'music_xml_version_get', 'music_xml_publish',
     'music_xml_set_current', 'music_xml_adopt', 'music_xml_create', 'music_set_visibility', 'my_music_caps',
-    'music_xml_can_see'];  -- music_xml_can_see: policy của musicxml_library chạy bằng vai người gọi
+    'music_chord_create', 'music_xml_can_see', 'music_chord_file_ok'];  -- hai hàm cuối: policy chạy bằng vai người gọi
 begin
   for f in select p.oid::regprocedure::text as sig, p.proname from pg_proc p
             where p.pronamespace = 'public'::regnamespace and (p.proname like 'music\_%' or p.proname = 'my_music_caps')

@@ -131,12 +131,7 @@ select t.err($$select public.music_xml_publish(t.g('L1'), t.g('v1'), t.xml('ban 
 select t.err($$select public.music_xml_publish(t.g('L1'), null, t.xml('ban 3'))$$, 'MUSIC_VERSION_CONFLICT', '8. thiếu bản nền bị từ chối');
 select t.err($$update public.musicxml_library set content_hash = repeat('b', 64) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '6. không đổi riêng mã băm');
 select t.err($$update public.musicxml_library set musicxml_text = t.xml('de'), content_hash = repeat('c', 64), size_bytes = octet_length(t.xml('de')) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '6. băm không khớp nội dung bị chặn');
--- Màn cũ "thay XML tại chỗ": đúng câu lệnh TeamLab gửi.
-update public.musicxml_library set original_filename = 'moi.xml', musicxml_text = t.xml('cu-thay'), content_hash = t.sha(t.xml('cu-thay')), size_bytes = octet_length(t.xml('cu-thay')), updated_at = now() where id = t.g('L4');
-select t.chk(jsonb_array_length(public.music_xml_version_list(t.g('L4'))) = 2
-  and (select content_hash = t.sha(t.xml('cu-thay')) from public.musicxml_library where id = t.g('L4'))
-  and exists (select 1 from jsonb_array_elements(public.music_xml_version_list(t.g('L4'))) v
-              where public.music_xml_version_get((v ->> 'version_id')::uuid) ->> 'musicxml_text' = t.xml('L4')), '11. thay XML kiểu cũ vẫn chạy: thành phiên bản 2, bản gốc còn nguyên');
+select t.err($$update public.musicxml_library set musicxml_text = t.xml('de'), content_hash = t.sha(t.xml('de')), size_bytes = octet_length(t.xml('de')) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '6. thầy không ghi đè được qua đường cũ');
 select t.err($$update public.music_xml_versions set musicxml_text = 'x'$$, 'permission denied', '6. client không đụng được bảng phiên bản');
 reset role;
 select t.err($$update public.music_xml_versions set note = 'x' where version_number = 1$$, 'MUSIC_APPEND_ONLY', '6. kể cả postgres cũng không sửa phiên bản');
@@ -184,7 +179,7 @@ reset role;
 update public.tool_capabilities set allowed = false where tool_id = 'music_library' and role = 'teacher' and capability = 'publish';
 set role authenticated;
 select t.err($$select public.music_xml_publish(t.g('L1'), gen_random_uuid(), t.xml('a'))$$, 'MUSIC_FORBIDDEN', '9. giáo viên bị tắt quyền phát hành thì không phát hành');
-select t.err($$update public.musicxml_library set musicxml_text = t.xml('z'), content_hash = t.sha(t.xml('z')), size_bytes = octet_length(t.xml('z')) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '9. … kể cả thay XML qua màn cũ');
+select t.err($$update public.musicxml_library set musicxml_text = t.xml('z'), content_hash = t.sha(t.xml('z')), size_bytes = octet_length(t.xml('z')) where id = t.g('L1')$$, 'MUSIC_XML_LOCKED', '9. … và không ghi đè qua đường cũ');
 select t.as_user('X');
 select t.chk(public.my_music_caps() ->> 'publish' = 'true', '9. admin luôn có quyền');
 reset role;
@@ -252,7 +247,6 @@ select t.as_user('E');
 select t.chk((select title = 'Nháp Riêng E' from public.musicxml_library where id = t.g('LP')), '10. … và không sửa được (tên còn nguyên)');
 select t.as_user('X');
 select t.err($$select public.music_xml_adopt(t.g('LB'), t.g('L1'), gen_random_uuid())$$, 'MUSIC_RESTRICTED_SOURCE', '10. không chép bản giới hạn sang sản phẩm chung');
-select t.err($$select public.music_set_visibility('chord_sheet', t.g('s1sheet'), 'private')$$, 'MUSIC_VISIBILITY_UNSUPPORTED', '10. hợp âm chưa hỗ trợ giới hạn: từ chối rõ');
 reset role;
 delete from public.teamlab_band_members where user_id = 'a1a1a1a1-0000-4000-8000-0000000000a1';
 set role authenticated;
@@ -267,6 +261,58 @@ select not exists (select 1 from public.musicxml_library where id = t.g('LB')) a
 reset role;
 rollback;
 select t.chk(:'band_closed'::boolean, '10. xoá band: bản band KHÔNG tự thành công khai');
+
+-- ── Giới hạn quyền HỢP ÂM (cùng luật với MusicXML) ──
+select t.as_user('E');
+select t.set('cb', public.music_chord_create('[Am]hợp âm mật của band', 'Hợp Âm Mật Band', 'E', null, null, 'band', 'b1000000-0000-4000-8000-000000000001') ->> 'version_id');
+select t.set('cbs', public.chord_sheet_get(t.g('cb')) ->> 'sheet_id');
+select t.set('cp', public.music_chord_create('[Dm]hợp âm riêng', 'Hợp Âm Riêng E', 'E', null, null, 'private') ->> 'version_id');
+select t.err($$select public.music_chord_create('[C]x', 'x', null, null, null, 'band', 'b2000000-0000-4000-8000-000000000002')$$, 'MUSIC_FORBIDDEN', 'HQ. không tạo vào Band mình không biên tập');
+select t.chk(public.chord_sheet_get(t.g('cb')) ->> 'title' = 'Hợp Âm Mật Band', 'HQ. người tạo xem được');
+select t.as_user('X');
+select public.chord_sheet_approve(t.g('cb'));
+select t.chk(jsonb_array_length(public.chord_sheet_search('Hợp Âm Mật')) = 1, 'HQ. admin thấy và duyệt được');
+reset role;
+insert into public.teamlab_band_members (band_id, user_id) values ('b1000000-0000-4000-8000-000000000001', 'a1a1a1a1-0000-4000-8000-0000000000a1');
+set role authenticated;
+select t.as_user('M');
+select t.chk(jsonb_array_length(public.chord_sheet_search('Hợp Âm Mật')) = 1 and public.chord_sheet_get(t.g('cb')) is not null
+  and (select count(*) from public.chord_share_card(array[t.g('cb')])) = 1, 'HQ. thành viên Band: tìm, mở, thấy thẻ chia sẻ');
+select t.chk(jsonb_array_length(public.chord_sheet_search('Hợp Âm Riêng')) = 0, 'HQ. thành viên Band không thấy bài riêng tư');
+select t.as_user('O');
+select t.chk(jsonb_array_length(public.chord_sheet_search('Hợp Âm Mật')) = 0 and not public.chord_sheet_search('')::text like '%Hợp Âm%'
+  and (public.music_work_search('Hop Am') ->> 'total')::int = 0, 'HQ. ngoài Band: không thấy trong tìm kiếm, số lượng 0');
+select t.err($$select public.chord_sheet_get(t.g('cb'))$$, 'CHORDLIB_NOT_FOUND', 'HQ. ngoài Band: không mở được bằng id (lỗi như không tồn tại)');
+select t.chk((select count(*) from public.chord_share_card(array[t.g('cb')])) = 0 and not public.chord_share_ok(t.g('cb')), 'HQ. ngoài Band: không có thẻ chia sẻ');
+select t.err($$select public.chord_sheet_contribute('[E]chen vào', null, null, null, null, '[]', null, t.g('cbs'))$$, 'CHORDLIB_NOT_FOUND', 'HQ. ngoài Band: không đóng góp được vào bài');
+select t.as_user('T');
+select t.chk(jsonb_array_length(public.chord_sheet_search('Hợp Âm')) = 0, 'HQ. giáo viên ngoài Band (có quyền duyệt) không thấy');
+select t.err($$select public.chord_sheet_get(t.g('cp'))$$, 'CHORDLIB_NOT_FOUND', 'HQ. giáo viên không mở bài riêng tư');
+select t.err($$select public.chord_sheet_approve(t.g('cp'))$$, 'CHORDLIB_NOT_FOUND', 'HQ. giáo viên không duyệt');
+select t.err($$select public.chord_sheet_reject(t.g('cp'), 'x')$$, 'CHORDLIB_NOT_FOUND', 'HQ. giáo viên không từ chối');
+select t.err($$select public.chord_sheet_update_info(t.g('cbs'), 'chiếm', null)$$, 'CHORDLIB_NOT_FOUND', 'HQ. giáo viên không đổi tên');
+select t.err($$select public.chord_sheet_archive(t.g('cbs'))$$, 'CHORDLIB_NOT_FOUND', 'HQ. giáo viên không gỡ bài');
+select t.err($$select public.chord_sheet_accept_anchors(t.g('cb'), '{"measures":[]}')$$, 'CHORDLIB_FORBIDDEN', 'HQ. giáo viên không gắn vạch nhịp');
+select t.err($$select public.chord_extraction_list(t.g('cb'))$$, 'CHORDLIB_NOT_FOUND', 'HQ. giáo viên không xem phân tích');
+select t.err($$select public.chord_sheet_approve(t.g('s2'), t.g('cbs'))$$, 'CHORDLIB_NOT_FOUND', 'HQ. giáo viên không gộp vào bài giới hạn');
+select t.as_user('X');
+select t.set('dx', public.chord_sheet_contribute('[F]bài chung để thử gộp', 'Bài Chung Thử Gộp') ->> 'version_id');
+select t.err($$select public.chord_sheet_approve(t.g('dx'), t.g('cbs'))$$, 'MUSIC_RESTRICTED_SOURCE', 'HQ. admin cũng không gộp bài chung vào bài giới hạn');
+select t.err($$select public.social_share_chord_sheet(t.g('cb'))$$, 'TS_', 'HQ. bài giới hạn không đăng ra cả lớp');
+reset role;
+select t.as_user('');
+select t.chk(not public.music_chord_file_ok('x/' || t.g('cp')::text || '/1.pdf') , 'HQ. sheet nguồn: không phiên → chặn');
+select t.chk((select count(*) from public.music_unguarded_chord_functions()) = 0, 'HQ. không còn hàm hợp âm nào đọc bảng mà thiếu lớp chặn');
+set role authenticated;
+select t.as_user('O');
+select t.chk(not public.music_chord_file_ok('x/' || t.g('cb')::text || '/1.pdf') and public.music_chord_file_ok('x/' || t.g('s1')::text || '/1.pdf'), 'HQ. sheet nguồn: ngoài Band bị chặn, bài chung như cũ');
+select t.as_user('M');
+select t.chk(public.music_chord_file_ok('x/' || t.g('cb')::text || '/1.pdf'), 'HQ. sheet nguồn: thành viên Band đọc được');
+select t.as_user('X');
+select public.music_set_visibility('chord_sheet', t.g('cbs'), 'system');
+select t.as_user('O');
+select t.chk(public.chord_sheet_get(t.g('cb')) is not null, 'HQ. admin mở lại phạm vi chung → mọi người xem');
+reset role;
 
 -- ── Gộp hợp âm lúc duyệt (xoá sheet) không bị liên kết cản ──
 set role authenticated;

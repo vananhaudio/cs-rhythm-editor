@@ -11,6 +11,21 @@ select * from (
      and p.proname like 'music\_%' and coalesce(obj_description(p.oid, 'pg_proc'), '') <> 'music_library_v1'), null
   union all select 'check', 'mã băm kho = sha256 nội dung', not exists (select 1 from public.musicxml_library
      where content_hash <> encode(sha256(convert_to(musicxml_text, 'UTF8')), 'hex')), null
+  union all select 'check', '14 hàm hợp âm đúng bản đã đối chiếu', not exists (select 1 from (values
+      ('public.chord_sheet_search(text,integer)','abb79dc45b8d1aa538f0785aa1352e46'),
+      ('public.chord_sheet_get(uuid)','31c888bf77e601af0068a5bb04543c2d'),
+      ('public.chord_sheet_contribute(text,text,text,jsonb,integer,jsonb,uuid,uuid,uuid,jsonb)','82eace4c719a1bf2112e52c8236c23bc'),
+      ('public.chord_sheet_approve(uuid,uuid)','e8536f6c290aaef11348651a4fcc0794'),
+      ('public.chord_sheet_reject(uuid,text)','24ce4fe657ccba1514a1226fff69ea31'),
+      ('public.chord_sheet_archive(uuid)','a07b32b334a48c569a74b840c3c61d10'),
+      ('public.chord_sheet_update_info(uuid,text,text)','d91360477d59603060e7a908e2464237'),
+      ('public.chordlib_can_anchors(uuid)','ba8f35b794b0417a9039663243bc25d2'),
+      ('public.chord_extraction_begin(uuid,integer,text,text,boolean)','7149e439ac64a21060f78fc8ab083b54'),
+      ('public.chord_extraction_list(uuid)','b98c5a3dce9a417de0970f4b818f3857'),
+      ('public.chord_extraction_get(uuid)','94a1ef193d9da7ce38bb79fa9e3f00de'),
+      ('public.chord_share_ok(uuid)','5413b39855eddf19829fe5c14c6679b8'),
+      ('public.social_share_chord_sheet(uuid)','71234dc8283ab588ffce20d457154d26'),
+      ('public.chord_video_export_eval(uuid,uuid,text)','437c5e0dc663fde32775224a0e7b1a17')) t(sig, m) where (select md5(p.prosrc) from pg_proc p where p.oid = to_regprocedure(t.sig)) is distinct from t.m), null
   union all select 'count', 'musicxml_library', true, count(*)::text from public.musicxml_library
   union all select 'count', 'musicxml dấu vân tay (id:băm)', true, md5(string_agg(id::text || content_hash, ',' order by id)) from public.musicxml_library
   union all select 'count', 'chord_sheets', true, count(*)::text from public.chord_sheets

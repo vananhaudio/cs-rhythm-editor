@@ -17,6 +17,22 @@ begin
   end if;
 end $$;
 
+-- Trả nguyên văn các hàm hợp âm. Hàm đã bị sửa tiếp sau khi vá → CHẶN (không ghi đè việc của người khác).
+do $$
+declare r record; v_md5 text;
+begin
+  if to_regclass('public.music_function_patches') is null then return; end if;
+  for r in select * from public.music_function_patches loop
+    select md5(p.prosrc) into v_md5 from pg_proc p where p.oid = to_regprocedure(r.signature);
+    if v_md5 is null or v_md5 = r.original_md5 then continue; end if;
+    if v_md5 <> r.patched_md5 then
+      raise exception 'music_library_v1 rollback CHẶN: % đã đổi sau khi vá', r.signature;
+    end if;
+    execute r.original_def;
+  end loop;
+end $$;
+drop policy if exists music_access_chord_files on storage.objects;
+
 lock table public.musicxml_library in access exclusive mode;
 drop trigger if exists music_xml_first_version on public.musicxml_library;
 drop trigger if exists music_xml_lock on public.musicxml_library;
@@ -24,7 +40,8 @@ drop policy if exists music_access_read on public.musicxml_library;
 drop policy if exists music_access_update on public.musicxml_library;
 
 drop table if exists public.music_match_decisions, public.music_events, public.music_product_access,
-  public.music_xml_current, public.music_xml_versions, public.music_work_items, public.music_works;
+  public.music_xml_current, public.music_xml_versions, public.music_work_items, public.music_works,
+  public.music_function_patches;
 
 do $$
 declare f record;
