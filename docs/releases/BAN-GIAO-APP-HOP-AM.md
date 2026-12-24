@@ -27,3 +27,8 @@ Build từ `main` (có MBO 01, PR #114) là app nhận giao diện Tác phẩm t
 
 **Nghiệm thu (Owner, iPhone + Android):** Thư viện hiện danh sách Tác phẩm và dùng được trên màn nhỏ · mở hợp âm trong
 Thư viện và trên bảng tin · mở bản nhạc Hạ Trắng · Nhịp & Phách và Studio chọn được bài · liên kết `/hopam/` cũ mở được.
+
+## Sau bản app này (chưa giao): bỏ hai danh sách cũ
+MBO 01 đã đóng 24/12. Bổ sung vào trang Tác phẩm: gỡ/khôi phục sản phẩm; nháp và duyệt hợp âm; sửa tên, tác giả từng
+sản phẩm; mở Rhythm Scroll; nạp bài cho người có quyền biên tập nhưng không có quyền `manage`. Đủ rồi mới bỏ hai màn
+danh sách cũ, giữ trình xem/soạn, địa chỉ cũ và dữ liệu.
