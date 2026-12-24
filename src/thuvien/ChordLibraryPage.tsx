@@ -118,7 +118,7 @@ export default function ChordLibraryPage({ tabs, canEdit = true, access = 'admin
     return <main className="tv-chords">
       {tabs}
       <ChordSheetView key={view ?? open!} library={library} versionId={(view ?? open)!} canEdit={false}
-        onBack={() => go(null)} onEdit={() => undefined} onOpenVersion={id => goView(id)} onRhythm={id => goRhythm(id, true)} />
+        onBack={() => ((window.history.state as { tvFromWork?: boolean } | null)?.tvFromWork ? window.history.back() : go(null))} onEdit={() => undefined} onOpenVersion={id => goView(id)} onRhythm={id => goRhythm(id, true)} />
     </main>
   }
 
@@ -126,7 +126,7 @@ export default function ChordLibraryPage({ tabs, canEdit = true, access = 'admin
     return <main className="tv-chords">
       {tabs}
       <ChordSheetView key={view} library={library} versionId={view} canEdit={canEdit} ownerOnly={access === 'editor'}
-        onBack={() => go(null)} onEdit={id => go(id)} onOpenVersion={id => goView(id)} onRhythm={id => goRhythm(id, true)} />
+        onBack={() => ((window.history.state as { tvFromWork?: boolean } | null)?.tvFromWork ? window.history.back() : go(null))} onEdit={id => go(id)} onOpenVersion={id => goView(id)} onRhythm={id => goRhythm(id, true)} />
     </main>
   }
 

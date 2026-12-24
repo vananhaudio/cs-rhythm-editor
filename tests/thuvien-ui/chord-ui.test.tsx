@@ -936,7 +936,7 @@ test('mục MusicXML: vẫn là mặc định, vẫn gọi đúng các hàm cũ;
     assert.ok(page.includes(piece), piece)
   assert.match(page, /<main className="thu-vien[^"]*">\s*<div className="mx-auto max-w-4xl">/)
   assert.match(page, /<MusicXmlLibrary canUpload=\{canUpload\} uid=\{uid\} teacher=\{teacher\} loadBands=\{loadBands\} \/>/, 'MusicXmlLibrary vẫn là mặc định; chỉ nhận cờ ẩn/hiện mục nạp (quyền thật do RLS)')
-  assert.match(page, /<ThuVienShell active=\{activeNavItem\(search\)\}/, 'toàn bộ trang nằm trong khung Class')
+  assert.match(page, /<ThuVienShell showWorks=\{works === true\} active=\{inWorks \? 'works' : activeNavItem\(search\)\}/, 'toàn bộ trang nằm trong khung Class')
   assert.ok(!page.includes('ThuVienTabs') && !page.includes('ThuVienHeader'), 'thanh mục cũ đã được khung Class thay thế')
   assert.ok(!page.includes('+ Thêm bản nhạc'), 'danh sách MusicXML không còn nút tạo mới trùng với Header')
   assert.equal(page.match(/accept="\.musicxml,\.xml"/g)?.length, 1, 'chỉ MỘT đường chọn file MusicXML (trang Nạp bản nhạc mới)')

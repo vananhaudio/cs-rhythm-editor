@@ -5,6 +5,8 @@
 //   /thuvien?muc=hopam&hopam=<id>    → TRÌNH SỬA của một bài (id = phiên bản)
 //   /thuvien?muc=hopam&xem=<id>      → TRANG XEM chỉ-đọc của một bài (không có ô nhập, không có trình sửa)
 //   /thuvien?nap=nhac                → Nạp bản nhạc MusicXML mới (luồng tải MusicXML sẵn có)
+//   /thuvien?muc=tacpham[&tp=<id>]   → Thư viện theo TÁC PHẨM (khi cờ bật; khi đó /thuvien trơn cũng vào đây, còn danh sách
+//                                      MusicXML cũ ở /thuvien?muc=nhac)
 export type ThuVienSection = 'musicxml' | 'chords'
 
 export const NEW_CHORD_SHEET = 'moi'
@@ -27,6 +29,7 @@ export function sectionUrl(href: string, section: ThuVienSection, chordSheet: st
   url.searchParams.delete('xem')
   url.searchParams.delete('nap')
   url.searchParams.delete('chay')
+  url.searchParams.delete('tp')
   if (section === 'chords') url.searchParams.set('muc', 'hopam')
   else url.searchParams.delete('muc')
   if (section === 'chords' && chordSheet) url.searchParams.set('hopam', chordSheet)
@@ -70,8 +73,35 @@ export function uploadUrl(href: string): string {
   return url.pathname + url.search
 }
 
+/** Đang ở khu "Tác phẩm"? (chỉ có ý nghĩa khi cờ tính năng bật) */
+export function worksFromSearch(search: string): boolean {
+  const params = new URLSearchParams(search)
+  const muc = params.get('muc')
+  return muc === 'tacpham' || (!muc && !params.get('bai') && !params.get('nap'))
+}
+
+export function workIdFromSearch(search: string): string | null {
+  const params = new URLSearchParams(search)
+  return params.get('muc') === 'tacpham' ? params.get('tp')?.trim() || null : null
+}
+
+export function worksUrl(href: string, workId: string | null = null): string {
+  const url = new URL(sectionUrl(href, 'musicxml'), href)
+  url.searchParams.set('muc', 'tacpham')
+  if (workId) url.searchParams.set('tp', workId)
+  return url.pathname + url.search
+}
+
+/** Địa chỉ mục MusicXML cũ khi khu "Tác phẩm" đang bật (`bai` = mở một bản). */
+export function musicXmlUrl(href: string, scoreId: string | null = null): string {
+  const url = new URL(sectionUrl(href, 'musicxml'), href)
+  url.searchParams.set('muc', 'nhac')
+  if (scoreId) url.searchParams.set('bai', scoreId)
+  return url.pathname + url.search
+}
+
 // ── Mục điều hướng của website THƯ VIỆN ÂM NHẠC (menu nằm trong khung Class: ThuVienShell) ──
-export type NavId = 'chords' | 'musicxml' | 'new-chords' | 'upload-musicxml' | 'advanced'
+export type NavId = 'works' | 'chords' | 'musicxml' | 'new-chords' | 'upload-musicxml' | 'advanced'
 
 /** Mục đang mở, suy ra từ địa chỉ (thuần, test được). "Nâng cao" là liên kết ra /admin nên không bao giờ là mục đang mở. */
 export function activeNavItem(search: string): NavId {

@@ -1,0 +1,25 @@
+/* Thư viện theo tác phẩm — iOS HIG Light: nền nhóm xám, thẻ trắng bo tròn, tiêu đề lớn, hàng ≥ 44px. */
+.tv-works { min-height: 100vh; background: #f2f2f7; color: #1c1c1e; color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+.tw-wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+.tw-title { font-size: 34px; line-height: 1.15; font-weight: 700; margin: 4px 0 12px; overflow-wrap: anywhere; }
+.tw-sub { color: #6c6c70; margin: -6px 0 16px; }
+.tw-search { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 10px 14px; border: 0; border-radius: 10px; background: #e3e3e9; color: inherit; }
+.tw-segment { display: flex; gap: 2px; margin: 10px 0 4px; padding: 2px; border-radius: 9px; background: #e3e3e9; }
+.tw-segment button { flex: 1; min-height: 32px; font: inherit; font-size: 13px; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; }
+.tw-segment button[aria-pressed="true"] { background: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+.tw-count, .tw-note, .tw-section { color: #6c6c70; font-size: 13px; }
+.tw-count { margin: 14px 4px 6px; }
+.tw-note { margin: 24px 4px; font-size: 15px; }
+.tw-section { margin: 22px 16px 6px; font-weight: 400; text-transform: uppercase; }
+.tw-group { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 12px; overflow: hidden; }
+.tw-group li + li { border-top: 1px solid #e5e5ea; }
+.tw-row { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 56px; padding: 10px 14px 10px 16px; font: inherit; text-align: left; border: 0; background: transparent; color: inherit; text-decoration: none; cursor: pointer; }
+.tw-row:active { background: #e5e5ea; }
+.tw-row > svg { flex: none; color: #c7c7cc; }
+.tw-row-off { cursor: default; opacity: .6; }
+.tw-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.tw-row-main b { font-size: 17px; font-weight: 500; }
+.tw-row-main small { font-size: 13px; color: #6c6c70; }
+.tw-row-side { font-size: 13px; color: #6c6c70; text-align: right; max-width: 40%; }
+.tw-back { display: inline-flex; align-items: center; min-height: 44px; margin-left: -6px; padding: 0; font: inherit; font-size: 17px; border: 0; background: transparent; color: #007aff; cursor: pointer; }
+.tw-link { font: inherit; border: 0; background: transparent; color: #007aff; cursor: pointer; }
