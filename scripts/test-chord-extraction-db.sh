@@ -72,7 +72,7 @@ echo "── END-TO-END: worker THẬT + engine Python THẬT + SQL THẬT (cụ
 VALPY="${CHORD_VALIDATOR_PYTHON:-$HOME/Documents/VAA-Work-In-Progress/chord-library-pdf-extract/.venv/bin/python}"
 [ -x "$VALPY" ] || VALPY=""
 CHORD_PSQL="$PGBIN/psql" CHORD_PGHOST="$TMP" CHORD_PGPORT="$PORT" CHORD_PGDATABASE=tva_ext CHORD_VALIDATOR_PYTHON="$VALPY" \
-  node --experimental-strip-types --no-warnings --test --test-concurrency=1 "$ROOT/tests/chord-extract-worker/e2e.test.ts" > "$TMP/e2e.log" 2>&1 || { cat "$TMP/e2e.log"; fail "end-to-end worker ↔ engine ↔ DB"; }
+  node --experimental-strip-types --no-warnings --test --test-reporter=tap --test-concurrency=1 "$ROOT/tests/chord-extract-worker/e2e.test.ts" > "$TMP/e2e.log" 2>&1 || { cat "$TMP/e2e.log"; fail "end-to-end worker ↔ engine ↔ DB"; }
 grep -E "^# (tests|pass|fail|skipped)" "$TMP/e2e.log" | tr '\n' ' '; echo
 ok "end-to-end worker ↔ engine ↔ DB"
 

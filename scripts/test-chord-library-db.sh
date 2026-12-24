@@ -348,8 +348,11 @@ fi
 # <<< V1.2
 
 echo "── End-to-end: adapter RPC thật (src/thuvien/chordLibrary.ts) ↔ SQL thật"
+# Client hiện hành gọi RPC của V1.5/V1.6 (…_publish) → DB của bước e2e phải cài đúng tới đó.
+psqld tva_chord -f "$SRC/db/tests/local/chord_e2e_v15_pre.sql" >/dev/null || fail "nền e2e V1.5"
+for f in v1_5_editor_publish_setup v1_6_editor_anchors_setup; do mig tva_chord "$SRC/db/chord_library_$f.sql" >/dev/null || fail "e2e: cài $f"; done
 CHORD_PSQL="$PGBIN/psql" CHORD_PGHOST="$TMP" CHORD_PGPORT="$PORT" CHORD_PGDATABASE=tva_chord \
-  node --experimental-strip-types --no-warnings --test "$SRC/tests/thuvien-db/e2e.test.ts" "$SRC/tests/thuvien-db/sources-e2e.test.ts" > "$TMP/e2e.log" 2>&1 || { cat "$TMP/e2e.log"; fail "end-to-end adapter ↔ DB"; }
+  node --experimental-strip-types --no-warnings --test --test-reporter=tap "$SRC/tests/thuvien-db/e2e.test.ts" "$SRC/tests/thuvien-db/sources-e2e.test.ts" > "$TMP/e2e.log" 2>&1 || { cat "$TMP/e2e.log"; fail "end-to-end adapter ↔ DB"; }
 [ "$(sed -n 's/^# pass //p' "$TMP/e2e.log")" = "5" ] && [ "$(sed -n 's/^# skipped //p' "$TMP/e2e.log")" = "0" ] \
   && ok "E2E qua adapter thật: bàn biên tập (tạo → sửa → chỉ đổi BPM/nhịp → bỏ nháp → duyệt → tìm lại; quyền học viên) + FILE NGUỒN (mô hình Storage API: nạp → lưu kèm nguồn → thư mục đã ghi đóng băng → thay nguồn = phiên bản mới; link ký có hạn; học viên bị chặn)" \
   || { cat "$TMP/e2e.log"; fail "end-to-end không chạy đủ"; }
