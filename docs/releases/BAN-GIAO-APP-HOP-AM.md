@@ -19,3 +19,11 @@ Học viên cũng gặp. Web không thuộc phạm vi lỗi này.
 
 **Lưu ý:** bản app build từ `main` sau 24/12 chứa giao diện "Tác phẩm" (bật theo `config.works_ui`, đang bật) cho người
 vào được `/thuvien`. Cần thử màn này trên điện thoại trước khi gửi kho.
+
+## Đồng bộ giao diện thư viện Tác phẩm (Owner chốt 24/12, cùng bản app này)
+Một mã giao diện thư viện cho web và app (`src/thuvien`); app vẫn đóng gói, không bật `server.url`, không nhúng web.
+Build từ `main` (có MBO 01, PR #114) là app nhận giao diện Tác phẩm theo công tắc `edu_tools.music_library.config.works_ui`
+(đang bật, dùng chung với web). Hai danh sách cũ còn giữ trong giai đoạn chuyển tiếp; giữ nguyên liên kết cũ, không đổi dữ liệu.
+
+**Nghiệm thu (Owner, iPhone + Android):** Thư viện hiện danh sách Tác phẩm và dùng được trên màn nhỏ · mở hợp âm trong
+Thư viện và trên bảng tin · mở bản nhạc Hạ Trắng · Nhịp & Phách và Studio chọn được bài · liên kết `/hopam/` cũ mở được.
