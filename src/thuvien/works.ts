@@ -1,14 +1,15 @@
 // Thư viện theo TÁC PHẨM (MBO 01 – M4.1). Chỉ đọc. Mọi quyền do RPC `music_*` quyết ở máy chủ: client chỉ hiển thị
 // đúng những gì máy chủ trả (sản phẩm bị giới hạn không xuất hiện, kể cả trong số đếm).
 export type ProductKind = 'musicxml' | 'chord_sheet' | 'nhipphach'
-export type KindFilter = 'all' | ProductKind
+/** 'arrangement' (Bản phối): mục đã có chỗ, dữ liệu chưa có — chưa nối Music Composer/TeamLab. */
+export type KindFilter = 'all' | ProductKind | 'arrangement'
 
 export type WorkRow = { workId: string; title: string; composer: string | null; musicxml: number; chord: number; working: number }
 export type WorkProduct = {
   kind: ProductKind; id: string; title: string; composer: string | null; bandId: string | null
   currentVersionId: string | null; archived: boolean; hidden: boolean
 }
-export type WorkDetail = { workId: string; title: string; composer: string | null; otherTitles: string[]; products: WorkProduct[] }
+export type WorkDetail = { workId: string; title: string; composer: string | null; otherTitles: string[]; revision: number; isTest: boolean; products: WorkProduct[] }
 export type VersionInfo = { number: number | null; total: number | null }
 
 export type Rpc = (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>
@@ -18,14 +19,14 @@ export const WORKS_PAGE_LIMIT = 200
 export const KIND_LABELS: Record<ProductKind, string> = { musicxml: 'Bản nhạc MusicXML', chord_sheet: 'Hợp âm', nhipphach: 'Nhịp Phách' }
 export const KIND_ORDER: readonly ProductKind[] = ['musicxml', 'chord_sheet', 'nhipphach']
 export const FILTERS: readonly { id: KindFilter; label: string }[] = [
-  { id: 'all', label: 'Tất cả' }, { id: 'musicxml', label: 'Bản nhạc' }, { id: 'chord_sheet', label: 'Hợp âm' }, { id: 'nhipphach', label: 'Nhịp Phách' },
+  { id: 'all', label: 'Tất cả' }, { id: 'musicxml', label: 'Bản nhạc' }, { id: 'chord_sheet', label: 'Hợp âm' }, { id: 'nhipphach', label: 'Nhịp Phách' }, { id: 'arrangement', label: 'Bản phối' },
 ]
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null)
 const count = (value: unknown) => Number(value) || 0
 
-export function countOf(row: WorkRow, kind: ProductKind): number {
-  return kind === 'musicxml' ? row.musicxml : kind === 'chord_sheet' ? row.chord : row.working
+export function countOf(row: WorkRow, kind: ProductKind | 'arrangement'): number {
+  return kind === 'musicxml' ? row.musicxml : kind === 'chord_sheet' ? row.chord : kind === 'nhipphach' ? row.working : 0
 }
 
 export function filterWorks(rows: WorkRow[], filter: KindFilter): WorkRow[] {
@@ -60,6 +61,7 @@ export async function getWork(rpc: Rpc, workId: string): Promise<WorkDetail> {
   return {
     workId: String(w.work_id), title: String(w.title), composer: text(w.composer),
     otherTitles: Array.isArray(w.other_titles) ? w.other_titles.map(String) : [],
+    revision: count(w.revision), isTest: w.is_test === true,
     products: (Array.isArray(w.products) ? w.products as Row[] : []).map(p => ({
       kind: p.kind as ProductKind, id: String(p.id), title: String(p.title), composer: text(p.composer), bandId: text(p.band_id),
       currentVersionId: text(p.current_version_id), archived: p.archived === true, hidden: p.hidden === true,

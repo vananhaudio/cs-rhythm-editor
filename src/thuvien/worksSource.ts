@@ -18,3 +18,17 @@ export async function loadBandNames(ids: string[]): Promise<Record<string, strin
   if (error) throw new Error(error.message)
   return Object.fromEntries((data ?? []).map(row => [String(row.id), String(row.name ?? '').trim()]))
 }
+
+/** Tên sản phẩm (cho lịch sử thay đổi). RLS/RPC quyết thấy được gì; thiếu tên thì lịch sử chỉ ghi loại. */
+export async function loadProductNames(): Promise<Record<string, string>> {
+  const supabase = await client()
+  const [xml, chords, np] = await Promise.all([
+    supabase.from('musicxml_library').select('id,title').limit(1000),
+    supabase.rpc('chord_sheet_search', { p_query: '', p_limit: 50 }),
+    supabase.from('nhipphach_scores').select('id,title').limit(1000),
+  ])
+  const names: Record<string, string> = {}
+  for (const row of [...(xml.data ?? []), ...(np.data ?? [])]) names[String(row.id)] = String(row.title)
+  for (const row of (chords.data ?? []) as Record<string, unknown>[]) names[String(row.sheet_id)] = String(row.title)
+  return names
+}
