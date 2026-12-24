@@ -39,8 +39,10 @@ test('phiên bản bản nhạc', async () => {
 
 test('cờ tính năng: tắt mặc định, bật bằng DB hoặc biến build của bản xem trước', () => {
   assert.equal(worksEnabled(undefined, null), false)
-  assert.equal(worksEnabled('0', { enabled: false }), false)
-  assert.equal(worksEnabled(undefined, { enabled: true }), true)
+  assert.equal(worksEnabled('0', { config: {} }), false)
+  assert.equal(worksEnabled(undefined, { config: { works_ui: true } }), true)
+  assert.equal(worksEnabled(undefined, { config: { works_ui: 'true' } }), false)
+  assert.equal(worksEnabled(undefined, { enabled: true } as never), false, 'bật công cụ không bật giao diện')
   assert.equal(worksEnabled('1', null), true)
 })
 

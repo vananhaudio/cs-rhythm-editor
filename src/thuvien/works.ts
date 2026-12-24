@@ -82,7 +82,10 @@ export function versionLabel(info: VersionInfo | undefined): string | null {
 }
 
 // ── Cờ tính năng ──
-/** Bản xem trước bật bằng biến build; production bật bằng `edu_tools.music_library.enabled` (tắt = về giao diện cũ). */
-export function worksEnabled(previewSetting: string | undefined, toolRow: { enabled?: boolean | null } | null): boolean {
-  return previewSetting === '1' || toolRow?.enabled === true
+/**
+ * Bản xem trước bật bằng biến build; production bật bằng `edu_tools.music_library.config.works_ui = true`.
+ * KHÔNG dùng `enabled`: cổng học viên liệt kê mọi công cụ `enabled` và sẽ hiện một ô không có đường dẫn.
+ */
+export function worksEnabled(previewSetting: string | undefined, toolRow: { config?: unknown } | null | undefined): boolean {
+  return previewSetting === '1' || (toolRow?.config as { works_ui?: unknown } | null | undefined)?.works_ui === true
 }

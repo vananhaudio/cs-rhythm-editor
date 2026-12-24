@@ -9,7 +9,7 @@ export const worksRpc: Rpc = async (fn, args) => (await client()).rpc(fn, args)
 export async function loadWorksFlag(): Promise<boolean> {
   const preview = import.meta.env?.VITE_MUSIC_WORKS
   if (worksEnabled(preview, null)) return true
-  const { data } = await (await client()).from('edu_tools').select('enabled').eq('id', 'music_library').maybeSingle()
+  const { data } = await (await client()).from('edu_tools').select('config').eq('id', 'music_library').maybeSingle()
   return worksEnabled(preview, data)
 }
 
