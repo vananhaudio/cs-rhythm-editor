@@ -209,7 +209,7 @@ function PickDetail({ rpc, workId, manage, pick, onBack }: WorksPageProps & { ma
     {wantArr && (releases.length > 0 || all.length > 0) && <section data-testid="pick-group-arrangement">
       <h2 className="tw-section">Bản có nhạc đệm</h2>
       <ul className="tw-group">
-        {releases.map(r => arrRow(r.versionId, r.arrangementName,
+        {releases.map(r => arrRow(r.versionId, `${r.arrangementName} · V${r.versionNumber}`,
           pick.mode === 'dung' ? 'Được phép dùng' : 'Được phép dùng · đưa vào bài do Trưởng Band, Biên tập hoặc quản trị', pick.mode === 'dung' ? () => choose(r.arrangementId, r.versionId) : null))}
         {pick.mode === 'dung' && all.flatMap(a => a.versions.filter(v => !released.has(v.id)).map(v =>
           arrRow(v.id, `${a.name} · V${v.number}`, 'Chưa cho phép dùng — chỉ quản trị thấy', () => choose(a.id, v.id))))}
