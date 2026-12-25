@@ -222,3 +222,61 @@ test('khung: bật "Tác phẩm" thì không còn sidebar, đường dẫn cũ n
   assert.ok(off.container.querySelector('.cs-sidebar'))
   assert.equal(off.queryByRole('button', { name: 'Công cụ thư viện' }), null)
 })
+
+// ── MBO 02: bản phối ──
+const arrList = [{ id: 'a1', name: 'Bản phối 1', archived: false, versions: [
+  { id: '11111111-0000-4000-8000-000000000001', number: 1, parent_id: null, source_title: 'Bản gốc', source_version_number: 1, created_at: '2026-12-24T10:00:00Z' },
+  { id: '11111111-0000-4000-8000-000000000002', number: 2, parent_id: '11111111-0000-4000-8000-000000000001', source_title: 'Bản gốc', source_version_number: 1, created_at: '2026-12-24T11:00:00Z' }] },
+  { id: 'a2', name: 'Bản đã cất', archived: true, versions: [] }]
+function arrRpc(manage: boolean, reply: { data: unknown; error: { message: string } | null }, calls: string[] = []) {
+  return async (fn: string) => {
+    calls.push(fn)
+    if (fn === 'my_music_caps') return { error: null, data: { manage, publish: false } }
+    if (fn === 'music_arr_list') return reply
+    if (fn === 'music_arr_counts') return { error: reply.error, data: reply.error ? null : { w2: 1 } }
+    if (fn === 'music_unlinked' || fn === 'music_suggestions') return { error: null, data: [] }
+    return rpc(fn)
+  }
+}
+const showWith = (fake: ReturnType<typeof arrRpc>, workId: string | null) => render(<WorksPage rpc={fake} chordLibrary={createMockChordLibrary()} loadBandNames={async () => ({})}
+  loadProductNames={async () => ({})} workId={workId} loadBands={async () => ({ admin: true, bands: [] })} onNewChord={() => {}} onEditChord={() => {}}
+  onOpenWork={() => {}} onBack={() => {}} onOpenScore={() => {}} onOpenChord={() => {}} />)
+
+test('Bản phối: quản trị thấy bản phối, mở đúng phiên bản bằng Music Composer; bản đã cất ẩn', async () => {
+  const view = showWith(arrRpc(true, { data: arrList, error: null }), 'w1')
+  await settle()
+  const link = view.getByRole('link', { name: 'Mở Bản phối 1 V2 bằng Music Composer' }) as HTMLAnchorElement
+  assert.equal(link.href, 'http://127.0.0.1:4640/?mo=11111111-0000-4000-8000-000000000002')
+  assert.equal(view.queryByText('Bản đã cất'), null)
+  fireEvent.click(view.getByRole('button', { name: 'Xem cả 2 phiên bản' }))
+  assert.ok(view.getByRole('link', { name: 'Mở Bản phối 1 V1 bằng Music Composer' }))
+})
+
+test('Bản phối: bộ lọc đếm theo tác phẩm', async () => {
+  const view = showWith(arrRpc(true, { data: arrList, error: null }), null)
+  await settle()
+  fireEvent.click(view.getByRole('button', { name: 'Bản phối' }))
+  assert.ok(view.getByText('1 tác phẩm'))
+  assert.ok(view.getByText('Phố Xa'))
+})
+
+test('Bản phối: chưa migration thì trang giữ như cũ', async () => {
+  const view = showWith(arrRpc(true, { data: null, error: { message: 'Could not find the function public.music_arr_list(p_work_id) in the schema cache' } }), 'w1')
+  await settle()
+  assert.ok(view.getByText('Chưa có bản phối.'))
+  assert.equal(view.queryByRole('alert'), null)
+})
+
+test('Bản phối: không có quyền quản trị thì không gọi hàm bản phối', async () => {
+  const calls: string[] = []
+  const view = showWith(arrRpc(false, { data: arrList, error: null }, calls), 'w1')
+  await settle()
+  assert.ok(view.getByText('Chưa có bản phối.'))
+  assert.equal(calls.filter(c => c.startsWith('music_arr')).length, 0)
+})
+
+test('địa chỉ Music Composer chỉ nhận địa chỉ trên máy', async () => {
+  const { composerUrlOf, COMPOSER_URL } = await import('../../src/thuvien/arrangements')
+  assert.equal(composerUrlOf('http://localhost:4600/'), 'http://localhost:4600')
+  for (const bad of ['https://xau.example/', 'http://127.0.0.1.xau.example:80', 'javascript:alert(1)', 5]) assert.equal(composerUrlOf(bad), COMPOSER_URL)
+})

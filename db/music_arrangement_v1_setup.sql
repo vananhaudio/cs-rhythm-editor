@@ -153,7 +153,7 @@ create or replace function public.music_arr_save(p_arrangement_id uuid, p_expect
   p_project_hash text, p_idempotency_key text, p_parent_version_id uuid default null, p_source_version_id uuid default null,
   p_midi_base64 text default null, p_note text default null, p_provenance jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare a public.music_arrangements%rowtype; v public.music_arrangement_versions%rowtype; v_latest uuid;
+declare a public.music_arrangements%rowtype; v public.music_arrangement_versions%rowtype; v_latest uuid; v_xml uuid;
 begin
   perform public.music_require('manage');
   if p_idempotency_key is null then raise exception 'MUSIC_INVALID: thiếu khoá chống gửi trùng' using errcode = '22023'; end if;
@@ -172,7 +172,13 @@ begin
        where x.id = p_parent_version_id and x.arrangement_id = a.id) then
     raise exception 'MUSIC_INVALID: phiên bản cha không thuộc bản phối' using errcode = '22023';
   end if;
-  perform public.music_arr_source(a.work_id, p_source_version_id);
+  -- Một bản phối chỉ có MỘT bản nhạc nguồn: quyền xem cả bản phối đi theo nguồn đó.
+  v_xml := public.music_arr_source(a.work_id, p_source_version_id);
+  if v_xml is not null and a.source_musicxml_id is null then
+    update public.music_arrangements set source_musicxml_id = v_xml where id = a.id;
+  elsif v_xml is not null and v_xml <> a.source_musicxml_id then
+    raise exception 'MUSIC_SOURCE_NOT_IN_WORK: bản phối này dùng bản nhạc nguồn khác — hãy tạo bản phối mới' using errcode = '22023';
+  end if;
   v := public.music_arr_insert(a.id, coalesce(p_parent_version_id, v_latest), p_source_version_id, p_project, p_project_hash,
                                p_midi_base64, p_note, p_provenance, p_idempotency_key);
   return jsonb_build_object('arrangement_id', a.id, 'version_id', v.id, 'version_number', v.version_number, 'created', true);
@@ -219,6 +225,17 @@ begin
     'provenance', v.provenance, 'created_at', v.created_at);
 end $$;
 
+-- Số bản phối (chưa cất) theo tác phẩm, cho bộ lọc ở trang thư viện.
+create or replace function public.music_arr_counts()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.music_require('manage');
+  return coalesce((select jsonb_object_agg(x.work_id, x.n) from (
+    select public.music_arr_root(a.work_id) as work_id, count(*) as n from public.music_arrangements a
+     where a.archived_at is null and (a.source_musicxml_id is null or public.music_xml_can_see(a.source_musicxml_id))
+     group by 1) x), '{}'::jsonb);
+end $$;
+
 -- Đổi tên / cất / lấy lại. Không có xoá.
 create or replace function public.music_arr_update(p_arrangement_id uuid, p_name text default null, p_archived boolean default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -241,7 +258,7 @@ revoke all on public.music_arrangements, public.music_arrangement_versions from 
 grant select on public.music_arrangements, public.music_arrangement_versions to service_role;
 do $grants$
 declare f record;
-  api constant text[] := array['music_arr_create', 'music_arr_save', 'music_arr_list', 'music_arr_get', 'music_arr_update'];
+  api constant text[] := array['music_arr_create', 'music_arr_save', 'music_arr_list', 'music_arr_get', 'music_arr_update', 'music_arr_counts'];
 begin
   for f in select p.oid::regprocedure::text as sig, p.proname from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.proname like 'music\_arr\_%' loop

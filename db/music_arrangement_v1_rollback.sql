@@ -11,6 +11,7 @@ drop function if exists public.music_arr_save(uuid, uuid, text, text, text, uuid
 drop function if exists public.music_arr_list(uuid);
 drop function if exists public.music_arr_get(uuid);
 drop function if exists public.music_arr_update(uuid, text, boolean);
+drop function if exists public.music_arr_counts();
 drop function if exists public.music_arr_insert(uuid, uuid, uuid, text, text, text, text, jsonb, text);
 drop function if exists public.music_arr_lock(uuid);
 drop function if exists public.music_arr_source(uuid, uuid);

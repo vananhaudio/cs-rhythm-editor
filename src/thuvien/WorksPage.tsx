@@ -5,6 +5,8 @@ import { FILTERS, KIND_LABELS, countOf, filterWorks, getWork, groupProducts, sea
 import type { KindFilter, Rpc, WorkDetail, WorkProduct, WorkRow } from './works.ts'
 import type { ChordLibrary } from './chordLibrary.ts'
 import { musicCaps, createWork, listSuggestions, listUnlinked, mergeWorks, moveProduct, splitWork, unlinkProduct, updateWork } from './worksAdmin.ts'
+import Arrangements from './Arrangements.tsx'
+import { arrangementCounts } from './arrangements.ts'
 import { NewXmlSheet, XmlVersionSheet } from './WorkUpload.tsx'
 import type { ImportXml } from './WorkUpload.tsx'
 import type { BandChoices } from './libraryBands.ts'
@@ -25,6 +27,8 @@ export type WorksPageProps = {
   onNewChord: (workId: string) => void
   onEditChord: (versionId: string) => void
   importXml?: ImportXml
+  /** Địa chỉ Music Composer trên máy người soạn (cấu hình `edu_tools.music_library.config.composer_url`). */
+  loadComposerUrl?: () => Promise<string>
 }
 
 export default function WorksPage(props: WorksPageProps) {
@@ -70,7 +74,16 @@ function WorkList({ rpc, onOpenWork, manage }: WorksPageProps & { manage: boolea
     return () => { alive = false }
   }, [rpc, manage, reload])
 
-  const shown = useMemo(() => filterWorks(state.rows, filter), [state.rows, filter])
+  const [arrs, setArrs] = useState<Record<string, number>>({})
+  useEffect(() => {
+    if (!manage) return
+    let alive = true
+    void arrangementCounts(rpc).then(n => { if (alive) setArrs(n) }).catch(() => undefined)
+    return () => { alive = false }
+  }, [rpc, manage, reload])
+
+  const rows = useMemo(() => state.rows.map(row => ({ ...row, arrangement: arrs[row.workId] ?? 0 })), [state.rows, arrs])
+  const shown = useMemo(() => filterWorks(rows, filter), [rows, filter])
   const changed = () => setReload(n => n + 1)
 
   return <>
@@ -163,7 +176,7 @@ function WorkDetailView(props: WorksPageProps & { manage: boolean; publish: bool
         {manage && <button type="button" className="tw-more" aria-label={`Thao tác với ${product.title}`} onClick={() => setSheet({ type: 'product', product })}><Ellipsis size={20} aria-hidden="true" /></button>}
       </li>)}</ul>
     </section>)}
-    <section><h2 className="tw-section">Bản phối</h2><p className="tw-group tw-empty">Chưa có bản phối.</p></section>
+    <Arrangements rpc={rpc} workId={id} manage={manage} loadComposerUrl={props.loadComposerUrl} />
 
     {manage && <section><h2 className="tw-section">Thêm sản phẩm</h2><ul className="tw-group">
       <li><button type="button" className="tw-row tw-action" onClick={() => setSheet({ type: 'new-xml' })}>Bản nhạc MusicXML mới…</button></li>

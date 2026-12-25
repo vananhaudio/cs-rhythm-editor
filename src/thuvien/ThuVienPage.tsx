@@ -9,7 +9,7 @@ import { ADD_DENIED_MESSAGE, canAddToLibrary, canManageItem, importMusicXml, lis
 import type { LibraryItem } from './masterLibrary.ts'
 import { scoreIdFromSearch } from './viewScore.ts'
 import { NEW_CHORD_SHEET, activeNavItem, chordViewUrl, musicXmlUrl, sectionFromSearch, sectionUrl, uploadFromSearch, uploadUrl, workIdFromSearch, worksFromSearch, worksUrl } from './sections.ts'
-import { loadBandNames, loadProductNames, loadWorksFlag, worksRpc } from './worksSource.ts'
+import { loadBandNames, loadComposerUrl, loadProductNames, loadWorksFlag, worksRpc } from './worksSource.ts'
 import { getChordLibrary } from './chordLibrary.ts'
 import { linkProduct } from './worksAdmin.ts'
 import { loadWritableBands as loadWorkBands } from './libraryBands.ts'
@@ -125,7 +125,7 @@ export function ThuVienPageView({ chordLibrary, measureAnalyzer = PRODUCTION_ANA
   const content = inWorks && works === null
     ? <main className="thu-vien px-4 py-8"><p aria-live="polite">Đang mở thư viện…</p></main>
     : inWorks
-    ? <Suspense fallback={<main className="thu-vien px-4 py-8"><p>Đang mở thư viện…</p></main>}><WorksPage rpc={worksRpc} chordLibrary={chordLibrary ?? getChordLibrary()} loadBandNames={loadBandNames} loadProductNames={loadProductNames} workId={workIdFromSearch(search)}
+    ? <Suspense fallback={<main className="thu-vien px-4 py-8"><p>Đang mở thư viện…</p></main>}><WorksPage rpc={worksRpc} chordLibrary={chordLibrary ?? getChordLibrary()} loadBandNames={loadBandNames} loadProductNames={loadProductNames} loadComposerUrl={loadComposerUrl} workId={workIdFromSearch(search)}
         onOpenWork={id => go(worksUrl(window.location.href, id), { tvWork: true })}
         onBack={() => ((window.history.state as { tvWork?: boolean } | null)?.tvWork ? window.history.back() : go(worksUrl(window.location.href)))}
         onOpenScore={id => go(musicXmlUrl(window.location.href, id), { thuvienViewer: true })}

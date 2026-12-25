@@ -62,8 +62,15 @@ as $T "select public.music_undo($BATCH)" >/dev/null
 [ "$(as $T "select jsonb_array_length(public.music_arr_list('$W2'))")" = 0 ] && ok "20 hoàn tác hợp nhất: bản phối về chỗ cũ" || bad "20 $(as $T "select public.music_arr_list('$W2')")"
 has "21 đổi tên + cất" "$(as $T "select public.music_arr_update('$ARR','Bản chính',true)")" '"archived": true'
 has "22 đã cất thì không lưu thêm" "$(as $T "select public.music_arr_save('$ARR','$V2','$PJ','$H1','key-save-9')")" MUSIC_ARCHIVED
+R=$(as $T "select public.music_arr_create('$W','Bản nguồn','$PJ','$H1','key-src-create','$V')")
+ARR3=$(echo "$R" | sed -n 's/.*"arrangement_id": *"\([0-9a-f-]*\)".*/\1/p'); V31=$(echo "$R" | sed -n 's/.*"version_id": *"\([0-9a-f-]*\)".*/\1/p')
+# Một bản phối chỉ một bản nhạc nguồn (quyền xem cả bản phối đi theo nguồn đó).
+as $T "select public.music_move('musicxml','$X2','$W')" >/dev/null
+has "28 lưu phiên bản từ bản nhạc nguồn KHÁC bị từ chối" "$(as $T "select public.music_arr_save('$ARR3','$V31','$PJ2','$H2','key-src-2','$V31','$VB')")" MUSIC_SOURCE_NOT_IN_WORK
+has "29 đếm theo tác phẩm, bỏ bản đã cất" "$(as $T "select public.music_arr_counts()")" "\"$W\": 1"
+has "30 học sinh không đếm được" "$(as $A "select public.music_arr_counts()")" MUSIC_FORBIDDEN
 has "23 rollback tự chặn khi có dữ liệu" "$(Q -1 -f "$ROOT/db/music_arrangement_v1_rollback.sql" 2>&1 || true)" "đã có bản phối"
-Q -1 -f "$ROOT/db/music_arrangement_v1_setup.sql" >/dev/null && [ "$(Q -c "select count(*) from public.music_arrangement_versions")" = 3 ] && ok "24 setup chạy lại, dữ liệu nguyên" || bad "24 chạy lại"
+Q -1 -f "$ROOT/db/music_arrangement_v1_setup.sql" >/dev/null && [ "$(Q -c "select count(*) from public.music_arrangement_versions")" = 4 ] && ok "24 setup chạy lại, dữ liệu nguyên" || bad "24 chạy lại"
 grep -q "'music_arrangements', 'music_arrangement_versions'" "$ROOT/db/rls_setup.sql" && ok "25 rls_setup bỏ qua bảng mới" || bad "25 rls_setup"
 # Rollback trên nền rỗng: gỡ sạch, thư viện MBO 01 còn nguyên.
 "$PGBIN/pg_ctl" -D "$TMP/data" -m immediate stop >/dev/null; rm -rf "$TMP/data"

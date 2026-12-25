@@ -1,4 +1,5 @@
 // Nối "Tác phẩm" với Supabase. Tách riêng để works.ts / WorksPage test được không cần mạng.
+import { composerUrlOf } from './arrangements.ts'
 import { worksEnabled } from './works.ts'
 import type { Rpc } from './works.ts'
 
@@ -11,6 +12,11 @@ export async function loadWorksFlag(): Promise<boolean> {
   if (worksEnabled(preview, null)) return true
   const { data } = await (await client()).from('edu_tools').select('config').eq('id', 'music_library').maybeSingle()
   return worksEnabled(preview, data)
+}
+
+export async function loadComposerUrl(): Promise<string> {
+  const { data } = await (await client()).from('edu_tools').select('config').eq('id', 'music_library').maybeSingle()
+  return composerUrlOf((data?.config as { composer_url?: unknown } | null | undefined)?.composer_url)
 }
 
 export async function loadBandNames(ids: string[]): Promise<Record<string, string>> {

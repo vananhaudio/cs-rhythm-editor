@@ -4,7 +4,7 @@ export type ProductKind = 'musicxml' | 'chord_sheet' | 'nhipphach'
 /** 'arrangement' (Bản phối): mục đã có chỗ, dữ liệu chưa có — chưa nối Music Composer/TeamLab. */
 export type KindFilter = 'all' | ProductKind | 'arrangement'
 
-export type WorkRow = { workId: string; title: string; composer: string | null; musicxml: number; chord: number; working: number }
+export type WorkRow = { workId: string; title: string; composer: string | null; musicxml: number; chord: number; working: number; arrangement?: number }
 export type WorkProduct = {
   kind: ProductKind; id: string; title: string; composer: string | null; bandId: string | null
   currentVersionId: string | null; archived: boolean; hidden: boolean
@@ -26,7 +26,7 @@ const text = (value: unknown) => (typeof value === 'string' && value.trim() ? va
 const count = (value: unknown) => Number(value) || 0
 
 export function countOf(row: WorkRow, kind: ProductKind | 'arrangement'): number {
-  return kind === 'musicxml' ? row.musicxml : kind === 'chord_sheet' ? row.chord : kind === 'nhipphach' ? row.working : 0
+  return kind === 'musicxml' ? row.musicxml : kind === 'chord_sheet' ? row.chord : kind === 'nhipphach' ? row.working : row.arrangement ?? 0
 }
 
 export function filterWorks(rows: WorkRow[], filter: KindFilter): WorkRow[] {
@@ -35,7 +35,7 @@ export function filterWorks(rows: WorkRow[], filter: KindFilter): WorkRow[] {
 
 /** "2 bản nhạc · 1 hợp âm" */
 export function summaryOf(row: WorkRow): string {
-  return [row.musicxml && `${row.musicxml} bản nhạc`, row.chord && `${row.chord} hợp âm`, row.working && `${row.working} Nhịp Phách`]
+  return [row.musicxml && `${row.musicxml} bản nhạc`, row.chord && `${row.chord} hợp âm`, row.working && `${row.working} Nhịp Phách`, row.arrangement && `${row.arrangement} bản phối`]
     .filter(Boolean).join(' · ') || 'Chưa có sản phẩm'
 }
 
