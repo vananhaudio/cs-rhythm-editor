@@ -34,12 +34,13 @@ create trigger music_arrangement_releases_immutable before update or delete on p
 
 -- Được dùng thành phẩm cho Band này: quản trị thư viện, hoặc Trưởng Band (vai 'leader') của CHÍNH Band đó.
 -- Phó Band, biên tập nhạc, trưởng dự án, thành viên: không.
+-- MBO 03 (Owner 26/12): quyền DÙNG thành phẩm thuộc Thư viện, KHÔNG phụ thuộc vai trong Band. Phiên bản đã "Cho phép dùng"
+-- dùng được cho mọi tài khoản đang hoạt động (còn phải xem được tác phẩm nguồn). Sửa bài chung của Band là quyền của TeamLab.
+-- p_band_id giữ để không đổi chữ ký; không còn tham gia quyết định.
 create or replace function public.music_release_can_use(p_band_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select public.music_can('manage') or exists (
-    select 1 from public.teamlab_band_roles r join public.app_users u on u.id = r.user_id
-     where p_band_id is not null and r.band_id = p_band_id and r.user_id = auth.uid()
-       and r.role = 'leader' and u.status = 'active');
+  select public.music_can('manage')
+      or exists (select 1 from public.app_users u where u.id = auth.uid() and u.status = 'active');
 $$;
 
 -- Phiên bản đang được cho phép mà NGƯỜI GỌI được thấy (nội bộ).

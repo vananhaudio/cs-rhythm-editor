@@ -6,7 +6,11 @@ import type { KindFilter, Rpc, WorkDetail, WorkProduct, WorkRow } from './works.
 import type { ChordLibrary } from './chordLibrary.ts'
 import { musicCaps, createWork, listSuggestions, listUnlinked, mergeWorks, moveProduct, splitWork, unlinkProduct, updateWork } from './worksAdmin.ts'
 import Arrangements from './Arrangements.tsx'
-import { arrangementCounts } from './arrangements.ts'
+import { arrangementCounts, listArrangements } from './arrangements.ts'
+import type { Arrangement } from './arrangements.ts'
+import { releaseCatalog } from './release.ts'
+import type { Release } from './release.ts'
+import type { PickKind, PickedProduct } from './pick.ts'
 import { NewXmlSheet, XmlVersionSheet } from './WorkUpload.tsx'
 import type { ImportXml } from './WorkUpload.tsx'
 import type { BandChoices } from './libraryBands.ts'
@@ -29,7 +33,17 @@ export type WorksPageProps = {
   importXml?: ImportXml
   /** Địa chỉ Music Composer trên máy người soạn (cấu hình `edu_tools.music_library.config.composer_url`). */
   loadComposerUrl?: () => Promise<string>
+  /** MBO 03 — chế độ LỰA CHỌN: cùng danh sách và quyền, không công cụ quản trị. */
+  pick?: PickMode
 }
+
+export type PickMode = {
+  mode: 'dung' | 'xem'
+  kinds: ReadonlySet<PickKind>
+  onPick: (product: PickedProduct) => void
+}
+
+const PICK_KIND: Record<string, PickKind | null> = { musicxml: 'musicxml', chord_sheet: 'chord_sheet', nhipphach: null }
 
 export default function WorksPage(props: WorksPageProps) {
   // Chỉ ẩn/hiện công cụ; quyền thật do từng RPC kiểm ở máy chủ.
@@ -42,12 +56,14 @@ export default function WorksPage(props: WorksPageProps) {
   }, [props.rpc])
   return <main className="tv-works">
     <div className="tw-wrap">{props.workId
-      ? <WorkDetailView key={props.workId} {...props} manage={manage} publish={caps.publish} workId={props.workId} />
-      : <WorkList {...props} manage={manage} />}</div>
+      ? (props.pick
+        ? <PickDetail key={props.workId} {...props} pick={props.pick} manage={manage} workId={props.workId} />
+        : <WorkDetailView key={props.workId} {...props} manage={manage} publish={caps.publish} workId={props.workId} />)
+      : <WorkList {...props} manage={manage && !props.pick} canSeeArrangements={manage} />}</div>
   </main>
 }
 
-function WorkList({ rpc, onOpenWork, manage }: WorksPageProps & { manage: boolean }) {
+function WorkList({ rpc, onOpenWork, manage, canSeeArrangements, pick }: WorksPageProps & { manage: boolean; canSeeArrangements: boolean }) {
   const [sheet, setSheet] = useState<'create' | 'queue' | 'dups' | null>(null)
   const [pending, setPending] = useState({ queue: 0, dups: 0 })
   const action = useAction()
@@ -76,13 +92,32 @@ function WorkList({ rpc, onOpenWork, manage }: WorksPageProps & { manage: boolea
 
   const [arrs, setArrs] = useState<Record<string, number>>({})
   useEffect(() => {
-    if (!manage) return
+    if (!canSeeArrangements) return
     let alive = true
     void arrangementCounts(rpc).then(n => { if (alive) setArrs(n) }).catch(() => undefined)
     return () => { alive = false }
-  }, [rpc, manage, reload])
+  }, [rpc, canSeeArrangements, reload])
 
-  const rows = useMemo(() => state.rows.map(row => ({ ...row, arrangement: arrs[row.workId] ?? 0 })), [state.rows, arrs])
+  // Chế độ chọn: bản phối ĐÃ cho phép dùng (người không quản trị chỉ thấy các bản này).
+  const [releases, setReleases] = useState<Release[]>([])
+  useEffect(() => {
+    if (!pick?.kinds.has('arrangement')) return
+    let alive = true
+    void releaseCatalog(rpc).then(r => { if (alive) setReleases(r) }).catch(() => undefined)
+    return () => { alive = false }
+  }, [rpc, pick?.kinds, reload])
+
+  const rows = useMemo(() => {
+    if (!pick) return state.rows.map(row => ({ ...row, arrangement: arrs[row.workId] ?? 0 }))
+    const count = (id: string) => !pick.kinds.has('arrangement') ? 0 : canSeeArrangements ? arrs[id] ?? 0 : releases.filter(r => r.workId === id).length
+    const list = state.rows.map(row => ({ ...row, musicxml: pick.kinds.has('musicxml') ? row.musicxml : 0, chord: pick.kinds.has('chord_sheet') ? row.chord : 0, working: 0, arrangement: count(row.workId) }))
+    // Tác phẩm chỉ có bản phối được phép dùng: tìm kiếm thư viện không trả cho người thường → thêm từ danh mục cho phép.
+    const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/gi, 'd').toLowerCase()
+    const key = fold(query.trim())
+    for (const r of releases) if (!list.some(row => row.workId === r.workId) && (!key || fold(`${r.workTitle} ${r.composer ?? ''}`).includes(key)))
+      list.push({ workId: r.workId, title: r.workTitle, composer: r.composer, musicxml: 0, chord: 0, working: 0, arrangement: count(r.workId) })
+    return list.filter(row => row.musicxml || row.chord || row.arrangement)
+  }, [state.rows, arrs, pick, releases, canSeeArrangements, query])
   const shown = useMemo(() => filterWorks(rows, filter), [rows, filter])
   const changed = () => setReload(n => n + 1)
 
@@ -102,12 +137,12 @@ function WorkList({ rpc, onOpenWork, manage }: WorksPageProps & { manage: boolea
     <input className="tw-search" type="search" value={query} onChange={e => setQuery(e.target.value)}
       placeholder="Tìm tên bài hoặc tác giả" aria-label="Tìm tên bài hoặc tác giả" />
     <div className="tw-segment" role="group" aria-label="Lọc theo loại sản phẩm">
-      {FILTERS.map(f => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}
+      {FILTERS.filter(f => !pick || f.id === 'all' || (f.id !== 'nhipphach' && pick.kinds.has(f.id))).map(f => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}
     </div>
     {state.status === 'loading' && <p className="tw-note" aria-live="polite">Đang tải…</p>}
     {state.status === 'error' && <p className="tw-note" role="alert">Không tải được danh sách tác phẩm. <button type="button" className="tw-link" onClick={() => setReload(n => n + 1)}>Thử lại</button></p>}
     {state.status === 'ready' && <>
-      <p className="tw-count">{shown.length} tác phẩm{state.total > state.rows.length ? ` (đang hiện ${state.rows.length}/${state.total} — gõ tên để tìm)` : ''}</p>
+      <p className="tw-count">{shown.length} tác phẩm{!pick && state.total > state.rows.length ? ` (đang hiện ${state.rows.length}/${state.total} — gõ tên để tìm)` : ''}</p>
       {shown.length > 0
         ? <ul className="tw-group">{shown.map(row => <li key={row.workId}>
           <button type="button" className="tw-row" onClick={() => onOpenWork(row.workId)}>
@@ -122,6 +157,67 @@ function WorkList({ rpc, onOpenWork, manage }: WorksPageProps & { manage: boolea
 }
 
 type Extra = { version?: string | null; band?: string | null }
+
+/** Chi tiết tác phẩm ở chế độ LỰA CHỌN: chỉ sản phẩm người này được dùng/xem; chạm = trả mã sản phẩm. */
+function PickDetail({ rpc, workId, manage, pick, onBack }: WorksPageProps & { manage: boolean; workId: string; pick: PickMode }) {
+  const [work, setWork] = useState<WorkDetail | null>(null)
+  const [releases, setReleases] = useState<Release[] | null>(null)
+  const [all, setAll] = useState<Arrangement[]>([])
+  const [error, setError] = useState(false)
+  const wantArr = pick.kinds.has('arrangement')
+
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const rel = wantArr ? (await releaseCatalog(rpc)).filter(r => r.workId === workId) : []
+      let detail: WorkDetail
+      try { detail = await getWork(rpc, workId) }
+      catch (e) {
+        if (!rel.length) throw e
+        detail = { workId, title: rel[0].workTitle, composer: rel[0].composer, otherTitles: [], revision: 0, isTest: false, products: [] }
+      }
+      const list = wantArr && manage ? await listArrangements(rpc, detail.workId).catch(() => null) : null
+      if (!alive) return
+      setReleases(rel); setAll(list?.status === 'ready' ? list.items : []); setWork(detail); setError(false)
+    })().catch(() => { if (alive) setError(true) })
+    return () => { alive = false }
+  }, [rpc, workId, manage, wantArr])
+
+  const back = <button type="button" className="tw-back" onClick={onBack}><ChevronLeft size={20} aria-hidden="true" />Tác phẩm</button>
+  if (error) return <>{back}<p className="tw-note" role="alert">Tác phẩm này không còn khả dụng.</p></>
+  if (!work || !releases) return <>{back}<p className="tw-note" aria-live="polite">Đang tải…</p></>
+  const products = work.products.filter(p => !p.archived && !p.hidden && PICK_KIND[p.kind] && pick.kinds.has(PICK_KIND[p.kind]!)
+    && (p.kind !== 'chord_sheet' || p.currentVersionId))
+  const released = new Set(releases.map(r => r.versionId))
+  const choose = (arrangementId: string, versionId: string) => pick.onPick({ kind: 'arrangement', workId: work.workId, productId: arrangementId, versionId })
+  const arrRow = (key: string, title: string, meta: string, onClick: (() => void) | null) => <li key={key}>{onClick
+    ? <button type="button" className="tw-row" data-testid="pick-arrangement" onClick={onClick}><span className="tw-row-main"><b>{title}</b><small>{meta}</small></span><ChevronRight size={18} aria-hidden="true" /></button>
+    : <div className="tw-row tw-row-off" data-testid="pick-arrangement-off"><span className="tw-row-main"><b>{title}</b><small>{meta}</small></span></div>}</li>
+
+  return <>
+    {back}
+    <div className="tw-head"><h1 className="tw-title">{work.title}</h1></div>
+    <p className="tw-sub">{work.composer || 'Chưa ghi tác giả'}</p>
+    {groupProducts(products).map(group => <section key={group.kind} data-testid={`pick-group-${group.kind}`}>
+      <h2 className="tw-section">{KIND_LABELS[group.kind]}</h2>
+      <ul className="tw-group">{group.items.map(product => <li key={product.id}>
+        <button type="button" className="tw-row" data-testid="pick-product" onClick={() => pick.onPick({
+          kind: PICK_KIND[product.kind]!, workId: work.workId, productId: product.id, versionId: product.kind === 'chord_sheet' ? product.currentVersionId : null,
+        })}><span className="tw-row-main"><b>{product.title}</b><small>{product.composer || ''}</small></span><ChevronRight size={18} aria-hidden="true" /></button>
+      </li>)}</ul>
+    </section>)}
+    {wantArr && (releases.length > 0 || all.length > 0) && <section data-testid="pick-group-arrangement">
+      <h2 className="tw-section">Bản có nhạc đệm</h2>
+      <ul className="tw-group">
+        {releases.map(r => arrRow(r.versionId, r.arrangementName,
+          pick.mode === 'dung' ? 'Được phép dùng' : 'Được phép dùng · đưa vào bài do Trưởng Band, Biên tập hoặc quản trị', pick.mode === 'dung' ? () => choose(r.arrangementId, r.versionId) : null))}
+        {pick.mode === 'dung' && all.flatMap(a => a.versions.filter(v => !released.has(v.id)).map(v =>
+          arrRow(v.id, `${a.name} · V${v.number}`, 'Chưa cho phép dùng — chỉ quản trị thấy', () => choose(a.id, v.id))))}
+      </ul>
+    </section>}
+    {!products.length && !releases.length && !all.length && <p className="tw-note">Tác phẩm này chưa có sản phẩm dùng được.</p>}
+  </>
+}
 
 type DetailSheet = { type: 'edit' | 'merge' | 'split' | 'history' | 'new-xml' } | { type: 'product' | 'move' | 'unlink' | 'version'; product: WorkProduct }
 

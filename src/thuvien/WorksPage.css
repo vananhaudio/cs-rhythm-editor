@@ -53,3 +53,8 @@
 @media (min-width: 700px) { .tw-backdrop { align-items: center; } .tw-sheet { border-radius: 14px; } }
 .tw-arr { margin-bottom: 8px; }
 .tw-arr a.tw-row { text-decoration: none; color: inherit; }
+/* MBO 03 — cho phép dùng phiên bản bản phối; khung lựa chọn. */
+.tw-release { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 16px 10px; font-size: 14px; }
+.tw-release-on { color: #248a3d; font-weight: 600; }
+.tv-pick { min-height: 100dvh; background: #f2f2f7; color-scheme: light; text-align: left; }
+.tv-pick .tv-works { min-height: 100dvh; }

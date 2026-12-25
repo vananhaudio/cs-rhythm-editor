@@ -17,7 +17,8 @@ type Props = {
   onBack: () => void
   onEdit: (versionId: string) => void
   onOpenVersion: (versionId: string) => void
-  onRhythm: (versionId: string) => void
+  /** Không truyền = không có nút Rhythm Scroll (chế độ xem trong khung lựa chọn). */
+  onRhythm?: (versionId: string) => void
 }
 
 const STATUS: Record<ChordSheetDetail['status'], string> = {
@@ -55,7 +56,7 @@ export default function ChordSheetView({ library, versionId, canEdit, ownerOnly 
         <p className="cl-editor-credit">Band: {bandLabel(detail.bandName)} · Người biên tập: {detail.editorName ?? 'Chưa xác định'}</p>
       </div>
       <div className="cl-view-actions">
-        {detail.anchors && <button type="button" className="cl-secondary" onClick={() => onRhythm(detail.versionId)}>▶ Rhythm Scroll</button>}
+        {detail.anchors && onRhythm && <button type="button" className="cl-secondary" onClick={() => onRhythm(detail.versionId)}>▶ Rhythm Scroll</button>}
         {canEdit && (!ownerOnly || detail.sheetMine === true) && <button type="button" className="cl-primary" onClick={() => onEdit(detail.versionId)}>Sửa bài này</button>}
       </div>
     </header>

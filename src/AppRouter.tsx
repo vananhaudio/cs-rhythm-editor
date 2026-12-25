@@ -73,6 +73,7 @@ const ClassMobilePage = lazy(() => import('./class-mobile/ClassMobilePage'))
 const BandRecruitRoute = lazy(() => import('./band/BandRecruitRoute'))
 const ThuVienPage = lazy(() => import('./thuvien/ThuVienPage'))
 const ThuVienEditorGate = lazy(() => import('./thuvien/ThuVienEditorGate'))
+const ThuVienChonPage = lazy(() => import('./thuvien/ThuVienChonPage'))
 const HopamViewPage = lazy(() => import('./thuvien/HopamRoute'))
 // Điệu đệm hát (/dieudemhat) — chunk riêng, dữ liệu từ src/content/dieudemhat
 const DieuDemHatPage = lazy(() => import('./dieudemhat/DieuDemHatPage'))
@@ -199,6 +200,14 @@ function AppRouterContent() {
 
   // Tự đặt lại mật khẩu (khách chưa đăng nhập cũng vào được).
   if (path === '/dat-mat-khau') return <Suspense fallback={null}><PasswordResetPage /></Suspense>
+
+  // MBO 03: Thư viện ở chế độ LỰA CHỌN, cho mọi tài khoản đang hoạt động (dữ liệu nào hiện ra do máy chủ quyết).
+  // Được nhúng trong khung nên KHÔNG chuyển trang khi chưa đăng nhập.
+  if (path === '/thuvien/chon' || path === '/thuvien/chon/') {
+    if (loading) return null
+    if (!user || appUser?.status !== 'active') return <div style={{ padding: 32 }} data-testid="library-pick-denied">Cần đăng nhập để mở Thư viện.</div>
+    return <Suspense fallback={<div style={{ padding: 32 }}>Đang mở thư viện…</div>}><ThuVienChonPage /></Suspense>
+  }
 
   if (path === '/thuvien' || path === '/thuvien/') {
     if (loading) return null
