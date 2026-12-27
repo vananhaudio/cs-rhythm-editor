@@ -1,6 +1,7 @@
-// MBO 05.1 / 05.4 — /teamlab/* được proxy từ site Netlify khác; Netlify gắn kèm header `Link: …; rel="canonical"` trỏ sang tên miền riêng
-// của site đó (timming.vananhaudio.com). Địa chỉ chính thức là class.vananhaudio.com → thay header này ở cửa Class.
+// MBO 05.1 / 05.4 — /teamlab/* được proxy từ site TeamLab; phản hồi ra ngoài mang header `Link: …; rel="canonical"` trỏ sang
+// timming.vananhaudio.com (tên miền CHÍNH của site Netlify Class). Địa chỉ chính thức của TeamLab là class.vananhaudio.com → thay header này.
 // Khu cần đăng nhập (Phòng thu, phòng của Band) thêm noindex. CHỈ sửa header của tài liệu HTML; nội dung và tệp tĩnh giữ nguyên.
+// Chưa xác minh được trên Netlify thật (Netlify có thể gắn thêm header sau hàm này) → kiểm trên bản xem trước trước khi phát hành.
 const ORIGIN = 'https://class.vananhaudio.com'
 const PRIVATE = /^\/teamlab\/(phongthu|band\/[^/]+\/room)(\/|$)/
 
