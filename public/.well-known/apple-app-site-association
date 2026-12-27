@@ -6,7 +6,9 @@
         "components": [
           { "/": "/teamlab/song/*", "?": { "embed": "?*" }, "exclude": true, "comment": "Trình phát nhúng không bao giờ mở app" },
           { "/": "/teamlab/song/?*/?*", "exclude": true, "comment": "Đường dẫn con. KHÔNG viết */* : iOS loại luôn cả link bài hát" },
-          { "/": "/teamlab/song/?*", "comment": "Bài hát TeamLab đã xuất bản" }
+          { "/": "/teamlab/song/?*", "comment": "Bài hát TeamLab đã xuất bản" },
+          { "/": "/teamlab/band/*", "?": { "embed": "?*" }, "exclude": true, "comment": "Trình phát nhúng không bao giờ mở app" },
+          { "/": "/teamlab/band/?*/room/studio/?*", "comment": "Phòng tập Studio (cần đăng nhập — app giữ đích qua đăng nhập). Trang Band công khai /teamlab/band/<slug> KHÔNG khớp" }
         ]
       }
     ]

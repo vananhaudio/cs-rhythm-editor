@@ -33,19 +33,14 @@ await t('W3 bài công khai nghe được ngay: bấm ▶ → thời gian chạy
   const after = await p.evaluate(() => document.body.innerText.match(/\d+:\d\d/)?.[0])
   assert.notEqual(before, after, `đồng hồ không chạy: ${before} → ${after}`); await p.close()
 })
-await t('W4 link phòng, khách: ở lại đúng URL (trang Band tại chỗ), nút Đăng nhập kèm return về ĐÚNG phòng', async () => {
+await t('W4 link phòng, khách: đi THẲNG tới /start?return=<đúng phòng> (Owner duyệt 17/12)', async () => {
   const p = await page(); await p.goto(`${B}${ROOM}`, { waitUntil: 'networkidle2', timeout: 60000 })
-  assert.equal(new URL(p.url()).pathname, ROOM)
-  await p.waitForSelector('[data-testid="public-home-login"]', { timeout: 30000 })
-  const href = await p.$eval('[data-testid="public-home-login"]', e => e.getAttribute('href')); const u = new URL(href, B)
-  assert.equal(u.pathname, '/start'); assert.equal(u.searchParams.get('return'), ROOM)
-  await p.close()
+  await p.waitForFunction(() => location.pathname === '/start', { timeout: 30000 })
+  const u = new URL(p.url()); assert.equal(u.origin, B); assert.equal(u.searchParams.get('return'), ROOM); await p.close()
 })
-await t('W5 bấm Đăng nhập → tới /start?return=<phòng> trên cùng origin; trang đăng nhập hiện ra', async () => {
+await t('W5 trang đăng nhập của link phòng hiện ô mật khẩu', async () => {
   const p = await page(); await p.goto(`${B}${ROOM}`, { waitUntil: 'networkidle2', timeout: 60000 })
-  await p.waitForSelector('[data-testid="public-home-login"]'); await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2', timeout: 60000 }), p.click('[data-testid="public-home-login"]')])
-  const u = new URL(p.url()); assert.equal(u.origin, B); assert.equal(u.pathname, '/start'); assert.equal(u.searchParams.get('return'), ROOM)
-  assert.ok(await p.$('input[type="password"], input[type="email"], input[type="tel"], input'), 'có ô đăng nhập'); await p.close()
+  await p.waitForSelector('input[type="password"]', { timeout: 30000 }); await p.close()
 })
 await t('W6 link riêng tư dạng hash cũ, khách: chuyển /start giữ nguyên đích (#/project/…)', async () => {
   const p = await page(); const hash = '#/project/6d8e2c4a-0000-4000-8000-000000000001/team/02db9575-5b7e-4c1c-9a3e-0123456789ab'
@@ -74,9 +69,9 @@ await t('W10 thanh "Mở trong TeamLab" (Zalo iPhone, L7 bật bằng ?app_promp
   assert.equal(await p.$eval('[data-testid="tva-app-open"]', e => e.getAttribute('href')), `tvaguitar://open/teamlab/song/${SONG}`)
   assert.ok(await p.$('[data-testid="tva-app-store"]')); await p.close()
 })
-await t('W11 link phòng trong Zalo iPhone: thanh "Mở trong TeamLab" còn nguyên (không bị replace mất)', async () => {
-  const p = await page(UA_ZALO); await p.goto(`${B}${ROOM}?app_prompt=ios,android`, { waitUntil: 'networkidle2', timeout: 60000 }); await new Promise(r => setTimeout(r, 2000))
-  assert.equal(new URL(p.url()).pathname, ROOM)
-  const has = await p.$('[data-testid="tva-app-open"]'); console.log('     thanh mở app trên link phòng:', !!has); await p.close()
+await t('W11 link phòng trong Zalo iPhone: cũng tới đăng nhập, giữ đúng phòng', async () => {
+  const p = await page(UA_ZALO); await p.goto(`${B}${ROOM}`, { waitUntil: 'networkidle2', timeout: 60000 })
+  await p.waitForFunction(() => location.pathname === '/start', { timeout: 30000 })
+  assert.equal(new URL(p.url()).searchParams.get('return'), ROOM); await p.close()
 })
 await browser.close(); console.log(`\n${out.filter(Boolean).length}/${out.length} đạt`)

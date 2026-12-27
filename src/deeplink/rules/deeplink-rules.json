@@ -12,6 +12,6 @@
   },
   "routes": [
     { "id": "publicSong", "since": "1.8.0", "pathPrefix": "/teamlab/song/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*", "paramMaxLength": 60 },
-    { "id": "studioRoom", "since": "1.8.1", "pathPrefix": "/teamlab/band/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*/room/studio/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "paramMaxLength": 120, "associated": false }
+    { "id": "studioRoom", "since": "1.8.1", "pathPrefix": "/teamlab/band/", "paramPattern": "[a-z0-9]+(-[a-z0-9]+)*/room/studio/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "paramMaxLength": 120, "associated": true, "aasaComponent": "/teamlab/band/?*/room/studio/?*", "androidPathPattern": "/teamlab/band/.*/room/studio/.*" }
   ]
 }

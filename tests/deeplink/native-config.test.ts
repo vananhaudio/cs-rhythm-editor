@@ -6,8 +6,13 @@ import { APP_SCHEME, LINK_HOST } from '../../src/deeplink/resolveDeepLink.ts'
 import { LINK_RULES } from '../../src/deeplink/classifyLink.ts'
 
 const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
-// route có "associated": false = app MỞ được qua scheme riêng (tvaguitar://, nút trên web) nhưng CHƯA khai trong AASA/manifest (L5 — chỉ bật khi bản app đã công khai)
-const prefixes = LINK_RULES.routes.filter(r => (r as { associated?: boolean }).associated !== false).map(r => r.pathPrefix).sort()
+// route có "associated": false (hiện không còn) = app MỞ được qua scheme riêng (tvaguitar://, nút trên web) nhưng CHƯA khai trong AASA/manifest (L5 — chỉ bật khi bản app đã công khai)
+type RouteX = { pathPrefix: string; associated?: boolean; aasaComponent?: string; androidPathPattern?: string }
+const assoc = (LINK_RULES.routes as RouteX[]).filter(r => r.associated !== false)
+// route khai mẫu riêng (aasaComponent/androidPathPattern) = chỉ một PHẦN của tiền tố (vd. phòng Studio trong /teamlab/band/) → không khai cả tiền tố
+const prefixes = assoc.filter(r => !r.androidPathPattern).map(r => r.pathPrefix).sort()
+const patterns = assoc.filter(r => r.androidPathPattern).map(r => r.androidPathPattern as string).sort()
+const aasaPatterns = assoc.filter(r => r.aasaComponent).map(r => r.aasaComponent as string).sort()
 const manifest = () => read('android/app/src/main/AndroidManifest.xml').replace(/<!--[\s\S]*?-->/g, '')
 const activity = (name: string) => [...manifest().matchAll(/<activity\b[\s\S]*?<\/activity>/g)].map(a => a[0]).find(a => a.includes(`android:name="${name}"`)) ?? ''
 const GATE = '.deeplink.LinkGateActivity'
@@ -20,7 +25,9 @@ test('Android: intent-filter autoVerify đúng host, đúng các tiền tố c�
   assert.equal(verified.length, 1)
   const data = [...verified[0][2].matchAll(/<data ([^/]*(?:\/(?!>)[^/]*)*)\/>/g)].map(d => d[1])
   assert.ok(data.every(d => d.includes('android:scheme="https"') && d.includes(`android:host="${LINK_HOST}"`)))
-  assert.deepEqual(data.map(d => /android:pathPrefix="([^"]+)"/.exec(d)?.[1]).sort(), prefixes)
+  assert.deepEqual(data.map(d => /android:pathPrefix="([^"]+)"/.exec(d)?.[1]).filter(Boolean).sort(), prefixes)
+  assert.deepEqual(data.map(d => /android:pathPattern="([^"]+)"/.exec(d)?.[1]).filter(Boolean).sort(), patterns)
+  assert.equal(data.length, prefixes.length + patterns.length)
   assert.match(m, new RegExp(`android:scheme="${APP_SCHEME}" android:host="open"`))
   assert.match(activity('.MainActivity'), /android:launchMode="singleTask"/)
 })
@@ -33,7 +40,7 @@ test('MỘT cổng dùng chung: link https chỉ vào LinkGateActivity; MainActi
   assert.match(gate, /android:excludeFromRecents="true"/)
   assert.match(gate, /@android:style\/Theme\.NoDisplay/)
   assert.doesNotMatch(main, /android:scheme="https"/)
-  assert.equal(manifest().match(/android:scheme="https" android:host=/g)?.length, 1)
+  assert.equal(manifest().match(/android:scheme="https" android:host=/g)?.length, 2)
   assert.match(manifest(), /<queries>[\s\S]*android\.intent\.action\.VIEW[\s\S]*android:scheme="https"[\s\S]*<\/queries>/)
 })
 
@@ -54,7 +61,9 @@ test('cổng chỉ gọi trình duyệt ĐÍCH DANH (không thể tự gọi l�
 
 test('AASA nhận đúng các tiền tố của bảng đích', () => {
   const c = JSON.parse(read('public/.well-known/apple-app-site-association')).applinks.details[0].components as { '/': string; exclude?: boolean }[]
-  assert.deepEqual(c.filter(x => !x.exclude).map(x => x['/'].replace(/\?\*$/, '')).sort(), prefixes)
+  const inc = c.filter(x => !x.exclude).map(x => x['/'])
+  assert.deepEqual(inc.filter(x => !aasaPatterns.includes(x)).map(x => x.replace(/\?\*$/, '')).sort(), prefixes)
+  assert.deepEqual(inc.filter(x => aasaPatterns.includes(x)).sort(), aasaPatterns)
 })
 
 test('iOS: entitlement applinks đúng host, gắn cho cả Debug và Release; scheme riêng; chuyển link cho Capacitor', () => {
