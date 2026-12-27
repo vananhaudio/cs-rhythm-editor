@@ -56,7 +56,7 @@ export default function MoreSheet({ userId, isTeacher, onClose, onOpenQueue, onO
     return () => window.removeEventListener('keydown', onKey)
   }, [onCloseRef])
 
-  const teamlab = proxiedHref('/teamlab', IS_NATIVE_CAPACITOR)
+  const teamlab = proxiedHref('/teamlab/phongthu', IS_NATIVE_CAPACITOR)
   const kho = proxiedHref('/khobaigiang', IS_NATIVE_CAPACITOR)
 
   return (
@@ -95,8 +95,8 @@ export default function MoreSheet({ userId, isTeacher, onClose, onOpenQueue, onO
           <h2 className="cm-h2">Khám phá</h2>
           <ul className="cm-list">
             {IS_NATIVE_CAPACITOR
-              ? <Row icon={<Mic />} title="Studio thu âm (TeamLab)" hint="Công cụ thu âm — không phải Ban Nhạc" onClick={() => { onClose(); onOpenStudio() }} />
-              : <Row icon={<Mic />} title="Studio thu âm (TeamLab)" hint="Công cụ thu âm — không phải Ban Nhạc" href={teamlab.href} external={teamlab.external} />}
+              ? <Row icon={<Mic />} title="Phòng thu" hint="Chọn bài và thu âm (TeamLab)" onClick={() => { onClose(); onOpenStudio() }} />
+              : <Row icon={<Mic />} title="Phòng thu" hint="Chọn bài và thu âm (TeamLab)" href={teamlab.href} external={teamlab.external} />}
             <Row icon={<BookText />} title="1001 Câu chuyện cùng Guitar" href="/story" />
           </ul>
 

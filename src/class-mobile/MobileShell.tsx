@@ -257,7 +257,7 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
       case 'chatWith':
         return chatPage({ kind: 'with', userId: view.userId })
       case 'studio':
-        return <StudioPage key={`${view.projectId ?? 'home'}:${view.teamId ?? ''}`} projectId={view.projectId} teamId={view.teamId} onExit={back} onBackChange={fn => setStudioBack(fn ? { fn } : null)} />
+        return <StudioPage key={`${view.projectId ?? 'home'}:${view.teamId ?? ''}`} projectId={view.projectId} teamId={view.teamId} entry={view.entry} onExit={back} onBackChange={fn => setStudioBack(fn ? { fn } : null)} />
       case 'notices':
       case 'chatSystem':   // đường cũ /me/chat/system → cùng màn Thông báo riêng
         return <NoticesPage onActivity={() => void chatUnread.refresh()} onOpenThread={openThread} onOpenFeed={() => selectTabAndScroll('home')} />
@@ -288,7 +288,7 @@ export default function MobileShell({ base }: { base: ClassIdentity }) {
       </main>
       <TabBar tab={tab} badges={{ chat: chatBadge, me: requests.count }} onSelect={selectTabAndScroll} />
       {more && <MoreSheet userId={me.userId} isTeacher={me.isTeacher} onClose={() => setMore(false)}
-        onOpenQueue={openQueue} onOpenStudio={() => go({ kind: 'studio' }, 'band')} />}
+        onOpenQueue={openQueue} onOpenStudio={() => go({ kind: 'studio', entry: true }, 'band')} />}
       {editor.element}
       {editingProfile && <ProfileEditDialog me={me} onClose={() => setEditingProfile(false)} onSaved={onChanged} />}
     </div>
