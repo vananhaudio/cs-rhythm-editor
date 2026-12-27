@@ -45,6 +45,9 @@ export const ROUTE_CLASSES: readonly RouteClass[] = [
     // Trang thử Rhythm Scroll — chỉ có ở `npm run dev` (import.meta.env.DEV), không vào bundle production.
     '/dev/rhythm-scroll', '/dev/rhythm-scroll-v1'),
 
+  // HTML tĩnh có thẻ riêng sẵn trong tệp (Edge Function không chạy) — vẫn là trang công khai của Class.
+  ...pages('page', true, '/phongthu'),
+
   ...pages('proxy', true, '/teamlab', '/azz', '/khobaigiang', '/login', '/api', '/_next', '/privacy', '/tvaprivacy'),
 ]
 

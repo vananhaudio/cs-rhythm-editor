@@ -3,7 +3,7 @@
 // Thứ tự = mô hình: trên CON NGƯỜI / CỘNG ĐỒNG → giữa LỚP HỌC (động, ClassNav) + HỌC TẬP → dưới CÔNG CỤ.
 // Cộng đồng = mục trong chính Social; Học tập / Công cụ = destination ra app hiện có.
 import type { LucideIcon } from 'lucide-react'
-import { BookMarked, BookOpen, BookText, Drum, GraduationCap, House, LayoutGrid, Library, MessageCircle, Users } from 'lucide-react'
+import { BookMarked, BookOpen, BookText, Drum, GraduationCap, House, LayoutGrid, Library, MessageCircle, Mic, Users } from 'lucide-react'
 import { LEARN_PATH, type SocialSection } from './resolveMeRoute'
 import { TOOLS } from './tools'
 
@@ -45,6 +45,8 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'tools',
     title: 'Công cụ âm nhạc',
     items: [
+      // MBO 05.2: vào thẳng Phòng thu (màn "Chọn bài" của TeamLab) — không đi qua BandSpace; "Ban nhạc" ở trên vẫn như cũ.
+      { kind: 'destination', id: 'phongthu', label: 'Phòng thu', icon: Mic, href: '/teamlab/phongthu', hint: 'Chọn bài và thu âm' },
       // Công cụ dùng nhiều nhất hiện ngay; đủ danh sách ở "Tất cả công cụ" (/me/tools)
       ...TOOLS.filter(t => t.featured).map(t => ({ kind: 'destination' as const, id: t.id, label: t.label, icon: t.icon, href: t.href, hint: t.hint })),
       { kind: 'section', id: 'tools', label: 'Tất cả công cụ', icon: LayoutGrid },

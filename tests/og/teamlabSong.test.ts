@@ -158,7 +158,7 @@ test('edge: slug sai / đã gỡ → thẻ TeamLab mặc định; RPC lỗi → 
   assert.equal(p.res.headers.get('x-og-fn'), 'skip'); assert.deepEqual(p.calls, [])
 })
 
-test('cấu hình: og-teamlab CHỈ /teamlab/song/* + /teamlab/band/*; og.ts vẫn loại trừ /teamlab/* và không nhắc /teamlab/song; không có edge function thứ ba', () => {
+test('cấu hình: og-teamlab CHỈ /teamlab/song/* + /teamlab/band/*; og.ts vẫn loại trừ /teamlab/* và không nhắc /teamlab/song; edge function thứ ba duy nhất là teamlab-canonical (chỉ sửa header)', () => {
   const t = read('netlify/edge-functions/og-teamlab.ts')
   assert.doesNotMatch(t, /excludedPath/)
   assert.deepEqual([...t.matchAll(/path: ('[^']+'|\[[^\]]*\])/g)].map(m => m[1]), ["['/teamlab/song/*', '/teamlab/band/*']"])   // đúng HAI đường dẫn, không rộng hơn
@@ -166,7 +166,7 @@ test('cấu hình: og-teamlab CHỈ /teamlab/song/* + /teamlab/band/*; og.ts v�
   const excluded = [...og.slice(og.indexOf('excludedPath')).matchAll(/'(\/[^']*)'/g)].map(m => m[1])
   assert.ok(excluded.includes('/teamlab') && excluded.includes('/teamlab/*')); assert.ok(!excluded.some(e => e.startsWith('/teamlab/song') || e.startsWith('/teamlab/band')))
   assert.match(og, /path: '\/\*'/)
-  assert.deepEqual(readdirSync(new URL('../../netlify/edge-functions/', import.meta.url)).sort(), ['og-teamlab.ts', 'og.ts'])
+  assert.deepEqual(readdirSync(new URL('../../netlify/edge-functions/', import.meta.url)).sort(), ['og-teamlab.ts', 'og.ts', 'teamlab-canonical.ts'])
   // Không còn cổng User-Agent: mọi request đi thẳng qua Universal OG (og.ts)
   assert.doesNotMatch(t.replace(/^\s*\/\/.*$/gm, ''), /user-agent|isSocialCrawler|crawler/i)   // chỉ kiểm code, không kiểm comment
   assert.equal(existsSync(new URL('../../netlify/og/crawler.ts', import.meta.url)), false)

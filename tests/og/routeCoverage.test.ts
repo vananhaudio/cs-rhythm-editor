@@ -36,9 +36,11 @@ test('mọi route SPA đã được phân loại (resource / page / private / pr
 test('mọi nguồn proxy trong _redirects là proxy VÀ nằm trong excludedPath của Edge Function', () => {
   const edge = read('netlify/edge-functions/og.ts')
   const excluded = [...edge.matchAll(/'(\/[^']*)'/g)].map(m => m[1])
+  // Trang HTML tĩnh tự mang thẻ: là trang công khai ('page', được vào sitemap) nhưng cũng phải loại khỏi Edge Function để giữ tiêu đề riêng.
+  const STATIC_PAGES = ['/phongthu']
   for (const src of redirectSources()) {
     const c = classifyRoute(src)
-    assert.equal(c?.kind, 'proxy', `${src} phải là proxy`)
+    assert.equal(c?.kind, STATIC_PAGES.includes(src) ? 'page' : 'proxy', `${src} phải là ${STATIC_PAGES.includes(src) ? 'page' : 'proxy'}`)
     const covered = excluded.some(e => e === src || (e.endsWith('/*') && src.startsWith(e.slice(0, -1))))
     assert.ok(covered && excluded.some(e => e === src + '/*' || (e.endsWith('/*') && (src + '/').startsWith(e.slice(0, -1)))),
       `${src} và ${src}/* chưa có trong excludedPath`)
