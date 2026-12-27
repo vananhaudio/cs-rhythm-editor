@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import handler, { teamlabHeaders } from '../../netlify/edge-functions/teamlab-canonical.ts'
 
 const upstream = () => new Headers({ 'content-type': 'text/html; charset=UTF-8', link: '<https://timming.vananhaudio.com/teamlab/>; rel="canonical"' })
@@ -15,4 +16,16 @@ test('chỉ khu cần đăng nhập bị noindex; trang công khai giữ nguyên
 test('không đụng tệp không phải HTML', async () => {
   const js = new Response('x', { headers: { 'content-type': 'text/javascript', link: 'giu-nguyen' } })
   assert.equal((await handler(new Request('https://class.vananhaudio.com/teamlab/a.js'), { next: async () => js })).headers.get('link'), 'giu-nguyen')
+})
+
+test('MBO 05.4: trang Phòng thu — canonical, og:url, dữ liệu cấu trúc, sitemap cùng MỘT địa chỉ; không bị chặn lập chỉ mục', () => {
+  const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+  const html = read('public/phongthu/index.html'), url = 'https://class.vananhaudio.com/phongthu/'
+  assert.equal(html.match(/rel="canonical" href="([^"]+)"/)![1], url)
+  assert.equal(html.match(/property="og:url" content="([^"]+)"/)![1], url)
+  assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]).url, url)
+  assert.ok(read('public/sitemap.xml').includes(`<loc>${url}</loc>`))
+  assert.match(html, /<title>Phòng thu âm thầy Văn Anh/)
+  assert.doesNotMatch(html, /noindex/)
+  assert.doesNotMatch(read('public/robots.txt'), /Disallow: \/(phongthu|teamlab)/)   // trang riêng dùng noindex, máy tìm kiếm phải đọc được header đó
 })
