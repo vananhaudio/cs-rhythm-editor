@@ -45,7 +45,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'tools',
     title: 'Công cụ âm nhạc',
     items: [
-      // MBO 05.2: vào thẳng Phòng thu (màn "Chọn bài" của TeamLab) — không đi qua BandSpace; "Ban nhạc" ở trên vẫn như cũ.
+      // MBO 05.2: vào thẳng giao diện TeamLab (không tự bật "Chọn bài", BandSpace không phải cửa bắt buộc); "Ban nhạc" ở trên vẫn như cũ.
       { kind: 'destination', id: 'phongthu', label: 'Phòng thu', icon: Mic, href: '/teamlab/phongthu', hint: 'Chọn bài và thu âm' },
       // Công cụ dùng nhiều nhất hiện ngay; đủ danh sách ở "Tất cả công cụ" (/me/tools)
       ...TOOLS.filter(t => t.featured).map(t => ({ kind: 'destination' as const, id: t.id, label: t.label, icon: t.icon, href: t.href, hint: t.hint })),

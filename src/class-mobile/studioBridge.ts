@@ -14,7 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function studioSrc(projectId?: string | null, teamId?: string | null, entry = false): string {
   const pid = projectId && UUID_RE.test(projectId) ? encodeURIComponent(projectId) : ''
   // Phòng cụ thể: cùng dạng hash cũ của TeamLab (#/project/<pid>/team/<tid>) — bản nhúng giải sau đăng nhập, người không có quyền bị RLS chặn như khi đi bằng hash
-  // MBO 05.2: "Phòng thu" (không gắn Band nào) → màn Chọn bài của TeamLab. Bản đóng gói cũ không hiểu hash này sẽ mở trang chủ như trước.
+  // MBO 05.2: "Phòng thu" (không gắn Band nào) → vào giao diện TeamLab. Bản đóng gói cũ không hiểu hash này sẽ mở trang chủ như trước.
   const hash = pid ? `#/project/${pid}` + (teamId && UUID_RE.test(teamId) ? `/team/${encodeURIComponent(teamId)}` : '') : entry ? '#/phongthu' : ''
   return `/teamlab/index.html?${STUDIO_PARAM}=1${hash}`
 }
