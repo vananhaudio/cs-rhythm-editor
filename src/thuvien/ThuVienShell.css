@@ -14,3 +14,11 @@
 @media (max-width: 640px) {
   .cs-tv-site { display: none; }       /* điện thoại: nhường chỗ cho logo + Trang Class + tài khoản (như Class) */
 }
+
+/* Bố cục "Tác phẩm" (không sidebar): một cột ở giữa, không kéo giãn. */
+.cs-tv-flat .tv-works { min-height: 0; background: transparent; }
+.cs-tv-flat .tv-works .tw-wrap { padding: 0 0 32px; }
+.cs-tv-flat, .cs-tv-flat .cs-body { background: #f2f2f7; }
+.cs-tv-more .cs-more-menu { min-width: 260px; }
+.tv-linked { max-width: 720px; margin: 0 auto 12px; padding: 10px 14px; border-radius: 10px; background: #e3f4e8; color: #14532d; }
+.tv-linked button { font: inherit; border: 0; background: transparent; color: #007aff; cursor: pointer; }

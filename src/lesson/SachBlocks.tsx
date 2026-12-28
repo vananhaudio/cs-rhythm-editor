@@ -1,6 +1,7 @@
 // Khối minh hoạ cho giáo trình trình bày như trang sách (Đệm hát 2 · Buổi 1): ảnh trống, chấm Bùm/Chát, nút nghe.
 import { useEffect, useId, useRef, useState } from 'react'
 import YouTubeLesson, { getYouTubeId } from '../video/YouTubeLesson'
+import { parseChordLine } from '../thuvien/chordText'
 
 const MAU = { bum: '#3979BD', chat: '#E9A023', hihat: '#45977B' }
 const AN_TOAN = /^(https:\/\/|tai-nguyen\/)/
@@ -87,6 +88,34 @@ export function DotBar({ alt, kick, snare, say }: { alt: string; kick: number[];
   )
 }
 
+
+/** Bản lời + hợp âm như trang hợp âm: hợp âm đứng TRÊN chữ nó thuộc về; mỗi phần một vạch màu nhẹ, ký hiệu A / B / A′ bên cạnh. */
+export function ChordSheet({ title, note, an, parts, listen }: { title?: string; note?: string; an?: boolean
+  parts: { tag: string; name: string; tone: 0 | 1 | 2 | 3; lines: string[]; listen?: string }[]; listen?: { label: string; src: string } }) {
+  return (
+    <figure className="lsn-cs">
+      {title && <figcaption className="lsn-cs-t">{title}</figcaption>}
+      {listen && <ListenButton label={listen.label} src={listen.src} />}
+      {parts.map((pt, i) => (
+        <section key={i} className={`lsn-cs-part t${pt.tone}`}>
+          <header>
+            {!an && pt.tag && <b className="lsn-cs-tag" aria-label={`Phần ${pt.tag}`}>{pt.tag}</b>}
+            <span>{pt.name}</span>
+            {pt.listen && <ListenButton label="Nghe" src={pt.listen} />}
+          </header>
+          <div className="lsn-cs-lines">
+            {pt.lines.map((ln, k) => (
+              <p key={k} className="lsn-cs-line">{parseChordLine(ln).map((sg, q) => (
+                <span key={q} className="lsn-cs-seg"><span className="lsn-cs-ch">{sg.chord ?? '\u00a0'}</span><span className="lsn-cs-ly">{sg.text || '\u00a0'}</span></span>))}</p>
+            ))}
+          </div>
+        </section>
+      ))}
+      {note && <figcaption className="lsn-cs-n">{note}</figcaption>}
+    </figure>
+  )
+}
+
 export const SACH_CSS = `
 .lsn-sach{background:#fff;border:1px solid #E4E0F0;border-radius:16px;padding:8px 0 14px;margin:0 0 16px;}
 .lsn-sach .lsn-block.is-sach{border:none;border-radius:0;margin:0;box-shadow:none;padding:6px 20px;background:transparent;}
@@ -113,5 +142,19 @@ export const SACH_CSS = `
 .lsn-dots figcaption{font-size:19px;font-weight:700;margin-top:6px;}
 .lsn-song-btn{border:none;cursor:pointer;font-family:inherit;min-height:44px;}
 .lsn-song{max-width:480px;margin:10px auto 0;border-radius:12px;overflow:hidden;}
+.lsn-cs{margin:14px 0;}
+.lsn-cs-t{font-weight:700;font-size:17px;margin:0 0 4px;}
+.lsn-cs-n{font-size:14px;color:#5B5670;margin-top:6px;line-height:1.5;}
+.lsn-cs-part{border-left:6px solid var(--cs,#CFC9E6);background:var(--csbg,#F8F7FC);border-radius:10px;padding:8px 12px 8px 10px;margin:10px 0;}
+.lsn-cs-part.t0{--cs:#6D83C8;--csbg:#F2F5FC;}.lsn-cs-part.t1{--cs:#E0A33A;--csbg:#FCF7EC;}.lsn-cs-part.t2{--cs:#58A07F;--csbg:#F1F8F4;}.lsn-cs-part.t3{--cs:#B876B8;--csbg:#FAF3FA;}
+.lsn-cs-part header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;font-size:15px;color:#3A3550;margin-bottom:2px;}
+.lsn-cs-part header .lsn-listen{margin:0 0 0 auto;min-height:36px;padding:0 14px;font-size:14px;}
+.lsn-cs-tag{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:var(--cs);color:#fff;font-size:16px;}
+.lsn-cs-line{margin:4px 0;line-height:1;display:flex;flex-wrap:wrap;align-items:flex-end;}
+.lsn-cs-seg{display:inline-flex;flex-direction:column;}
+.lsn-cs-ch{font-weight:700;font-size:14px;color:#B3261E;min-height:18px;padding-right:3px;line-height:18px;}
+.lsn-cs-ly{font-size:16px;line-height:1.5;color:#1D1930;white-space:pre;}
+@media(max-width:480px){.lsn-cs-ly{font-size:15px;}.lsn-cs-ch{font-size:13px;}.lsn-cs-part{padding-right:8px;}}
+@media print{.lsn-cs-part .lsn-listen{display:none;}}
 .lsn-listen{display:block;margin:12px auto;min-height:48px;padding:0 24px;border-radius:999px;border:2px solid #4338CA;background:#fff;color:#4338CA;font-family:inherit;font-weight:700;font-size:17px;cursor:pointer;}
 `

@@ -87,6 +87,31 @@ test('RPC chỉ nhận p_slug; lỗi DB → throw (edge fail closed, không meta
   await assert.rejects(resolveShare(new URL(`${ORIGIN}/teamlab/song/${SLUG}`), mockCtx(published, { fail: true })))
 })
 
+test('CHIA SẺ RIÊNG (visibility=shared): vẫn có thẻ xem trước cho Zalo/Messenger + robots noindex; bài đã xuất bản KHÔNG có noindex', async () => {
+  const TOKEN = 'ban-tinh-cuoi-6-0123456789abcdef0123456789abcdef01234567'
+  const sharedDb = dbWith(b => (b.p_slug === TOKEN ? payload({ slug: TOKEN, title: 'bản tình cuối 6', visibility: 'shared' }) : null))
+  for (const html of [SHELL, INDEX]) {
+    const o = await share(`/teamlab/song/${TOKEN}`, html, mockCtx(sharedDb))
+    assert.equal(o.r.note, 'teamlab-song:public')
+    assert.equal(o.t, 'bản tình cuối 6 · Lá Mùa Thu 1'); assert.equal(o.img, `${STORAGE}/${COVER}`); assert.equal(o.url, `${ORIGIN}/teamlab/song/${TOKEN}`)
+    assert.equal(tag(o.out, 'twitter:card'), 'summary_large_image')
+    assert.equal((o.out.match(/<meta\s+name="robots"/gi) ?? []).length, 1)            // đúng một thẻ robots (không nhân đôi)
+    assert.match(o.out, /<meta name="robots" content="noindex, nofollow" \/>/)
+  }
+  // Bài đã xuất bản (có/không có trường visibility) → không noindex
+  for (const extra of [{}, { visibility: 'published' }]) {
+    const o = await share(`/teamlab/song/${SLUG}`, SHELL, mockCtx(dbWith(() => payload(extra))))
+    assert.doesNotMatch(o.out, /noindex/)
+  }
+  // Link đã thu hồi (RPC NULL) → thẻ mặc định, không noindex lẫn không chữ nào của bài
+  const gone = await share(`/teamlab/song/${TOKEN}`, SHELL, mockCtx(dbWith(() => null)))
+  assert.equal(gone.r.note, 'teamlab-song:not_found'); assert.doesNotMatch(gone.out, /bản tình cuối|Lá Mùa Thu/)
+  // Thẻ robots có sẵn trong HTML được THAY, không nhân đôi
+  const withRobots = SHELL.replace('</head>', '<meta name="robots" content="index, follow" /></head>')
+  const o2 = await share(`/teamlab/song/${TOKEN}`, withRobots, mockCtx(sharedDb))
+  assert.equal((o2.out.match(/<meta\s+name="robots"/gi) ?? []).length, 1); assert.doesNotMatch(o2.out, /index, follow/)
+})
+
 // ── edge function og-teamlab: fetch giả (không mạng) ──
 const FB = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
 const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'

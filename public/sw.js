@@ -30,6 +30,7 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      // Lỗi mạng/CORS mà không có bản lưu → trả lỗi mạng bình thường. Trả `undefined` làm Safari báo "Returned response is null", che mất lỗi thật.
+      .catch(() => caches.match(req).then((hit) => hit || Response.error()))
   );
 });

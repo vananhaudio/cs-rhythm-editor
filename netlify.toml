@@ -19,6 +19,8 @@
 # Deploy preview của Pull Request dùng cùng backend hợp âm (RPC → production Supabase) như production.
 # Thiếu dòng này, build preview rơi vào chế độ "disabled" (biến chỉ đặt cho context production trên Netlify).
 [context.deploy-preview.environment]
+  # MBO 01 M4.1: chỉ bản xem trước PR bật giao diện "Tác phẩm"; production bật bằng cờ edu_tools.music_library.
+  VITE_MUSIC_WORKS = "1"
   VITE_CHORD_LIBRARY_BACKEND = "rpc"
 
 # Mira (trợ lý AI học tập): admin THẤY mục Mira; AI thật chỉ khi server cho (pilot owner_test + đồng ý + hạn mức). Người khác: không gọi RPC/function nào.
