@@ -12,14 +12,14 @@ export function RichText({ text }: { text: string }) {
     : s.startsWith('**') ? <strong key={i}>{s.slice(2, -2)}</strong> : <em key={i}>{s.slice(1, -1)}</em>))}</>
 }
 
-export function DrumPhotos({ items, credit }: { items: { src: string; alt: string; dot: 'bum' | 'chat' | 'hihat'; name: string }[]; credit?: string }) {
+export function DrumPhotos({ items, credit, rong }: { items: { src: string; alt: string; dot: 'bum' | 'chat' | 'hihat'; name: string }[]; credit?: string; rong?: boolean }) {
   return (
-    <figure className="lsn-drums">
+    <figure className={rong ? 'lsn-drums is-rong' : 'lsn-drums'}>
       <div>
         {items.map((it) => (
           <div key={it.name} className="lsn-drum">
             {AN_TOAN.test(it.src) && <img src={it.src} alt={it.alt} />}
-            <span>{it.dot === 'hihat' ? <b className="lsn-x" style={{ color: MAU.hihat }} aria-hidden="true">×</b> : <i style={{ background: MAU[it.dot] }} />}{it.name}</span>
+            {!rong && <span>{it.dot === 'hihat' ? <b className="lsn-x" style={{ color: MAU.hihat }} aria-hidden="true">×</b> : <i style={{ background: MAU[it.dot] }} />}{it.name}</span>}
           </div>
         ))}
       </div>
@@ -134,6 +134,9 @@ export const SACH_CSS = `
 .lsn-drum span{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;}
 .lsn-drum i{width:18px;height:18px;border-radius:50%;display:inline-block;}
 .lsn-drum .lsn-x{width:18px;text-align:center;font-size:34px;line-height:18px;font-weight:700;display:inline-block;}
+.lsn-drums.is-rong>div{display:block;max-width:none;}
+.lsn-drums.is-rong>div>.lsn-drum>img{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:auto;}
+@media (max-width:640px){.lsn-drums.is-rong{margin-left:-20px;margin-right:-20px;}}
 .lsn-drums figcaption{font-size:11px;color:#8A859C;margin-top:6px;}
 .lsn-dots{margin:14px auto;max-width:520px;text-align:center;}
 .lsn-dots svg{width:100%;height:auto;display:block;}

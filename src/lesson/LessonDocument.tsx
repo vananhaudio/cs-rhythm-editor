@@ -372,7 +372,7 @@ function renderStudyBlock(bl: StudyBlock, j: number, si: number) {
   switch (bl.b) {
     case 'h': return <h3 key={j} className="lsn-st-h"><T si={si} path={['blocks', j, 'text']} text={bl.text} /></h3>
     case 'p': return <p key={j} className="lsn-st-p">{/\*[^*\s][^*]*\*/.test(bl.text) ? <RichText text={bl.text} /> : <T si={si} path={['blocks', j, 'text']} text={bl.text} />}</p>
-    case 'drums': return <DrumPhotos key={j} items={bl.items} credit={bl.credit} />
+    case 'drums': return <DrumPhotos key={j} items={bl.items} credit={bl.credit} rong={bl.rong} />
     case 'listen': return <ListenButton key={j} label={bl.label} src={bl.src} />
     case 'chords': return <ChordSheet key={j} title={bl.title} note={bl.note} an={bl.an} parts={bl.parts} listen={bl.listen} />
     case 'dots': return <DotBar key={j} alt={bl.alt} kick={bl.kick} snare={bl.snare} say={bl.say} />
