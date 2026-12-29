@@ -112,7 +112,7 @@ export const config = {
   path: '/*',
   excludedPath: [
     '/teamlab', '/teamlab/*', '/azz', '/azz/*', '/khobaigiang', '/khobaigiang/*', '/login', '/login/*',
-    '/api', '/api/*', '/_next', '/_next/*', '/privacy', '/privacy/*', '/tvaprivacy', '/tvaprivacy/*', '/phongthu', '/phongthu/*', '/assets/*', '/.well-known/*',
+    '/api', '/api/*', '/_next', '/_next/*', '/privacy', '/privacy/*', '/tvaprivacy', '/tvaprivacy/*', '/phongthu', '/phongthu/*', '/phongthu.html', '/assets/*', '/.well-known/*',
   ],
   onError: 'bypass',
 }

@@ -56,7 +56,7 @@ export default function MoreSheet({ userId, isTeacher, onClose, onOpenQueue, onO
     return () => window.removeEventListener('keydown', onKey)
   }, [onCloseRef])
 
-  const teamlab = proxiedHref('/teamlab/phongthu', IS_NATIVE_CAPACITOR)
+  const teamlab = proxiedHref('/phongthu', IS_NATIVE_CAPACITOR)
   const kho = proxiedHref('/khobaigiang', IS_NATIVE_CAPACITOR)
 
   return (

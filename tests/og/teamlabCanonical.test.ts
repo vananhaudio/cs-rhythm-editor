@@ -20,7 +20,7 @@ test('không đụng tệp không phải HTML', async () => {
 
 test('MBO 05.4: trang Phòng thu — canonical, og:url, dữ liệu cấu trúc, sitemap cùng MỘT địa chỉ; không bị chặn lập chỉ mục', () => {
   const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
-  const html = read('public/phongthu/index.html'), url = 'https://class.vananhaudio.com/phongthu/'
+  const html = read('public/phongthu.html'), url = 'https://class.vananhaudio.com/phongthu'
   assert.equal(html.match(/rel="canonical" href="([^"]+)"/)![1], url)
   assert.equal(html.match(/property="og:url" content="([^"]+)"/)![1], url)
   assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]).url, url)
@@ -28,4 +28,12 @@ test('MBO 05.4: trang Phòng thu — canonical, og:url, dữ liệu cấu trúc,
   assert.match(html, /<title>Phòng thu âm thầy Văn Anh/)
   assert.doesNotMatch(html, /noindex/)
   assert.doesNotMatch(read('public/robots.txt'), /Disallow: \/(phongthu|teamlab)/)   // trang riêng dùng noindex, máy tìm kiếm phải đọc được header đó
+})
+
+test('/phongthu: có phiên → vào thẳng Phòng thu; khách → ở lại trang giới thiệu', () => {
+  const html = readFileSync(new URL('../../public/phongthu.html', import.meta.url), 'utf8')
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)![1]
+  const run = (cookie: string) => { let to = ''; new Function('document', 'location', script)({ cookie }, { replace: (u: string) => { to = u } }); return to }
+  for (const c of ['sb-wojmdilyflffvdtpovmq-auth-token=base64-abc', 'a=1; sb-wojmdilyflffvdtpovmq-auth-token.0=xyz']) assert.equal(run(c), '/teamlab/phongthu', c)
+  for (const c of ['', 'a=1', 'sb-wojmdilyflffvdtpovmq-auth-token-code-verifier=x']) assert.equal(run(c), '', c)
 })
