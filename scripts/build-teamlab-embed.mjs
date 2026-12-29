@@ -31,5 +31,6 @@ rmSync(dest, { recursive: true, force: true })
 cpSync(built, dest, { recursive: true, filter: src => !/Ảnh_màn_hình/.test(src) })   // bỏ ảnh chụp màn hình lạc trong public/
 // Chốt chặn: bản đóng gói phải CÓ chế độ nhúng; thiếu → app sẽ nạp TeamLab mà không báo ready/exit.
 const js = readdirSync(join(dest, 'assets')).filter(f => f.endsWith('.js')).map(f => readFileSync(join(dest, 'assets', f), 'utf8')).join('\n')
-if (!js.includes('teamlab-embed') || !js.includes('classapp')) throw new Error('Bản TeamLab đóng gói không có chế độ nhúng (classapp)')
+// 'class-app' + 'data-class-embed' chỉ có trong lớp nhúng thật (src/lib/classEmbed.ts, main.tsx); hai chuỗi kia còn xuất hiện ở mã web thường.
+if (!['teamlab-embed', 'classapp', 'class-app', 'data-class-embed'].every(k => js.includes(k))) throw new Error('Bản TeamLab đóng gói không có chế độ nhúng (classapp)')
 console.log(`TeamLab ${ref.slice(0, 7)} → dist/teamlab (${readdirSync(dest).length} mục)`)
